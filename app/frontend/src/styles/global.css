@@ -1,6 +1,6 @@
 /* Layout: three panes like a darkroom bench. Sources on the left, the work in the middle,
    the import preset on the right. Neutral grey surround so photos carry no colour cast;
-   the brand's ultraviolet (the Burst mark's kept frame) is the one accent: your pick, the focus ring and the one
+   the brand's ember amber (the glow in the Coal mark's cracks) is the one accent: your pick, the focus ring and the one
    primary action (Safelight);
    everything else that is chosen or on is neutral. */
 /* tokens:begin (written by scripts/tokens.mjs from its table, D7; edit the table, then `cargo xtask gen`) */
@@ -14,27 +14,27 @@
   --fg: oklch(0.940 0.004 90);
   --muted: oklch(0.740 0.006 260);
   --faint: oklch(0.680 0.006 260);
-  --accent: oklch(0.760 0.125 292);
-  --accent-text: oklch(0.760 0.125 292);
-  --accent-ink: oklch(0.200 0.050 290);
-  --accent-soft: oklch(0.760 0.125 292 / 0.16);
-  --warn: oklch(0.780 0.140 55);
+  --accent: oklch(0.820 0.140 83);
+  --accent-text: oklch(0.820 0.140 83);
+  --accent-ink: oklch(0.220 0.040 60);
+  --accent-soft: oklch(0.820 0.140 83 / 0.16);
+  --warn: oklch(0.780 0.150 50);
   --suggest: oklch(0.780 0.070 235);
   --ok: oklch(0.760 0.120 155);
   --danger: oklch(0.720 0.160 28);
-  --focus: oklch(0.760 0.125 292);
+  --focus: oklch(0.820 0.140 83);
   --stage: oklch(0.190 0 0);
   --stage-raised: oklch(0.260 0 0);
   --stage-well: oklch(0.150 0 0);
   --stage-fg: oklch(0.930 0 0);
   --stage-muted: oklch(0.740 0 0);
   --stage-line: oklch(0.560 0 0);
-  --stage-focus: oklch(0.760 0.125 292);
-  --stage-accent: oklch(0.760 0.125 292);
-  --stage-accent-ink: oklch(0.200 0.050 290);
-  --stage-accent-soft: oklch(0.760 0.125 292 / 0.16);
+  --stage-focus: oklch(0.820 0.140 83);
+  --stage-accent: oklch(0.820 0.140 83);
+  --stage-accent-ink: oklch(0.220 0.040 60);
+  --stage-accent-soft: oklch(0.820 0.140 83 / 0.16);
   --stage-ok: oklch(0.760 0.120 155);
-  --stage-warn: oklch(0.780 0.140 55);
+  --stage-warn: oklch(0.780 0.150 50);
   --stage-danger: oklch(0.720 0.160 28);
   --stage-suggest: oklch(0.780 0.070 235);
   --scrim: oklch(0.150 0 0 / 0.78);
@@ -62,15 +62,15 @@
     --fg: oklch(0.220 0.005 260);
     --muted: oklch(0.450 0.006 260);
     --faint: oklch(0.480 0.006 260);
-    --accent: oklch(0.560 0.150 290);
-    --accent-text: oklch(0.500 0.155 290);
-    --accent-ink: oklch(0.990 0.005 290);
-    --accent-soft: oklch(0.560 0.150 290 / 0.16);
-    --warn: oklch(0.490 0.130 50);
+    --accent: oklch(0.560 0.115 76);
+    --accent-text: oklch(0.475 0.097 78);
+    --accent-ink: oklch(0.990 0.005 70);
+    --accent-soft: oklch(0.560 0.115 76 / 0.16);
+    --warn: oklch(0.490 0.130 48);
     --suggest: oklch(0.480 0.090 240);
     --ok: oklch(0.460 0.115 155);
     --danger: oklch(0.500 0.175 28);
-    --focus: oklch(0.500 0.155 290);
+    --focus: oklch(0.475 0.097 78);
     color-scheme: light;
   }
 }
@@ -84,15 +84,15 @@
   --fg: oklch(0.220 0.005 260);
   --muted: oklch(0.450 0.006 260);
   --faint: oklch(0.480 0.006 260);
-  --accent: oklch(0.560 0.150 290);
-  --accent-text: oklch(0.500 0.155 290);
-  --accent-ink: oklch(0.990 0.005 290);
-  --accent-soft: oklch(0.560 0.150 290 / 0.16);
-  --warn: oklch(0.490 0.130 50);
+  --accent: oklch(0.560 0.115 76);
+  --accent-text: oklch(0.475 0.097 78);
+  --accent-ink: oklch(0.990 0.005 70);
+  --accent-soft: oklch(0.560 0.115 76 / 0.16);
+  --warn: oklch(0.490 0.130 48);
   --suggest: oklch(0.480 0.090 240);
   --ok: oklch(0.460 0.115 155);
   --danger: oklch(0.500 0.175 28);
-  --focus: oklch(0.500 0.155 290);
+  --focus: oklch(0.475 0.097 78);
   color-scheme: light;
 }
 /* tokens:end */
@@ -142,7 +142,7 @@ dialog[open] { animation: sheet-rise var(--t-glide) var(--ease-out); }
 dialog[open]::backdrop { animation: sheet-fade var(--t-glide) var(--ease-out); }
 @keyframes sheet-rise { from { opacity: 0; transform: translateY(10px) scale(0.985); } }
 @keyframes sheet-fade { from { opacity: 0; } }
-/* Native controls (range, checkbox, radio, progress) neutral, never the OS blue: the violet is only for your pick,
+/* Native controls (range, checkbox, radio, progress) neutral, never the OS blue: the amber is only for your pick,
    the focus ring and the one primary action (Safelight). */
 :root { accent-color: var(--fg); }
 body {
@@ -171,7 +171,7 @@ img { max-width: 100%; }
 .hint { color: var(--faint); font-size: var(--step--1); }
 .why { color: var(--danger); margin: 0; font-size: var(--step--1); }
 kbd { font: 500 var(--step--1) var(--font-mono); padding: 1px 5px; border: 1px solid var(--line); border-radius: var(--r1); color: var(--muted); }
-/* The key chip on the violet button reads in the button's ink (D7). */
+/* The key chip on the amber button reads in the button's ink (D7). */
 .btn.primary kbd { color: var(--accent-ink); border-color: color-mix(in oklch, var(--accent-ink) 45%, transparent); }
 
 /* ---- shared controls ---- */
@@ -184,7 +184,7 @@ kbd { font: 500 var(--step--1) var(--font-mono); padding: 1px 5px; border: 1px s
 .btn.primary:hover { filter: brightness(1.06); }
 .btn.big { padding: 11px 14px; font-size: var(--step-1); }
 .btn:disabled { opacity: 0.45; pointer-events: none; }
-/* A primary action that can't run yet is a plain button, not a washed-out violet one. */
+/* A primary action that can't run yet is a plain button, not a washed-out amber one. */
 .btn.primary:disabled { background: var(--raised); color: var(--fg); border-color: var(--control-border); font-weight: 400; }
 .btn.primary:disabled kbd { color: var(--muted); border-color: var(--line); }
 .btn.ghost { background: none; border-color: transparent; color: var(--muted); }

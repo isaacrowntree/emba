@@ -58,11 +58,15 @@ of `global.css` and checks every pair the UI draws against WCAG 2.2 AA in both t
 check moved `--faint` to L 0.68 (dark) / 0.48 (light), the light `--danger`/`--ok`/`--accent-text` a little darker,
 and added `--warn` (orange, for "one copy only": amber stays the pick's), `--stage-*` (dark in both themes; inside
 `.on-stage` the chrome's tokens are the stage's) and `--scrim` for chips over photos.
-Rebrand (Emba, direction C "Burst"): the accent is ultraviolet instead of amber: `--accent` oklch(0.76 0.125 292)
-dark / oklch(0.56 0.15 290) light (white ink), `--accent-text` the dark value / oklch(0.50 0.155 290). The light
-fill is too dark for the stage, so `--stage-accent` (+ `-ink`, `-soft`) carries the dark theme's violet there and
-over photos (`.on-stage` maps `--accent` to it, as it does `--focus`). Apart from `--suggest` by ΔE(OKLab) 10.7 dark /
-12–14 light, and by shape (✓ disc vs ◆).
+Rebrand (Emba, direction D "Coal", replacing C "Burst"'s ultraviolet): the accent is the ember amber glowing in
+the coal's cracks: `--accent` oklch(0.82 0.14 83) #f0bb4b dark / oklch(0.56 0.115 76) #9a6909 light (near-white
+ink oklch(0.99 0.005 70), 4.61:1), `--accent-text` the dark value / oklch(0.475 0.097 78) #7a5405 (≥ 4.8:1 on every
+light surface); dark ink oklch(0.22 0.04 60) on the dark fill (9.88:1). The light fill is too dark for the stage, so
+`--stage-accent` (+ `-ink`, `-soft`) carries the dark theme's amber there and over photos (`.on-stage` maps
+`--accent` to it, as it does `--focus`). `--warn` moved redder (hue 55 → 50 dark, 50 → 48 light) so that it sits
+between the accent and `--danger`: ΔE(OKLab ×100) accent–warn 9.2 dark / 6.9 light (accent-text; 9.3 the fill),
+warn–danger 8.5 / 7.0, accent–danger 17.2 / 13.7, accent–`--suggest` 20.8 / 18.5, accent–`--ok` 16.5 / 13.4; and by
+shape (✓ disc vs ◆, the warn chip's words).
 
 **D11. Accessibility (stream F).** One polite and one assertive live region (`lib/announce.ts`, rendered by
 `Toast.svelte`) carry everything a screen reader hears: marks ("Pick", "3 stars"), loupe steps ("DSC09814, 4 of

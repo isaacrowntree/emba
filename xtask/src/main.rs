@@ -634,7 +634,7 @@ fn package_windows(v: &str) -> Result<()> {
         .args(["--mainExe", "Emba.exe", "--icon", "app/icons/icon.ico", "--splashImage", "app/installer/splash.png"])
         .args([
             "--splashProgressColor",
-            "#B3A2FA",
+            "#F0BB4B",
             "--runtime",
             "win-x64",
             "--framework",
