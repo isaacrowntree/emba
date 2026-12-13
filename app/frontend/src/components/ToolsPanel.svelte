@@ -281,7 +281,7 @@
   .name { font-weight: 600; }
   .muted { margin: 0; font-size: var(--step--1); color: oklch(0.72 0 0); }
   .ver { font-family: var(--font-mono); color: oklch(0.6 0 0); }
-  .note { margin: 0; font-size: var(--step--1); padding: 6px 8px; border-radius: var(--r2); background: oklch(0.8 0.12 85 / 0.14); color: oklch(0.9 0.08 85); }
+  .note { margin: 0; font-size: var(--step--1); padding: 6px 8px; border-radius: var(--r2); background: color-mix(in oklch, var(--stage-warn) 16%, transparent); color: oklch(0.9 0.06 55); } /* a caution: the warn orange, apart from the amber of your pick */
   .note.bad { background: oklch(0.55 0.17 28 / 0.2); color: oklch(0.9 0.06 28); }
   .slider { display: grid; grid-template-columns: 88px minmax(0, 1fr) 44px; align-items: center; gap: 8px; font-size: var(--step--1); color: oklch(0.8 0 0); }
   .slider input { width: 100%; min-width: 0; accent-color: var(--accent); }
