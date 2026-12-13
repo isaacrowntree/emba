@@ -21,6 +21,11 @@ behaviour. Dates are when the version was cut; releases are tagged `v<version>`.
 - The product was called Shotseer from 2026-12-05 (it was called Siftshot until 2026-12-05: an App Store app already
   had the name; [ADR 0031](docs/adr/0031-renamed-shotseer.md)).
 <!-- /names -->
+- **Emba's new look, "Coal"**: a lump of charcoal with its cracks glowing from within, what's still alight after
+  the shoot. The app icon, menu bar and tray icons, installer art and website are new, the wordmark is set in
+  Bricolage Grotesque, and the accent (your picks, focus and the one primary action) is the coal's amber instead of
+  ultraviolet, meeting WCAG 2.2 AA in both themes. The "one copy only" orange moved a little redder to stay apart
+  from it.
 - Looks are a list, as Lightroom Classic's Presets: nothing shows a look until it's clicked.
 - **Settings is a preferences window.** Categories in a sidebar with icons (General, Library & import, Lightroom
   Classic, Develop & export, Watermarks, Culling, People, Tethering, Phone, Sync, Map, Storage, Updates & components,
