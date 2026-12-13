@@ -112,8 +112,8 @@ mod os {
 mod tests {
     #[test]
     fn held_while_any_guard_lives() {
-        let a = super::KeepAwake::hold("shotseer test");
-        let b = super::KeepAwake::hold("shotseer test");
+        let a = super::KeepAwake::hold("emba test");
+        let b = super::KeepAwake::hold("emba test");
         drop(a);
         if cfg!(any(target_os = "macos", windows)) {
             assert!(super::held(), "the OS assertion stays while one guard lives");

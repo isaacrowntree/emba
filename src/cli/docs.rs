@@ -28,7 +28,7 @@ fn write_cli_docs() {
     let completions = Path::new("docs/cli/completions");
     std::fs::create_dir_all(completions).unwrap();
     for shell in [Shell::Bash, Shell::Zsh, Shell::Fish, Shell::PowerShell] {
-        clap_complete::generate_to(shell, &mut crate::command(), "shotseer", completions).unwrap();
+        clap_complete::generate_to(shell, &mut crate::command(), "emba", completions).unwrap();
     }
     std::fs::write("site/cli.html", html(&cmd)).unwrap();
 }
@@ -37,7 +37,7 @@ fn esc(s: &str) -> String {
     s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;")
 }
 
-/// Every visible command, depth first, with its full name (`shotseer sync pair`).
+/// Every visible command, depth first, with its full name (`emba sync pair`).
 fn walk<'a>(cmd: &'a Command, path: String, out: &mut Vec<(String, &'a Command)>) {
     out.push((path.clone(), cmd));
     for sub in cmd.get_subcommands().filter(|s| !s.is_hide_set() && s.get_name() != "help") {
@@ -139,8 +139,8 @@ const TEMPLATE: &str = r##"<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- Generated from the CLI's clap definitions by `cargo test` (src/cli/docs.rs). Don't edit. -->
-<title>Shotseer — command line reference</title>
-<meta name="description" content="Every shotseer command and option: import cards, organise folders, cull, sync, tether and more from a terminal.">
+<title>Emba — command line reference</title>
+<meta name="description" content="Every emba command and option: import cards, organise folders, cull, sync, tether and more from a terminal.">
 <meta name="theme-color" content="#0b0b0d">
 <link rel="icon" href="img/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -151,7 +151,7 @@ const TEMPLATE: &str = r##"<!doctype html>
 <body>
 
 <header class="nav">
-  <a class="brand" href="index.html"><img src="img/icon.png" alt="" width="28" height="28">Shotseer</a>
+  <a class="brand" href="index.html"><img src="img/icon.png" alt="" width="28" height="28">Emba</a>
   <nav>
     <a href="index.html#import">Import</a>
     <a href="index.html#cull">Cull</a>
@@ -164,9 +164,9 @@ const TEMPLATE: &str = r##"<!doctype html>
 
 <main class="cli">
   <section class="cli-head">
-    <p class="kicker">Command line · shotseer {version}</p>
-    <h1>The <span class="grad">shotseer</span> command</h1>
-    <p class="lede">Everything the app does with cards and folders, from a terminal. Installed with the app as <code>shotseer</code>: on Windows the installer puts its own folder (<code>ShotseerApp\current\bin</code>) on your PATH; on a Mac, Shotseer ▸ Install Command Line Tool… adds it. Every command takes <code>--json</code> for scripts and agents, with documented exit codes (<a href="https://github.com/isaacrowntree/shotseer/blob/main/docs/cli/json.md">the JSON contract</a>). Man pages and shell completions are in the source, under <code>docs/cli</code>.</p>
+    <p class="kicker">Command line · emba {version}</p>
+    <h1>The <span class="grad">emba</span> command</h1>
+    <p class="lede">Everything the app does with cards and folders, from a terminal. Installed with the app as <code>emba</code>: on Windows the installer puts its own folder (<code>EmbaApp\current\bin</code>) on your PATH; on a Mac, Emba ▸ Install Command Line Tool… adds it. Every command takes <code>--json</code> for scripts and agents, with documented exit codes (<a href="https://github.com/isaacrowntree/emba/blob/main/docs/cli/json.md">the JSON contract</a>). Man pages and shell completions are in the source, under <code>docs/cli</code>.</p>
     <nav class="chips">
 {toc}
     </nav>
@@ -177,7 +177,7 @@ const TEMPLATE: &str = r##"<!doctype html>
 </main>
 
 <footer class="foot">
-  <div><img src="img/icon.png" alt="" width="20" height="20"> Shotseer · MIT or Apache-2.0 · by <a href="https://isaacrowntree.com">Isaac Rowntree</a></div>
+  <div><img src="img/icon.png" alt="" width="20" height="20"> Emba · MIT or Apache-2.0 · by <a href="https://isaacrowntree.com">Isaac Rowntree</a></div>
   <div class="muted"><a href="index.html">Home</a> · <a href="cli.html">Command line reference</a></div>
 </footer>
 

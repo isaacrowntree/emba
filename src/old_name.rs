@@ -1,28 +1,29 @@
-//! The product was called Siftshot until 2026-12-05 (renamed from Siftshot to Shotseer: an App Store app
-//! already had the name). What the old name left on disk moves once, so no library data is lost (ADR 0001's
-//! exception; ADR 0031):
+//! The product was called Siftshot until 2026-12-05, then Shotseer until 2026-12-13 (renamed from Shotseer to
+//! Emba: ADR 0031, ADR 0034). What either old name left on disk moves once, so no library data is lost (ADR
+//! 0001's exception). The old names are [`OLD`], newest first: where both left something, the newer one wins.
 //!
-//! * **a library**: `<library>/.siftshot` → `<library>/.shotseer` (one atomic rename, only when `.shotseer`
-//!   doesn't exist; both there is reported, never merged), then every XMP sidecar in it that carries the old
-//!   namespace (`siftshot:Edit`, `siftshot:Pick`… under `http://siftshot.github.io/ns/1.0/`) is rewritten to the
-//!   new one through the byte-preserving document and the atomic sidecar write (ADR 0005): only those
-//!   properties' prefix and the namespace URI change, every other byte stays, so Lightroom sees the same file.
-//!   A marker (`.shotseer/name-migration-pending`, written before the rename) makes an interrupted pass resume.
-//!   Runs when a library is opened ([`ensure_library`]: `library::root_of`, `library_id`, `Library::open`), for
-//!   the libraries in Settings at every start, and by `shotseer migrate-name` (hidden).
+//! * **a library**: `<library>/.shotseer` or `<library>/.siftshot` → `<library>/.emba` (one atomic rename, only
+//!   when `.emba` doesn't exist and only one old folder is there; anything else is reported, never merged), then
+//!   every XMP sidecar in it that carries an old namespace (`shotseer:Edit`, `siftshot:Pick`… under
+//!   `http://shotseer.github.io/ns/1.0/` or `http://siftshot.github.io/ns/1.0/`) is rewritten to the new one
+//!   through the byte-preserving document and the atomic sidecar write (ADR 0005): only those properties' prefix
+//!   and the namespace URI change, every other byte stays, so Lightroom sees the same file. A marker
+//!   (`.emba/name-migration-pending`, written before the rename) makes an interrupted pass resume. Runs when a
+//!   library is opened ([`ensure_library`]: `library::root_of`, `library_id`, `Library::open`), for the libraries
+//!   in Settings at every start, and by `emba migrate-name` (hidden).
 //! * **this computer** ([`at_start`], the app's and the CLI's first lines): the settings, data, cache, state and
-//!   log folders named `siftshot` (`Siftshot` for the Mac's logs) move to the new name when the new one doesn't
-//!   exist (settings, catalogs, watermarks, looks, publish jobs and records, phone pairing and its certificate,
-//!   components, models and caches all move with them); paths inside their JSON files that pointed into the old
-//!   folders are pointed at the new ones; uv's tool installs and Python (absolute paths baked in) are removed
-//!   and reinstalled when next needed; the keychain's secrets kept under "Siftshot" (publish sign-ins, the phone
-//!   library's install key, forget keys) move to "Shotseer". The phone library's tunnel token is left: the
-//!   broker hands out a new one for the new name.
+//!   log folders named `shotseer` or `siftshot` (`Shotseer`/`Siftshot` for the Mac's logs) move to `emba` when
+//!   it doesn't exist (settings, catalogs, watermarks, looks, publish jobs and records, phone pairing and its
+//!   certificate, components, models and caches all move with them); paths inside their JSON files that pointed
+//!   into the old folders are pointed at the new ones; uv's tool installs and Python (absolute paths baked in)
+//!   are removed and reinstalled when next needed; the keychain's secrets kept under "Shotseer" or "Siftshot"
+//!   (publish sign-ins, the phone library's install key, forget keys) move to "Emba". The phone library's tunnel
+//!   token is left: the broker hands out a new one for the new name.
 //!
-//! Never in a debug build, a test instance (`SHOTSEER_TEST_INSTANCE`) or with `SHOTSEER_CONFIG` set, so tests
-//! and `cargo run` never move the owner's real folders; `shotseer migrate-name` does it on request.
+//! Never in a debug build, a test instance (`EMBA_TEST_INSTANCE`) or with `EMBA_CONFIG` set, so tests and
+//! `cargo run` never move the owner's real folders; `emba migrate-name` does it on request.
 //!
-//! This file names the old paths on purpose: `scripts/rename-to-shotseer.py` leaves it alone.
+//! This file names the old paths on purpose: `scripts/rename-to-emba.py` leaves it alone.
 
 use crate::publish::secrets::{FileStore, Keychain, SecretStore};
 use anyhow::{Context, Result};
@@ -32,38 +33,76 @@ use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
-/// The library's state folder under the old name.
-pub const STATE_DIR: &str = ".siftshot";
-/// The old XMP namespace of Siftshot's own properties.
-pub const NS: &str = "http://siftshot.github.io/ns/1.0/";
-/// The prefix the old name bound it to.
-const PREFIX: &str = "siftshot";
+/// One name the product had, and what it left on disk under that name.
+#[derive(Debug)]
+pub struct Old {
+    /// The product's name, as said ("Shotseer").
+    pub name: &'static str,
+    /// The library's state folder.
+    pub state_dir: &'static str,
+    /// The XMP namespace of its own properties, and the prefix it bound it to.
+    pub ns: &'static str,
+    prefix: &'static str,
+    /// The settings, data, cache and state folders' name.
+    dir: &'static str,
+    /// The Mac's logs folder and the log files' name.
+    logs: &'static str,
+    /// The keychain's service name.
+    keychain: &'static str,
+}
+
+/// The old names, newest first.
+pub const OLD: [Old; 2] = [
+    Old {
+        name: "Shotseer",
+        state_dir: ".shotseer",
+        ns: "http://shotseer.github.io/ns/1.0/",
+        prefix: "shotseer",
+        dir: "shotseer",
+        logs: "Shotseer",
+        keychain: "Shotseer",
+    },
+    Old {
+        name: "Siftshot",
+        state_dir: ".siftshot",
+        ns: "http://siftshot.github.io/ns/1.0/",
+        prefix: "siftshot",
+        dir: "siftshot",
+        logs: "Siftshot",
+        keychain: "Siftshot",
+    },
+];
+
+/// Is `name` a library state folder under an old name?
+pub fn is_old_state_dir(name: &str) -> bool {
+    OLD.iter().any(|o| o.state_dir == name)
+}
+
+/// Does `dir` hold a library state folder under an old name?
+pub fn has_old_state(dir: &Path) -> bool {
+    OLD.iter().any(|o| dir.join(o.state_dir).is_dir())
+}
+
 /// The prefix the new name binds `xmp::NS_SIFT` to.
-const NEW_PREFIX: &str = "shotseer";
-/// The settings, data, cache and state folders' old name.
-const DIR: &str = "siftshot";
-const NEW_DIR: &str = "shotseer";
-/// The Mac's logs folder and the log files' old name.
-const LOGS: &str = "Siftshot";
-const NEW_LOGS: &str = "Shotseer";
-/// The keychain's old service name.
-const KEYCHAIN: &str = "Siftshot";
+const NEW_PREFIX: &str = "emba";
+const NEW_DIR: &str = "emba";
+const NEW_LOGS: &str = "Emba";
 /// Inside the library's state folder while its sidecars are still to rewrite.
 pub const PENDING: &str = "name-migration-pending";
 /// Beside the settings once this computer's keychain entries have moved.
-const DONE: &str = "renamed-from-siftshot";
+const DONE: &str = "renamed-to-emba";
 
 // ======================= a library =======================
 
-/// What happened to one library (`shotseer migrate-name --json`).
+/// What happened to one library (`emba migrate-name --json`).
 #[derive(Debug, Default, Clone, Serialize, JsonSchema)]
 pub struct LibraryMigration {
     pub library: PathBuf,
-    /// `.siftshot` was renamed `.shotseer` (or would be, in a dry run).
+    /// The old state folder (`.shotseer` or `.siftshot`) was renamed `.emba` (or would be, in a dry run).
     pub state_moved: bool,
-    /// Both `.siftshot` and `.shotseer` exist: nothing was moved or merged; what to do.
+    /// More than one state folder exists: nothing was moved or merged; what to do.
     pub conflict: Option<String>,
-    /// Sidecars whose Siftshot properties were moved to the new namespace (or would be).
+    /// Sidecars whose properties under an old name were moved to the new namespace (or would be).
     pub sidecars: Vec<PathBuf>,
     /// What couldn't be done, each with its reason.
     pub failed: Vec<Failed>,
@@ -82,22 +121,26 @@ impl LibraryMigration {
     }
 }
 
-/// Migrate `root` from the old name if it has anything under it. `all_sidecars`: look at every sidecar even
+/// Migrate `root` from the old names if it has anything under them. `all_sidecars`: look at every sidecar even
 /// when no move is pending (the explicit command does; opening a library doesn't).
 pub fn library(root: &Path, dry_run: bool, all_sidecars: bool) -> LibraryMigration {
     let mut m = LibraryMigration { library: root.to_path_buf(), dry_run, ..Default::default() };
-    let old = root.join(STATE_DIR);
     let new = root.join(crate::library::STATE_DIR);
-    if old.is_dir() {
-        if new.exists() {
+    let olds: Vec<PathBuf> = OLD.iter().map(|o| root.join(o.state_dir)).filter(|d| d.is_dir()).collect();
+    if !olds.is_empty() {
+        if new.exists() || olds.len() > 1 {
+            let mut all = olds.iter().map(|d| d.display().to_string()).collect::<Vec<_>>();
+            if new.exists() {
+                all.push(new.display().to_string());
+            }
             m.conflict = Some(format!(
-                "Both {} and {} exist. Shotseer uses {}; nothing was moved or merged. Keep the one you want (move the other out of the library), then open the library again.",
-                old.display(),
-                new.display(),
+                "{} all exist. Emba uses {}; nothing was moved or merged. Keep the one you want (move the others out of the library), then open the library again.",
+                all.join(" and "),
                 new.display()
             ));
             return m;
         }
+        let old = olds[0].clone();
         m.state_moved = true;
         if !dry_run {
             // The marker first, inside the old folder, so the one rename carries it.
@@ -117,7 +160,7 @@ pub fn library(root: &Path, dry_run: bool, all_sidecars: bool) -> LibraryMigrati
     if pending || all_sidecars {
         for f in sidecars(root) {
             let Ok(bytes) = std::fs::read(&f) else { continue };
-            if !contains(&bytes, NS.as_bytes()) {
+            if !OLD.iter().any(|o| contains(&bytes, o.ns.as_bytes())) {
                 continue;
             }
             let rewritten = std::str::from_utf8(&bytes).context("not UTF-8").and_then(rewrite_sidecar);
@@ -140,10 +183,10 @@ pub fn library(root: &Path, dry_run: bool, all_sidecars: bool) -> LibraryMigrati
     m
 }
 
-/// Before a library is used: migrate it if the old name's folder is there (one `stat` when it isn't). Each
-/// library once per process, so a conflict is said once.
+/// Before a library is used: migrate it if an old name's folder is there (a `stat` per old name when it isn't).
+/// Each library once per process, so a conflict is said once.
 pub fn ensure_library(root: &Path) {
-    if !root.join(STATE_DIR).is_dir() && !root.join(crate::library::STATE_DIR).join(PENDING).is_file() {
+    if !has_old_state(root) && !root.join(crate::library::STATE_DIR).join(PENDING).is_file() {
         return;
     }
     static SEEN: Mutex<Option<HashSet<PathBuf>>> = Mutex::new(None);
@@ -162,13 +205,13 @@ fn log_library(m: &LibraryMigration) {
     }
     if m.state_moved {
         tracing::info!(
-            "{}: moved .siftshot to .shotseer (renamed from Siftshot); {} sidecar(s) moved to the new namespace",
+            "{}: moved the old state folder to .emba (renamed from Shotseer/Siftshot); {} sidecar(s) moved to the new namespace",
             m.library.display(),
             m.sidecars.len()
         );
     }
     for f in &m.failed {
-        tracing::warn!("renaming from Siftshot: {}: {}", f.path.display(), f.error);
+        tracing::warn!("renaming to Emba: {}: {}", f.path.display(), f.error);
     }
 }
 
@@ -187,20 +230,21 @@ fn contains(hay: &[u8], needle: &[u8]) -> bool {
     hay.windows(needle.len()).any(|w| w == needle)
 }
 
-/// The sidecar with the old namespace's properties under the new one, every other byte as it was. `None`:
-/// nothing of the old namespace in it.
+/// The sidecar with the old namespaces' properties under the new one, every other byte as it was. `None`:
+/// nothing of an old namespace in it. Old names newest first: a property written under both keeps the newer value
+/// (and one already written under the new name keeps that).
 pub fn rewrite_sidecar(xml: &str) -> Result<Option<String>> {
     use crate::xmp::doc::{Doc, Node, Scope};
     let mut d = Doc::parse(xml)?;
     let mut changed = false;
-    fn walk(nodes: &mut [Node], scope: &Scope, changed: &mut bool) {
+    fn walk(nodes: &mut [Node], scope: &Scope, o: &Old, changed: &mut bool) {
         for n in nodes {
             let Node::Elem(e) = n else { continue };
             let sc = scope.with(e);
             let old = |qname: &str| -> bool {
                 match qname.split_once(':') {
                     Some(("xmlns", _)) => false,
-                    Some((p, _)) => p == PREFIX && sc.resolve(qname).0 == NS,
+                    Some((p, _)) => p == o.prefix && sc.resolve(qname).0 == o.ns,
                     None => false,
                 }
             };
@@ -209,14 +253,14 @@ pub fn rewrite_sidecar(xml: &str) -> Result<Option<String>> {
                 e.rename(&renamed(&e.name));
                 *changed = true;
             }
-            // Namespace declarations: `xmlns:siftshot="old"` → `xmlns:shotseer="new"` (dropped when the
-            // element declares the new one already); another prefix bound to the old URI keeps its name.
+            // Namespace declarations: `xmlns:shotseer="old"` → `xmlns:emba="new"` (dropped when the element
+            // declares the new one already); another prefix bound to the old URI keeps its name.
             let mut i = 0;
             while i < e.attrs.len() {
                 let a = &e.attrs[i];
                 let name = a.name.clone();
-                if (name == "xmlns" || name.starts_with("xmlns:")) && a.value() == NS {
-                    let target = if name == format!("xmlns:{PREFIX}") { format!("xmlns:{NEW_PREFIX}") } else { name.clone() };
+                if (name == "xmlns" || name.starts_with("xmlns:")) && a.value() == o.ns {
+                    let target = if name == format!("xmlns:{}", o.prefix) { format!("xmlns:{NEW_PREFIX}") } else { name.clone() };
                     let has = e.attrs.iter().enumerate().any(|(j, b)| j != i && b.name == target);
                     if has {
                         e.remove_attr(i);
@@ -228,7 +272,7 @@ pub fn rewrite_sidecar(xml: &str) -> Result<Option<String>> {
                     *changed = true;
                 } else if old(&name) {
                     let target = renamed(&name);
-                    // The new name written already (by a Shotseer before this ran): the newer one stays.
+                    // Written under a newer name already: the newer one stays.
                     if e.attrs.iter().any(|b| b.name == target) {
                         e.remove_attr(i);
                         *changed = true;
@@ -239,26 +283,29 @@ pub fn rewrite_sidecar(xml: &str) -> Result<Option<String>> {
                 }
                 i += 1;
             }
-            walk(&mut e.children, &sc, changed);
+            walk(&mut e.children, &sc, o, changed);
         }
     }
-    walk(&mut d.nodes, &Scope::default(), &mut changed);
+    for o in &OLD {
+        walk(&mut d.nodes, &Scope::default(), o, &mut changed);
+    }
     if !changed {
         return Ok(None);
     }
     let out = d.write();
-    // What we write must read back as XMP, and keep nothing of the old namespace.
+    // What we write must read back as XMP, and keep nothing of the old namespaces.
     Doc::parse(&out).context("the rewritten sidecar doesn't read back")?;
-    anyhow::ensure!(!out.contains(NS), "the old namespace is still bound in an unexpected place; left alone");
+    anyhow::ensure!(!OLD.iter().any(|o| out.contains(o.ns)), "an old namespace is still bound in an unexpected place; left alone");
     Ok(Some(out))
 }
 
 // ======================= this computer =======================
 
-/// Where this computer keeps what the old name made.
+/// Where this computer keeps what the old names made.
 #[derive(Debug, Clone)]
 pub struct Places {
-    /// (old, new) folders: settings, data, caches, state, logs.
+    /// (old, new) folders: settings, data, caches, state, logs; the newer old name's first, so where both are
+    /// there it's the one that moves and the other is left (and said).
     pub folders: Vec<(PathBuf, PathBuf)>,
     /// The settings file after the move.
     pub settings: PathBuf,
@@ -274,21 +321,25 @@ impl Places {
         for base in
             [dirs::config_dir(), dirs::data_dir(), dirs::data_local_dir(), dirs::cache_dir(), dirs::state_dir()].into_iter().flatten()
         {
-            let pair = (base.join(DIR), base.join(NEW_DIR));
-            if !folders.contains(&pair) {
-                folders.push(pair);
+            for o in &OLD {
+                let pair = (base.join(o.dir), base.join(NEW_DIR));
+                if !folders.contains(&pair) {
+                    folders.push(pair);
+                }
             }
         }
         if cfg!(target_os = "macos")
             && let Some(h) = dirs::home_dir()
         {
-            folders.push((h.join("Library/Logs").join(LOGS), h.join("Library/Logs").join(NEW_LOGS)));
+            for o in &OLD {
+                folders.push((h.join("Library/Logs").join(o.logs), h.join("Library/Logs").join(NEW_LOGS)));
+            }
         }
         Places { folders, settings: crate::config::Settings::path(), keychain: true }
     }
 }
 
-/// What moved on this computer (`shotseer migrate-name --json`).
+/// What moved on this computer (`emba migrate-name --json`).
 #[derive(Debug, Default, Clone, Serialize, JsonSchema)]
 pub struct UserMigration {
     /// Folders moved to the new name (or that would be).
@@ -299,7 +350,7 @@ pub struct UserMigration {
     pub paths_repointed: usize,
     /// Removed to be reinstalled when next needed (uv's tools and Python keep absolute paths).
     pub reinstall: Vec<PathBuf>,
-    /// Keychain entries moved from "Siftshot" to "Shotseer".
+    /// Keychain entries moved from "Shotseer" or "Siftshot" to "Emba".
     pub keychain: Vec<String>,
     /// The libraries in Settings.
     pub libraries: Vec<LibraryMigration>,
@@ -360,11 +411,18 @@ pub fn user_data(p: &Places, dry_run: bool) -> UserMigration {
         }
     }
     if p.keychain && !p.settings.with_file_name(DONE).exists() {
-        // Read the old entries without a fallback file (the new keychain's fallback file is the one that moved).
-        let old = Keychain::for_service(KEYCHAIN, FileStore::new(p.settings.with_file_name("no-such-secrets-file.json")));
         let new = crate::publish::secrets::default_store();
         let s = crate::config::Settings::load_from(&p.settings);
-        m.keychain = move_secrets(&old, &*new, &secret_names(&p.settings, &s), dry_run, &mut m.failed);
+        let names = secret_names(&p.settings, &s);
+        for o in &OLD {
+            // Read the old entries without a fallback file (the new keychain's fallback file is the one that moved).
+            let old = Keychain::for_service(o.keychain, FileStore::new(p.settings.with_file_name("no-such-secrets-file.json")));
+            for n in move_secrets(&old, &*new, &names, dry_run, &mut m.failed) {
+                if !m.keychain.contains(&n) {
+                    m.keychain.push(n);
+                }
+            }
+        }
         if !dry_run
             && m.failed.is_empty()
             && let Some(d) = p.settings.parent()
@@ -392,7 +450,7 @@ fn old_settings(p: &Places) -> Option<PathBuf> {
     p.folders.iter().find_map(|(old, new)| p.settings.strip_prefix(new).ok().map(|rest| old.join(rest))).filter(|f| f.is_file())
 }
 
-/// The names Shotseer keeps secrets under.
+/// The names Emba keeps secrets under.
 fn secret_names(settings: &Path, s: &crate::config::Settings) -> Vec<String> {
     let mut names = vec![crate::mobile::broker::KEY_NAME.to_string()];
     for url in [crate::publish::NEXXARA_URL, s.publish.nexxara_url.as_str()] {
@@ -492,7 +550,7 @@ fn repoint(v: &mut serde_json::Value, pairs: &[(PathBuf, PathBuf)]) -> usize {
     }
 }
 
-/// `Siftshot.log`, `Siftshot.1.log` → `Shotseer.…` in a moved folder and its `logs`.
+/// `Shotseer.log`, `Siftshot.1.log` → `Emba.…` in a moved folder and its `logs`.
 fn rename_logs(dir: &Path, dry_run: bool) {
     if dry_run {
         return;
@@ -501,7 +559,7 @@ fn rename_logs(dir: &Path, dry_run: bool) {
         let Ok(rd) = std::fs::read_dir(&d) else { continue };
         for e in rd.flatten() {
             let n = e.file_name().to_string_lossy().into_owned();
-            if let Some(rest) = n.strip_prefix(&format!("{LOGS}.")) {
+            if let Some(rest) = OLD.iter().find_map(|o| n.strip_prefix(&format!("{}.", o.logs))) {
                 let to = d.join(format!("{NEW_LOGS}.{rest}"));
                 if !to.exists() {
                     let _ = std::fs::rename(e.path(), to);
@@ -512,10 +570,9 @@ fn rename_logs(dir: &Path, dry_run: bool) {
 }
 
 /// Should this process move the computer's folders by itself? Not in a debug build (tests, `cargo run`), a
-/// test instance, with `SHOTSEER_CONFIG` set, or with `SHOTSEER_NO_NAME_MIGRATION` set.
+/// test instance, with `EMBA_CONFIG` set, or with `EMBA_NO_NAME_MIGRATION` set.
 pub fn automatic() -> bool {
-    !cfg!(debug_assertions)
-        && ["SHOTSEER_TEST_INSTANCE", "SHOTSEER_CONFIG", "SHOTSEER_NO_NAME_MIGRATION"].iter().all(|v| std::env::var_os(v).is_none())
+    !cfg!(debug_assertions) && ["EMBA_TEST_INSTANCE", "EMBA_CONFIG", "EMBA_NO_NAME_MIGRATION"].iter().all(|v| std::env::var_os(v).is_none())
 }
 
 /// The app's and the CLI's first step: this computer's folders, keychain and libraries, when [`automatic`].
@@ -527,20 +584,20 @@ pub fn at_start() -> Option<UserMigration> {
 /// Say what [`at_start`] did, once logging is up.
 pub fn log_user(m: &UserMigration) {
     for mv in &m.moved {
-        tracing::info!("renamed from Siftshot: moved {} to {}", mv.from.display(), mv.to.display());
+        tracing::info!("renamed to Emba: moved {} to {}", mv.from.display(), mv.to.display());
     }
     for mv in &m.left {
         tracing::warn!(
-            "{} is still there beside {}: Shotseer uses the new one; move anything you need across, then delete the old folder",
+            "{} is still there beside {}: Emba uses the new one; move anything you need across, then delete the old folder",
             mv.from.display(),
             mv.to.display()
         );
     }
     if !m.keychain.is_empty() {
-        tracing::info!("renamed from Siftshot: {} keychain entr(ies) moved", m.keychain.len());
+        tracing::info!("renamed to Emba: {} keychain entr(ies) moved", m.keychain.len());
     }
     for f in &m.failed {
-        tracing::warn!("renaming from Siftshot: {}: {}", f.path.display(), f.error);
+        tracing::warn!("renaming to Emba: {}: {}", f.path.display(), f.error);
     }
     m.libraries.iter().for_each(log_library);
 }
@@ -548,6 +605,13 @@ pub fn log_user(m: &UserMigration) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    const SHOT: &Old = &OLD[0];
+    const SIFT: &Old = &OLD[1];
+    const DIR: &str = "siftshot";
+    const LOGS: &str = "Siftshot";
+    /// The old state folder the fixture library uses (the oldest name: what a library left since Siftshot has).
+    const STATE_DIR: &str = ".siftshot";
 
     const LR: &str = r#"<x:xmpmeta xmlns:x="adobe:ns:meta/" x:xmptk="Adobe XMP Core 7.0">
  <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
@@ -571,36 +635,56 @@ mod tests {
 </x:xmpmeta>
 "#;
 
-    #[test]
-    fn a_sidecar_keeps_every_byte_but_the_namespace() {
-        let out = rewrite_sidecar(LR).unwrap().unwrap();
-        let want = LR
-            .replace(r#"xmlns:siftshot="http://siftshot.github.io/ns/1.0/""#, r#"xmlns:shotseer="http://shotseer.github.io/ns/1.0/""#)
-            .replace("siftshot:Pick", "shotseer:Pick")
-            .replace("siftshot:Edit", "shotseer:Edit")
-            .replace("<siftshot:Keywords>", "<shotseer:Keywords>")
-            .replace("</siftshot:Keywords>", "</shotseer:Keywords>");
-        assert_eq!(out, want);
-        assert!(out.contains("<rdf:li>siftshot|beach</rdf:li>"), "values are Lightroom's: untouched");
-        assert_eq!(crate::xmp::NS_SIFT, "http://shotseer.github.io/ns/1.0/");
-        // Shotseer reads it as its own.
-        let carried = crate::xmp::carried(&out);
-        assert!(carried.edit.is_some(), "the edit travels: {carried:?}");
-        // Again: nothing left to do.
-        assert!(rewrite_sidecar(&out).unwrap().is_none());
+    /// The fixture as a Shotseer would have written it.
+    fn shotseer_sidecar() -> String {
+        LR.replace("xmlns:siftshot=\"http://siftshot.github.io/ns/1.0/\"", "xmlns:shotseer=\"http://shotseer.github.io/ns/1.0/\"")
+            .replace("siftshot:", "shotseer:")
+    }
+
+    fn in_emba(xml: &str, prefix: &str, ns: &str) -> String {
+        xml.replace(&format!("xmlns:{prefix}=\"{ns}\""), &format!("xmlns:emba=\"{}\"", crate::xmp::NS_SIFT))
+            .replace(&format!("{prefix}:Pick"), "emba:Pick")
+            .replace(&format!("{prefix}:Edit"), "emba:Edit")
+            .replace(&format!("<{prefix}:Keywords>"), "<emba:Keywords>")
+            .replace(&format!("</{prefix}:Keywords>"), "</emba:Keywords>")
     }
 
     #[test]
-    fn a_sidecar_with_both_namespaces_keeps_the_newer_values() {
+    fn a_sidecar_keeps_every_byte_but_the_namespace() {
+        assert_eq!(crate::xmp::NS_SIFT, "https://isaacrowntree.com/emba/ns/1.0/");
+        for (xml, o) in [(LR.to_string(), SIFT), (shotseer_sidecar(), SHOT)] {
+            let out = rewrite_sidecar(&xml).unwrap().unwrap();
+            assert_eq!(out, in_emba(&xml, o.prefix, o.ns), "from {}", o.name);
+            assert!(out.contains(&format!("<rdf:li>{}|beach</rdf:li>", SIFT.prefix)), "values are Lightroom's: untouched");
+            // Emba reads it as its own.
+            let carried = crate::xmp::carried(&out);
+            assert!(carried.edit.is_some(), "the edit travels: {carried:?}");
+            // Again: nothing left to do.
+            assert!(rewrite_sidecar(&out).unwrap().is_none());
+        }
+    }
+
+    #[test]
+    fn a_sidecar_with_several_namespaces_keeps_the_newest_values() {
+        // Siftshot's pick, then Shotseer's: Shotseer's stays.
         let both = LR.replace(
             "   siftshot:Pick=\"1\"\n",
             "   siftshot:Pick=\"1\"\n   shotseer:Pick=\"-1\"\n    xmlns:shotseer=\"http://shotseer.github.io/ns/1.0/\"\n",
         );
         let out = rewrite_sidecar(&both).unwrap().unwrap();
-        assert!(out.contains("shotseer:Pick=\"-1\"") && !out.contains("Pick=\"1\""), "{out}");
-        assert_eq!(out.matches("xmlns:shotseer=").count(), 1, "{out}");
-        assert!(!out.contains("siftshot:"), "{out}");
+        assert!(out.contains("emba:Pick=\"-1\"") && !out.contains("Pick=\"1\""), "{out}");
+        assert_eq!(out.matches("xmlns:emba=").count(), 1, "{out}");
+        assert!(!out.contains("siftshot:") && !out.contains("shotseer:"), "{out}");
         crate::xmp::doc::Doc::parse(&out).unwrap();
+
+        // Emba's own, then an old one: Emba's stays.
+        let ours = LR.replace(
+            "   siftshot:Pick=\"1\"\n",
+            &format!("   siftshot:Pick=\"1\"\n   emba:Pick=\"0\"\n    xmlns:emba=\"{}\"\n", crate::xmp::NS_SIFT),
+        );
+        let out = rewrite_sidecar(&ours).unwrap().unwrap();
+        assert!(out.contains("emba:Pick=\"0\"") && !out.contains("Pick=\"1\""), "{out}");
+        assert_eq!(out.matches("xmlns:emba=").count(), 1, "{out}");
     }
 
     #[test]
@@ -612,41 +696,48 @@ mod tests {
         assert!(rewrite_sidecar(&plain).unwrap().is_none());
     }
 
-    fn old_library() -> tempfile::TempDir {
+    fn old_library_at(state_dir: &str, sidecar: &str) -> tempfile::TempDir {
         let d = tempfile::tempdir().unwrap();
-        let old = d.path().join(STATE_DIR);
+        let old = d.path().join(state_dir);
         std::fs::create_dir_all(old.join("thumbs")).unwrap();
         std::fs::write(old.join("flags.json"), r#"{"2026-11-08/DSC00001.ARW":"pick"}"#).unwrap();
         std::fs::write(old.join("library-id"), "abc").unwrap();
         let day = d.path().join("2026-11-08");
         std::fs::create_dir_all(&day).unwrap();
         std::fs::write(day.join("DSC00001.ARW"), b"raw").unwrap();
-        std::fs::write(day.join("DSC00001.xmp"), LR).unwrap();
+        std::fs::write(day.join("DSC00001.xmp"), sidecar).unwrap();
         std::fs::write(day.join("DSC00002.xmp"), LR.replace("siftshot", "other")).unwrap();
         d
     }
 
+    fn old_library() -> tempfile::TempDir {
+        old_library_at(STATE_DIR, LR)
+    }
+
     #[test]
     fn a_library_moves_once_and_its_sidecars_follow() {
-        let d = old_library();
-        let dry = library(d.path(), true, false);
-        assert!(dry.state_moved && dry.sidecars.len() == 1, "{dry:?}");
-        assert!(d.path().join(STATE_DIR).is_dir(), "a dry run changes nothing");
-        assert!(std::fs::read_to_string(d.path().join("2026-11-08/DSC00001.xmp")).unwrap().contains("siftshot:Pick"));
+        for (state_dir, sidecar, prefix) in [(SIFT.state_dir, LR.to_string(), "siftshot"), (SHOT.state_dir, shotseer_sidecar(), "shotseer")]
+        {
+            let d = old_library_at(state_dir, &sidecar);
+            let dry = library(d.path(), true, false);
+            assert!(dry.state_moved && dry.sidecars.len() == 1, "{dry:?}");
+            assert!(d.path().join(state_dir).is_dir(), "a dry run changes nothing");
+            assert!(std::fs::read_to_string(d.path().join("2026-11-08/DSC00001.xmp")).unwrap().contains(&format!("{prefix}:Pick")));
 
-        let m = library(d.path(), false, false);
-        assert!(m.state_moved && m.conflict.is_none() && m.failed.is_empty(), "{m:?}");
-        assert_eq!(m.sidecars, [d.path().join("2026-11-08/DSC00001.xmp")]);
-        let new = d.path().join(crate::library::STATE_DIR);
-        assert!(!d.path().join(STATE_DIR).exists() && !new.join(PENDING).exists());
-        assert_eq!(crate::library::load_flags(d.path()).get("2026-11-08/DSC00001.ARW").map(String::as_str), Some("pick"));
-        assert_eq!(crate::library::library_id(d.path()).unwrap(), "abc", "the library keeps its identity");
-        let xmp = std::fs::read_to_string(d.path().join("2026-11-08/DSC00001.xmp")).unwrap();
-        assert!(xmp.contains("shotseer:Pick=\"1\"") && !xmp.contains("siftshot:"), "{xmp}");
-        assert_eq!(std::fs::read_to_string(d.path().join("2026-11-08/DSC00002.xmp")).unwrap(), LR.replace("siftshot", "other"));
+            let m = library(d.path(), false, false);
+            assert!(m.state_moved && m.conflict.is_none() && m.failed.is_empty(), "{m:?}");
+            assert_eq!(m.sidecars, [d.path().join("2026-11-08/DSC00001.xmp")]);
+            let new = d.path().join(crate::library::STATE_DIR);
+            assert!(!d.path().join(state_dir).exists() && !new.join(PENDING).exists());
+            assert_eq!(crate::library::load_flags(d.path()).get("2026-11-08/DSC00001.ARW").map(String::as_str), Some("pick"));
+            assert_eq!(crate::library::library_id(d.path()).unwrap(), "abc", "the library keeps its identity");
+            let xmp = std::fs::read_to_string(d.path().join("2026-11-08/DSC00001.xmp")).unwrap();
+            assert!(xmp.contains("emba:Pick=\"1\"") && !xmp.contains(&format!("{prefix}:")), "{xmp}");
+            assert_eq!(std::fs::read_to_string(d.path().join("2026-11-08/DSC00002.xmp")).unwrap(), LR.replace("siftshot", "other"));
 
-        let again = library(d.path(), false, true);
-        assert!(!again.changed() && again.failed.is_empty(), "{again:?}");
+            let again = library(d.path(), false, true);
+            assert!(!again.changed() && again.failed.is_empty(), "{again:?}");
+        }
     }
 
     #[test]
@@ -656,17 +747,26 @@ mod tests {
         std::fs::write(d.path().join(crate::library::STATE_DIR).join(PENDING), b"").unwrap();
         ensure_library(d.path());
         assert!(!d.path().join(crate::library::STATE_DIR).join(PENDING).exists());
-        assert!(std::fs::read_to_string(d.path().join("2026-11-08/DSC00001.xmp")).unwrap().contains("shotseer:Pick"));
+        assert!(std::fs::read_to_string(d.path().join("2026-11-08/DSC00001.xmp")).unwrap().contains("emba:Pick"));
     }
 
     #[test]
-    fn both_folders_are_reported_never_merged() {
+    fn several_folders_are_reported_never_merged() {
+        // An old one beside the new one.
         let d = old_library();
         std::fs::create_dir_all(d.path().join(crate::library::STATE_DIR)).unwrap();
         let m = library(d.path(), false, false);
         assert!(m.conflict.is_some() && !m.state_moved && m.sidecars.is_empty(), "{m:?}");
         assert!(d.path().join(STATE_DIR).join("flags.json").is_file());
         assert!(std::fs::read_to_string(d.path().join("2026-11-08/DSC00001.xmp")).unwrap().contains("siftshot:Pick"));
+
+        // Both old ones, no new one.
+        let d = old_library();
+        std::fs::create_dir_all(d.path().join(SHOT.state_dir)).unwrap();
+        let m = library(d.path(), false, false);
+        assert!(m.conflict.is_some() && !m.state_moved, "{m:?}");
+        assert!(d.path().join(STATE_DIR).is_dir() && d.path().join(SHOT.state_dir).is_dir());
+        assert!(!d.path().join(crate::library::STATE_DIR).exists());
     }
 
     #[test]
@@ -680,13 +780,16 @@ mod tests {
 
     #[test]
     fn an_old_library_is_never_walked_as_photos() {
-        // A nested library still under the old name is skipped like a new one, its state folder too.
-        let d = tempfile::tempdir().unwrap();
-        let inner = d.path().join("travel");
-        std::fs::create_dir_all(inner.join(STATE_DIR).join("thumbs")).unwrap();
-        std::fs::write(inner.join(STATE_DIR).join("thumbs").join("x.jpg"), b"jpg").unwrap();
-        let seen: Vec<_> = walkdir::WalkDir::new(d.path()).into_iter().filter_entry(|e| !crate::library::skip_dir(e)).flatten().collect();
-        assert!(seen.iter().all(|e| !e.path().starts_with(&inner)), "{seen:?}");
+        // A nested library still under an old name is skipped like a new one, its state folder too.
+        for o in &OLD {
+            let d = tempfile::tempdir().unwrap();
+            let inner = d.path().join("travel");
+            std::fs::create_dir_all(inner.join(o.state_dir).join("thumbs")).unwrap();
+            std::fs::write(inner.join(o.state_dir).join("thumbs").join("x.jpg"), b"jpg").unwrap();
+            let seen: Vec<_> =
+                walkdir::WalkDir::new(d.path()).into_iter().filter_entry(|e| !crate::library::skip_dir(e)).flatten().collect();
+            assert!(seen.iter().all(|e| !e.path().starts_with(&inner)), "{}: {seen:?}", o.name);
+        }
     }
 
     #[test]
@@ -741,12 +844,44 @@ mod tests {
         assert_eq!(s["saved_pictures"][0]["picture"], serde_json::json!(config.join(NEW_DIR).join("watermarks/ab.png")));
         assert_eq!(s["elsewhere"], "/Users/ana/Pictures/Siftshot", "the owner's own folders are never renamed");
         assert_eq!(s["photos"]["dest"], serde_json::json!(lib.path()));
-        assert!(logs.join(NEW_LOGS).join("Shotseer.log").is_file());
+        assert!(logs.join(NEW_LOGS).join("Emba.log").is_file());
         assert_eq!(m.libraries.len(), 1);
         assert!(lib.path().join(crate::library::STATE_DIR).is_dir() && !lib.path().join(STATE_DIR).exists());
 
         let again = user_data(&p, false);
         assert!(!again.changed() && again.failed.is_empty(), "{again:?}");
+    }
+
+    #[test]
+    fn the_newer_old_folder_moves_and_the_older_is_left() {
+        let home = tempfile::tempdir().unwrap();
+        let config = home.path().join("Application Support");
+        std::fs::create_dir_all(config.join(SHOT.dir)).unwrap();
+        std::fs::write(config.join(SHOT.dir).join("settings.json"), "{}").unwrap();
+        std::fs::create_dir_all(config.join(SIFT.dir)).unwrap();
+        std::fs::write(config.join(SIFT.dir).join("settings.json"), r#"{"old":true}"#).unwrap();
+        // The order `this_computer` gives: newest old name first.
+        let p = Places {
+            folders: OLD.iter().map(|o| (config.join(o.dir), config.join(NEW_DIR))).collect(),
+            settings: config.join(NEW_DIR).join("settings.json"),
+            keychain: false,
+        };
+        let m = user_data(&p, false);
+        assert!(m.failed.is_empty(), "{m:?}");
+        assert_eq!(m.moved.len(), 1);
+        assert_eq!(m.moved[0].from, config.join(SHOT.dir));
+        assert_eq!(m.left.len(), 1);
+        assert_eq!(std::fs::read_to_string(&p.settings).unwrap(), "{}", "Shotseer's settings, the newer ones");
+        assert!(config.join(SIFT.dir).is_dir(), "the older folder is left, and said");
+    }
+
+    #[test]
+    fn this_computer_lists_every_old_name_newest_first() {
+        let p = Places::this_computer();
+        let olds: Vec<_> = p.folders.iter().filter_map(|(o, _)| o.file_name()?.to_str().map(str::to_ascii_lowercase)).collect();
+        let first = |n: &str| olds.iter().position(|o| o == n).unwrap();
+        assert!(first("shotseer") < first("siftshot"), "{olds:?}");
+        assert!(p.folders.iter().all(|(_, n)| n.file_name().is_some_and(|f| f.eq_ignore_ascii_case(NEW_DIR))));
     }
 
     #[test]
@@ -766,6 +901,6 @@ mod tests {
         assert_eq!(new.get("phone library install key").unwrap().as_deref(), Some("k"));
         assert_eq!(new.get("nexxara https://nexxara.media").unwrap().as_deref(), Some("newer"), "a newer sign-in stays");
         assert_eq!(old.get("phone library install key").unwrap(), None);
-        assert_eq!(old.get("unrelated").unwrap().as_deref(), Some("u"), "only Shotseer's names");
+        assert_eq!(old.get("unrelated").unwrap().as_deref(), Some("u"), "only Emba's names");
     }
 }

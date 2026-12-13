@@ -4,11 +4,11 @@
 //! dusty and removed crops (ratio to the surroundings, ×8 contrast), each crop enlarged 4×, with
 //! the residual numbers (8-bit levels) beside them.
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "a benchmark or check run by hand: a panic is its error report")]
+use emba::dust::remove::{HEAL_FROM, apply, find_heal};
+use emba::dust::report::{row, viz};
+use emba::dust::synth::{Truth, residual, scene};
+use emba::dust::{Shot, Spot, analyse, fix};
 use image::{Rgb, RgbImage};
-use shotseer::dust::remove::{HEAL_FROM, apply, find_heal};
-use shotseer::dust::report::{row, viz};
-use shotseer::dust::synth::{Truth, residual, scene};
-use shotseer::dust::{Shot, Spot, analyse, fix};
 
 const W: u32 = 900;
 const H: u32 = 600;

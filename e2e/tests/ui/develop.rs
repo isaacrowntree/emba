@@ -235,7 +235,7 @@ async fn develop_export(c: &mut Ctx) {
     let ex_dir = s.run().join("Exports");
     let jpgs: Vec<PathBuf> = walk_files(&ex_dir).into_iter().filter(|p| p.extension().is_some_and(|e| e == "jpg")).collect();
     assert!(!jpgs.is_empty(), "an export was written under {}", ex_dir.display());
-    let meta = s.shotseer_info(&jpgs[0]);
+    let meta = s.emba_info(&jpgs[0]);
     assert!(meta.contains("taken: Some("), "export carries the shot time: {meta}");
     s.click("#export-close").await;
     s.wait_js("!document.querySelector('dialog#export')", 5, TRUE).await;
@@ -278,7 +278,7 @@ async fn gpu_matches_export(c: &mut Ctx) {
     .await;
     let parity = parity(s).await;
     println!("gpu vs rust: {parity}");
-    if std::env::var("SHOTSEER_E2E_DUMP").is_ok() {
+    if std::env::var("EMBA_E2E_DUMP").is_ok() {
         use base64::Engine as _;
         for (k, f) in [("__gpuUrl", "gpu.png"), ("__rustUrl", "rust.jpg")] {
             let u = s.js(&format!("return window.{k}")).await;
@@ -287,7 +287,7 @@ async fn gpu_matches_export(c: &mut Ctx) {
         }
     }
     // The Linux route renders WebGL in software (Mesa llvmpipe under Xvfb), about one level darker.
-    let bias = if s.route.platform == shotseer_e2e::Platform::Linux { 1.5 } else { 1.0 };
+    let bias = if s.route.platform == emba_e2e::Platform::Linux { 1.5 } else { 1.0 };
     assert!(
         parity["diff"].as_f64().is_some_and(|d| d < 2.0)
             && parity["signed"].as_array().is_some_and(|v| v.iter().all(|x| x.as_f64().unwrap_or(9.0).abs() < bias))
@@ -453,7 +453,7 @@ async fn export_sheet_sizes(c: &mut Ctx) {
     assert!(edit["angle"].as_f64().unwrap() < -2.9, "the photo is straightened: {edit}");
     let crop: Vec<f64> = edit["crop"].as_array().expect("the photo is cropped").iter().map(|v| v.as_f64().unwrap()).collect();
     let local = s.route.local(path.as_str().unwrap());
-    let (w0, h0) = shotseer::preview::jpeg_size(&std::fs::read(&local).unwrap_or_else(|e| panic!("{}: {e}", local.display()))).unwrap();
+    let (w0, h0) = emba::preview::jpeg_size(&std::fs::read(&local).unwrap_or_else(|e| panic!("{}: {e}", local.display()))).unwrap();
     let (cw, ch) = ((w0 as f64 * crop[2]).round(), (h0 as f64 * crop[3]).round());
     println!("  photo {w0}×{h0}, crop {cw}×{ch}");
     s.click("#develop-export").await;
@@ -486,7 +486,7 @@ async fn export_sheet_sizes(c: &mut Ctx) {
         s.click("#export-go").await;
         s.wait_js("(() => { const r = document.querySelector('#export-result'); return !!r && !document.querySelector('#export-progress') && r.textContent.includes('exported'); })()", 60, TRUE).await;
         let new = jpgs().into_iter().find(|p| !had.contains(p)).unwrap_or_else(|| panic!("{id}: a new file"));
-        let got = shotseer::preview::jpeg_size(&std::fs::read(&new).unwrap()).unwrap();
+        let got = emba::preview::jpeg_size(&std::fs::read(&new).unwrap()).unwrap();
         println!("  {id}: {got:?} (want {want:?}; sheet said {line})");
         assert!((got.0 as i64 - want.0).abs() <= 1 && (got.1 as i64 - want.1).abs() <= 1, "{id}: {got:?}, want {want:?}");
     }
@@ -520,16 +520,16 @@ async fn text_watermark_in_its_corner(c: &mut Ctx) {
     }
     s.click("#export-mark-text-kind").await;
     s.click("#export-mark-text").await;
-    for ch in "shotseer2026".chars() {
+    for ch in "emba2026".chars() {
         s.press(&ch.to_string()).await;
     }
-    s.wait_js("document.querySelector('#export-mark-text').value", 5, |v| v == &json!("shotseer2026")).await;
+    s.wait_js("document.querySelector('#export-mark-text').value", 5, |v| v == &json!("emba2026")).await;
     s.shot("07g-text-watermark").await;
     let marked = export().await;
     s.click("#export-mark").await;
     s.wait_js("!document.querySelector('#export-mark').checked", 5, TRUE).await;
     let plain = export().await;
-    let (a, b) = (shotseer::preview::decode(&marked, 8192).unwrap(), shotseer::preview::decode(&plain, 8192).unwrap());
+    let (a, b) = (emba::preview::decode(&marked, 8192).unwrap(), emba::preview::decode(&plain, 8192).unwrap());
     assert_eq!(a.dimensions(), b.dimensions());
     let (w, h) = a.dimensions();
     let (mut x0, mut y0, mut n) = (w, h, 0u32);
@@ -596,7 +596,7 @@ async fn saved_watermarks_from_settings(c: &mut Ctx) {
     s.click("#export-saved-mark-1").await;
     s.wait_js("[0, 1].every(i => !document.querySelector('#export-saved-mark-' + i).checked)", 5, TRUE).await;
     let plain = export().await;
-    let (a, b) = (shotseer::preview::decode(&marked, 8192).unwrap(), shotseer::preview::decode(&plain, 8192).unwrap());
+    let (a, b) = (emba::preview::decode(&marked, 8192).unwrap(), emba::preview::decode(&plain, 8192).unwrap());
     assert_eq!(a.dimensions(), b.dimensions());
     let (w, h) = a.dimensions();
     let (mut left, mut right, mut elsewhere) = (0u32, 0u32, vec![]);
@@ -904,7 +904,7 @@ async fn hand_spots_gpu_matches_rust(c: &mut Ctx) {
     println!("  hand spots, gpu vs rust: {r}");
     let spots = r["spots"].as_array().unwrap_or_else(|| panic!("{r}"));
     assert!(!spots.is_empty(), "a spot inside the view: {r}");
-    let bias = if s.route.platform == shotseer_e2e::Platform::Linux { 1.5 } else { 1.0 };
+    let bias = if s.route.platform == emba_e2e::Platform::Linux { 1.5 } else { 1.0 };
     for p in spots {
         assert!(p["gpuVsRust"].as_f64().is_some_and(|d| d < 3.0), "the preview's spot matches the export renderer's: {p}");
         assert!(p["signed"].as_array().is_some_and(|v| v.iter().all(|x| x.as_f64().unwrap_or(9.0).abs() < bias + 0.5)), "{p}");
@@ -1004,9 +1004,9 @@ async fn save_frame_beside_the_clip(c: &mut Ctx) {
         .filter(|p| p.file_name().is_some_and(|n| n.to_string_lossy().starts_with("C2039_frame_")))
         .collect();
     assert_eq!(frames.len(), 1, "one frame beside the clip: {frames:?}");
-    let info = s.shotseer_info(&frames[0]);
+    let info = s.emba_info(&frames[0]);
     assert!(info.contains("taken: Some("), "it carries the clip's time: {info}");
-    let (w, h) = shotseer::preview::jpeg_size(&std::fs::read(&frames[0]).unwrap()).unwrap();
+    let (w, h) = emba::preview::jpeg_size(&std::fs::read(&frames[0]).unwrap()).unwrap();
     assert!(w >= 640 && h >= 360, "the frame at the clip's size: {w}×{h}");
     // The day has it (it was shot within a second of the clip's start, so it stacks with the clip).
     let name = frames[0].file_name().unwrap().to_string_lossy().into_owned();

@@ -1,10 +1,10 @@
 [package]
-name = "shotseer-fuzz"
+name = "emba-fuzz"
 version = "0.0.0"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 publish = false
-description = "Fuzz targets for shotseer's parsers of untrusted bytes: `cargo xtask fuzz <target> [secs]`."
+description = "Fuzz targets for emba's parsers of untrusted bytes: `cargo xtask fuzz <target> [secs]`."
 
 # Not a workspace member (cargo-fuzz builds it on its own, instrumented); `cargo xtask check` doesn't build it.
 [workspace]
@@ -14,7 +14,7 @@ cargo-fuzz = true
 
 [dependencies]
 libfuzzer-sys = "0.4"
-shotseer = { path = ".." }
+emba = { path = ".." }
 
 [profile.release]
 debug = 1

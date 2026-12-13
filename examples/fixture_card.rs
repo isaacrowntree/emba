@@ -2,19 +2,19 @@
 //! 16 RAW+JPEG pairs (real pictures, 3000×2000, with embedded previews; five with GPS) on 8 Nov 2026 and
 //! 3 Sony clips (real 6 s H.264 if ffmpeg is installed, the middle one red after 3 s) on 30 Oct 2026.
 //!
-//! With `SHOTSEER_FIXTURE_PHOTOS=<dir>` (the website's screenshots, `cargo xtask site-shots`) the 16 pairs are
+//! With `EMBA_FIXTURE_PHOTOS=<dir>` (the website's screenshots, `cargo xtask site-shots`) the 16 pairs are
 //! real photographs instead: `<dir>/site-photos.json` (a copy of e2e/site-photos.json) lists them in order,
 //! each downloaded as `<dir>/<sha1>.jpg`; they keep their own time of day on the same date, and the same
 //! five carry the GPS of the place they were taken. Its `clips` (excerpts of public-domain films, downloaded as
 //! `<dir>/<sha256>.webm`) replace the 3 synthetic clips, encoded the same way (the last as 10-bit 4:2:2 HEVC).
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "a benchmark or check run by hand: a panic is its error report")]
-use shotseer::testkit::{Card, Exif};
+use emba::testkit::{Card, Exif};
 
 fn main() {
     let dir = std::path::PathBuf::from(std::env::args().nth(1).expect("usage: fixture_card <dir>"));
     let _ = std::fs::remove_dir_all(&dir);
     let card = Card::new(&dir);
-    let real = std::env::var_os("SHOTSEER_FIXTURE_PHOTOS").map(std::path::PathBuf::from);
+    let real = std::env::var_os("EMBA_FIXTURE_PHOTOS").map(std::path::PathBuf::from);
     match &real {
         Some(photos) => real_photos(&card, photos),
         None => synthetic_photos(&card),

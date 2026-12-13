@@ -34,10 +34,10 @@ fn main() {
             let path = Path::new(p);
             let name = path.file_stem().unwrap().to_string_lossy().to_string();
             let t = std::time::Instant::now();
-            let Some(img) = shotseer::preview::decode(path, 1024) else { return format!("{name}\tunreadable") };
-            let d = shotseer::horizon::diagnose_photo(&img);
+            let Some(img) = emba::preview::decode(path, 1024) else { return format!("{name}\tunreadable") };
+            let d = emba::horizon::diagnose_photo(&img);
             let ms = t.elapsed().as_secs_f32() * 1000.0;
-            let mut vis = shotseer::horizon::analysis_image(&img);
+            let mut vis = emba::horizon::analysis_image(&img);
             // Dim the picture so the drawing reads.
             for px in vis.pixels_mut() {
                 for c in px.0.iter_mut() {

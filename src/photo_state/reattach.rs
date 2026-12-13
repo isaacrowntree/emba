@@ -1,6 +1,6 @@
-//! Photos moved or renamed outside Shotseer (Finder, Explorer) get their state back (ADR 0020).
+//! Photos moved or renamed outside Emba (Finder, Explorer) get their state back (ADR 0020).
 //!
-//! Shotseer notes each photo's content identity when it first gets state: its size and a quick
+//! Emba notes each photo's content identity when it first gets state: its size and a quick
 //! hash of its first and last 64 KB (the thumbnail cache's content key), in `identity.tsv`. When a
 //! scan finds state for paths that no longer exist ("orphans") and files with none, it matches
 //! them by that identity, confirmed by the full BLAKE3 in `hashes.tsv` when the library knows it,
@@ -90,12 +90,12 @@ pub struct Reattached {
 }
 
 impl Reattached {
-    /// The quiet note people see ("Reattached edits for 3 photos moved outside Shotseer").
+    /// The quiet note people see ("Reattached edits for 3 photos moved outside Emba").
     pub fn note(&self) -> Option<String> {
         match self.moved.len() {
             0 => None,
-            1 => Some("Reattached edits for 1 photo moved outside Shotseer".into()),
-            n => Some(format!("Reattached edits for {n} photos moved outside Shotseer")),
+            1 => Some("Reattached edits for 1 photo moved outside Emba".into()),
+            n => Some(format!("Reattached edits for {n} photos moved outside Emba")),
         }
     }
 }
@@ -128,7 +128,7 @@ fn blake3s(lib: &Path) -> HashMap<String, (u64, String)> {
     out.into_iter().map(|(k, (s, _, h))| (k, (s, h))).collect()
 }
 
-/// Find photos moved outside Shotseer and carry their state to where they are now.
+/// Find photos moved outside Emba and carry their state to where they are now.
 pub fn run(lib: &Path, mode: Mode) -> Result<Reattached> {
     let state = lib.join(STATE_DIR);
     if !state.is_dir() {

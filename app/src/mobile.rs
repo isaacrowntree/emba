@@ -1,9 +1,9 @@
-//! The phone library (ADR 0025, `shotseer::mobile`): the runner that serves it while it's on (on
+//! The phone library (ADR 0025, `emba::mobile`): the runner that serves it while it's on (on
 //! this network, through the Cloudflare Tunnel, or both), the web app's files (embedded from
 //! app/dist-phone by build.rs), and Settings › Phone's commands.
 
 use crate::prelude::*;
-use shotseer::mobile::{self, PairingShown, Reach, Runner, Runtime, Status, Step, api::Shell};
+use emba::mobile::{self, PairingShown, Reach, Runner, Runtime, Status, Step, api::Shell};
 use std::borrow::Cow;
 use std::sync::OnceLock;
 
@@ -37,7 +37,7 @@ impl Shell for Embedded {
             .iter()
             .find(|(p, _, _)| *p == want)
             .map(|(_, b, ct)| (Cow::Borrowed(*b), *ct))
-            .or_else(|| shotseer::mobile::api::NoShell.get(want))
+            .or_else(|| emba::mobile::api::NoShell.get(want))
     }
 }
 
@@ -45,12 +45,12 @@ static RUNNER: OnceLock<Runner> = OnceLock::new();
 
 /// Start the runner (it serves only while Settings › Phone is on).
 pub(crate) fn start(app: &AppHandle) {
-    let thumbs: Arc<shotseer::mobile::api::Thumbnails> = Arc::new(|p: &Path, w: u32, e: Option<&str>| match e {
+    let thumbs: Arc<emba::mobile::api::Thumbnails> = Arc::new(|p: &Path, w: u32, e: Option<&str>| match e {
         Some(e) => crate::thumbs::cache().get_edited(p, w, e).map(|(b, _, _)| b),
         None => crate::thumbs::cache().get(p, w).map(|(b, _)| b),
     });
-    let secrets: Arc<dyn shotseer::publish::SecretStore> = Arc::from(crate::publish::store());
-    let name = shotseer::tether::phone::instance_name(&Settings::load().sync.device_name);
+    let secrets: Arc<dyn emba::publish::SecretStore> = Arc::from(crate::publish::store());
+    let name = emba::tether::phone::instance_name(&Settings::load().sync.device_name);
     let handle = app.clone();
     let r = Runner::start(Settings::path(), secrets, thumbs, Arc::new(Embedded), name, move |rt| {
         let st = mobile::status(&Settings::path(), Some(rt.clone()));
@@ -68,7 +68,7 @@ pub(crate) fn apply() {
     }
 }
 
-/// Shotseer is quitting: stop cloudflared (it would otherwise outlive the app).
+/// Emba is quitting: stop cloudflared (it would otherwise outlive the app).
 pub(crate) fn stop_for_exit() {
     if let Some(r) = RUNNER.get() {
         r.stop_for_exit();
@@ -252,7 +252,7 @@ pub(crate) fn mobile_reach() -> PhoneReach {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use shotseer::mobile::TunnelRuntime;
+    use emba::mobile::TunnelRuntime;
 
     fn status(on: bool, reach: Reach, rt: Option<Runtime>) -> Status {
         Status {

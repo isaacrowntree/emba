@@ -1,7 +1,7 @@
 {
-  "name": "Shotseer",
-  "short_name": "Shotseer",
-  "description": "Your Shotseer library on this phone: browse and share",
+  "name": "Emba",
+  "short_name": "Emba",
+  "description": "Your Emba library on this phone: browse and share",
   "id": "/",
   "start_url": "/",
   "scope": "/",

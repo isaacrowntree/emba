@@ -9,5 +9,5 @@ pub(crate) fn eject_volume(root: &Path) -> Result<(), EjectRefused> {
 
 pub(crate) fn unregister_explorer_menu() {}
 
-/// Windows only (macOS has Install Command Line Tool in the Shotseer menu).
+/// Windows only (macOS has Install Command Line Tool in the Emba menu).
 pub(crate) fn cli_on_path(_add: bool) {}

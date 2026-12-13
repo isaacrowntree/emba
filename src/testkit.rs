@@ -1,6 +1,6 @@
 //! Synthetic camera cards for tests and the UI test fixture (`examples/fixture_card.rs`).
 //!
-//! Files have the real structures shotseer reads: TIFF-based RAWs with EXIF (Make, Model,
+//! Files have the real structures emba reads: TIFF-based RAWs with EXIF (Make, Model,
 //! DateTimeOriginal) and, for [`Card::photo`], an embedded full-size JPEG preview like a Sony ARW;
 //! camera JPEGs with an EXIF APP1; Sony clips with `M01.XML` sidecars and THMBNL thumbnails.
 //! [`Card::shot`] makes tiny structural files (fast); [`Card::photo`] and [`Card::video`] make
@@ -404,7 +404,7 @@ impl Card {
     }
 
     fn video_with(&self, name: &str, created: &str, seed: u64, sony_422: bool, filter: &str) -> &Self {
-        let tmp = std::env::temp_dir().join(format!("shotseer-testkit-{}-{name}.mp4", std::process::id()));
+        let tmp = std::env::temp_dir().join(format!("emba-testkit-{}-{name}.mp4", std::process::id()));
         let made = std::process::Command::new("ffmpeg")
             .args(["-v", "error", "-y", "-f", "lavfi", "-i"])
             .arg(format!("testsrc2=size=1280x720:rate=25:duration=6,hue=h={}{filter}", seed % 360))
@@ -426,7 +426,7 @@ impl Card {
     /// The THMBNL thumbnail is the clip's first frame. Needs ffmpeg: panics without it (no stand-in for real footage).
     #[allow(clippy::too_many_arguments, reason = "one call per clip in the fixture, each argument named there")]
     pub fn video_from(&self, name: &str, created: &str, source: &Path, from: f64, secs: f64, centre_y: f64, sony_422: bool) -> &Self {
-        let tmp = std::env::temp_dir().join(format!("shotseer-testkit-{}-{name}.mp4", std::process::id()));
+        let tmp = std::env::temp_dir().join(format!("emba-testkit-{}-{name}.mp4", std::process::id()));
         let fill =
             format!("scale=1280:720:force_original_aspect_ratio=increase,crop=1280:720:(iw-1280)/2:(ih-720)*{centre_y:.3},setsar=1,fps=25");
         // The source's own sound when it has any, else silence (a camera always records some).
@@ -492,7 +492,7 @@ impl Card {
     }
 }
 
-/// A local download site for component tests (`SHOTSEER_TEST_COMPONENTS`): plain HTTP/1.1 on
+/// A local download site for component tests (`EMBA_TEST_COMPONENTS`): plain HTTP/1.1 on
 /// 127.0.0.1, files served fast, slowly, or stalling midway. Never the internet.
 pub mod downloads {
     use serde_json::{Value, json};
@@ -582,7 +582,7 @@ pub mod downloads {
         }
     }
 
-    /// Write the feed file `SHOTSEER_TEST_COMPONENTS` names.
+    /// Write the feed file `EMBA_TEST_COMPONENTS` names.
     pub fn write_feed(path: &Path, rows: &[Value]) {
         std::fs::write(path, Value::Array(rows.to_vec()).to_string()).unwrap();
     }

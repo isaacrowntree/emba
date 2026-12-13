@@ -1,13 +1,13 @@
-//! `shotseer lens add-profile|profiles|remove-profile`: lens profiles the owner supplies (Adobe
-//! `.lcp` files, as lens makers ship them for lenses lensfun doesn't know). Kept as Shotseer's own
+//! `emba lens add-profile|profiles|remove-profile`: lens profiles the owner supplies (Adobe
+//! `.lcp` files, as lens makers ship them for lenses lensfun doesn't know). Kept as Emba's own
 //! copies in its data folder; a matching one comes before the file's own data and lensfun
 //! (ADR 0016 addendum).
 
 use crate::cli::out::{self, Code, fail, fail_hint, say};
 use anyhow::Result;
+use emba::lens::lcp;
 use schemars::JsonSchema;
 use serde::Serialize;
-use shotseer::lens::lcp;
 use std::path::{Path, PathBuf};
 
 /// One lens profile in a file.
@@ -32,14 +32,14 @@ pub struct ProfileOut {
     pub apertures: Vec<f64>,
     /// What it can correct: "distortion", "chromatic aberration", "vignetting".
     pub corrects: Vec<String>,
-    /// What in it Shotseer doesn't use ("fisheye model", "tangential distortion").
+    /// What in it Emba doesn't use ("fisheye model", "tangential distortion").
     pub skipped: Vec<String>,
 }
 
-/// One profile file in Shotseer's folder.
+/// One profile file in Emba's folder.
 #[derive(Serialize, JsonSchema, Clone)]
 pub struct ProfileFileOut {
-    /// Shotseer's copy.
+    /// Emba's copy.
     pub file: PathBuf,
     pub profiles: Vec<ProfileOut>,
 }
@@ -49,7 +49,7 @@ pub struct ProfileFileOut {
 pub struct ProfilesOut {
     /// In order (numbered from 1 by `profiles` and `remove-profile`).
     pub files: Vec<ProfileFileOut>,
-    /// Where Shotseer keeps them.
+    /// Where Emba keeps them.
     pub folder: PathBuf,
 }
 
@@ -137,7 +137,7 @@ pub fn profiles() -> Result<()> {
     let dir = lcp::profiles_dir();
     let files = listing(&dir);
     if files.is_empty() {
-        say!("No lens profiles of yours: `shotseer lens add-profile \"Lens.lcp\"` adds one (an Adobe .lcp from the lens maker).");
+        say!("No lens profiles of yours: `emba lens add-profile \"Lens.lcp\"` adds one (an Adobe .lcp from the lens maker).");
     }
     for (i, f) in files.iter().enumerate() {
         say!("{}. {}", i + 1, f.file.file_name().unwrap_or_default().to_string_lossy());
@@ -176,7 +176,7 @@ pub fn remove_profile(which: &str, dry_run: bool, yes: bool) -> Result<()> {
     let dir = lcp::profiles_dir();
     let stored = lcp::load_dir(&dir);
     let s = lcp::find_stored(&stored, which).ok_or_else(|| {
-        fail_hint(Code::NotFound, format!("No lens profile file is called or numbered {which:?}."), "`shotseer lens profiles` lists them.")
+        fail_hint(Code::NotFound, format!("No lens profile file is called or numbered {which:?}."), "`emba lens profiles` lists them.")
     })?;
     let removed = file_out(&s.file, &s.profiles);
     let name = s.file.file_name().unwrap_or_default().to_string_lossy().into_owned();

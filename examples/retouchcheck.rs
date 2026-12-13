@@ -6,8 +6,8 @@
 //!
 //! `cargo run --release --example retouchcheck -- <out> <photo>…`
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "a check run by hand: a panic is its error report")]
+use emba::develop::{self, Edit, skin};
 use image::{Rgb, RgbImage};
-use shotseer::develop::{self, Edit, skin};
 
 /// The largest connected patch of skin in the map (fractions of the photo: x0, y0, x1, y1).
 fn main_face(m: &skin::SkinMap) -> Option<[f32; 4]> {

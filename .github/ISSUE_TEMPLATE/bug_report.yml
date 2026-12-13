@@ -1,5 +1,5 @@
 name: Bug report
-description: Something shotseer did wrong
+description: Something emba did wrong
 labels: [bug]
 body:
   - type: markdown
@@ -24,15 +24,15 @@ body:
     attributes:
       label: How to reproduce
       description: |
-        The card or folder layout, the camera, and the exact command or clicks. A `shotseer info <file>` of an
-        affected file helps a lot, and `shotseer import --dry-run` output for import problems.
+        The card or folder layout, the camera, and the exact command or clicks. A `emba info <file>` of an
+        affected file helps a lot, and `emba import --dry-run` output for import problems.
     validations:
       required: true
   - type: input
     id: version
     attributes:
-      label: shotseer version
-      description: Settings › Updates & components, or `shotseer --version`
+      label: emba version
+      description: Settings › Updates & components, or `emba --version`
       placeholder: "0.1.5"
     validations:
       required: true

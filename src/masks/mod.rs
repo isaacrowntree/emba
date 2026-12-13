@@ -167,7 +167,7 @@ impl Source for VisionPerson {
 fn vision_person(img: &RgbImage) -> Option<Option<GrayImage>> {
     #[cfg(target_os = "macos")]
     {
-        if matches!(std::env::var("SHOTSEER_FACES").as_deref(), Ok("onnx") | Ok("off")) || !crate::faces::vision::available() {
+        if matches!(std::env::var("EMBA_FACES").as_deref(), Ok("onnx") | Ok("off")) || !crate::faces::vision::available() {
             return None;
         }
         let g = crate::faces::vision::person_matte(img).ok()?;

@@ -16,8 +16,8 @@
 //! evaluated for licence and speed on Apple silicon) plugs in as another source: it returns the same
 //! map (its segment as `skin`, the landmarks' under-eye zones as `eyes`), and nothing downstream
 //! changes. Made once per photo from the camera's picture and cached by content in
-//! `<cache>/shotseer/skin/v<VERSION>` ([`for_photo`]); none where no engine runs or no face is found.
-//! `SHOTSEER_TEST_SKIN=<png>` gives every photo that map (red skin, green under-eyes; tests).
+//! `<cache>/emba/skin/v<VERSION>` ([`for_photo`]); none where no engine runs or no face is found.
+//! `EMBA_TEST_SKIN=<png>` gives every photo that map (red skin, green under-eyes; tests).
 
 use super::matte::OutputMap;
 use crate::faces::Regions;
@@ -440,9 +440,9 @@ pub fn output_face(face: f32, quarter: u8, g: &super::Geometry, upright: f32) ->
 }
 
 fn cache_dir() -> PathBuf {
-    std::env::var_os("SHOTSEER_SKIN_CACHE")
+    std::env::var_os("EMBA_SKIN_CACHE")
         .map(PathBuf::from)
-        .unwrap_or_else(|| dirs::cache_dir().unwrap_or_else(std::env::temp_dir).join("shotseer").join("skin"))
+        .unwrap_or_else(|| dirs::cache_dir().unwrap_or_else(std::env::temp_dir).join("emba").join("skin"))
         .join(format!("v{VERSION}"))
 }
 
@@ -473,9 +473,9 @@ const LOOK_PX: u32 = 2048;
 /// engine runs or no face is found.
 pub fn for_photo(file: &Path) -> Option<Arc<SkinMap>> {
     let file = super::edit_key(file);
-    if let Some(p) = std::env::var_os("SHOTSEER_TEST_SKIN") {
+    if let Some(p) = std::env::var_os("EMBA_TEST_SKIN") {
         let img = image::open(p).ok()?.to_rgb8();
-        let face = std::env::var("SHOTSEER_TEST_SKIN_FACE").ok().and_then(|v| v.parse().ok()).unwrap_or(0.2);
+        let face = std::env::var("EMBA_TEST_SKIN_FACE").ok().and_then(|v| v.parse().ok()).unwrap_or(0.2);
         return Some(Arc::new(SkinMap::from_rgb(&img, face)));
     }
     let engine = engine()?;

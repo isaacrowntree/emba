@@ -163,7 +163,7 @@ async fn keywords_are_searchable(c: &mut Ctx) {
     }
     s.press("Enter").await;
     s.wait_js("document.querySelector('#keywords-have')?.textContent", 10, |v| v.as_str().is_some_and(|t| t.contains("bondi"))).await;
-    let saved = std::fs::read_to_string(s.run().join("Photos").join(".shotseer").join("keywords.json")).unwrap_or_default();
+    let saved = std::fs::read_to_string(s.run().join("Photos").join(".emba").join("keywords.json")).unwrap_or_default();
     assert!(saved.contains("\"bondi\""), "saved with the library: {saved}");
     s.shot("24-keywords").await;
     s.press("Escape").await;
@@ -225,7 +225,7 @@ async fn find_a_clip_by_whats_in_it(c: &mut Ctx) {
 }
 
 /// Stream G2: a clip dragged out of the grid carries its file and its camera XML (the OS drag itself
-/// can't be dropped anywhere by a test: under `SHOTSEER_TEST_DRAG` the app writes what it would carry).
+/// can't be dropped anywhere by a test: under `EMBA_TEST_DRAG` the app writes what it would carry).
 async fn drag_a_clip_out(c: &mut Ctx) {
     let s = &c.s;
     let out = s.run().join("dragged.txt");

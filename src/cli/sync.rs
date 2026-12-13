@@ -84,21 +84,21 @@ pub struct FreedOut {
     pub not_on_main: usize,
 }
 
-fn role_word(r: shotseer::config::Role) -> &'static str {
+fn role_word(r: emba::config::Role) -> &'static str {
     match r {
-        shotseer::config::Role::Main => "main",
-        shotseer::config::Role::Travel => "travel",
-        shotseer::config::Role::Standalone => "none",
+        emba::config::Role::Main => "main",
+        emba::config::Role::Travel => "travel",
+        emba::config::Role::Standalone => "none",
     }
 }
 
 pub fn sync_cmd(cmd: SyncCmd) -> Result<()> {
-    use shotseer::config::{Keep, Role};
-    use shotseer::sync;
+    use emba::config::{Keep, Role};
+    use emba::sync;
     match cmd {
         SyncCmd::Status => {
             let s = Settings::load();
-            say!("This computer: {} ({:?}), id {}", s.sync.device_name, s.sync.role, shotseer::config::device_id());
+            say!("This computer: {} ({:?}), id {}", s.sync.device_name, s.sync.role, emba::config::device_id());
             for p in &s.sync.peers {
                 say!("  paired: {} {}", p.name, p.addr.as_deref().unwrap_or(""));
             }
@@ -112,7 +112,7 @@ pub fn sync_cmd(cmd: SyncCmd) -> Result<()> {
                     "sync status",
                     &StatusOut {
                         device_name: s.sync.device_name.clone(),
-                        device_id: shotseer::config::device_id(),
+                        device_id: emba::config::device_id(),
                         role: role_word(s.sync.role).into(),
                         paired: s.sync.peers.iter().map(|p| PeerOut { name: p.name.clone(), addr: p.addr.clone() }).collect(),
                         on_network: found.iter().map(|f| PeerOut { name: f.name.clone(), addr: Some(f.addr.clone()) }).collect(),
@@ -146,10 +146,10 @@ pub fn sync_cmd(cmd: SyncCmd) -> Result<()> {
         SyncCmd::Serve => {
             let s = Settings::load();
             if s.sync.role != Role::Main {
-                return Err(fail_hint(Code::Usage, "This computer isn't the main library.", "shotseer sync role main"));
+                return Err(fail_hint(Code::Usage, "This computer isn't the main library.", "emba sync role main"));
             }
             let pair = std::sync::Arc::new(std::sync::Mutex::new(sync::PairWindow::default()));
-            let code = shotseer::util::lock(&pair).open();
+            let code = emba::util::lock(&pair).open();
             let mdns = std::sync::Mutex::new(None);
             let json = out::json();
             sync::serve(
@@ -166,7 +166,7 @@ pub fn sync_cmd(cmd: SyncCmd) -> Result<()> {
                 }),
                 || {
                     // Advertise only once the port is ours.
-                    *shotseer::util::lock(&mdns) = sync::advertise(&s).ok();
+                    *emba::util::lock(&mdns) = sync::advertise(&s).ok();
                     if json {
                         out::event(
                             "listening",
@@ -197,7 +197,7 @@ pub fn sync_cmd(cmd: SyncCmd) -> Result<()> {
                         return Err(fail_hint(
                             Code::Unreachable,
                             "No main library found on the network.",
-                            "Give its address: shotseer sync pair CODE HOST",
+                            "Give its address: emba sync pair CODE HOST",
                         ));
                     }
                     many => {
@@ -224,7 +224,7 @@ pub fn sync_cmd(cmd: SyncCmd) -> Result<()> {
                 .peers
                 .first()
                 .cloned()
-                .ok_or_else(|| fail_hint(Code::Usage, "Not paired with a main library.", "shotseer sync pair <code>"))?;
+                .ok_or_else(|| fail_hint(Code::Usage, "Not paired with a main library.", "emba sync pair <code>"))?;
             let addr =
                 sync::locate(&peer).ok_or_else(|| fail(Code::Unreachable, format!("{} isn't on this network right now", peer.name)))?;
             say!("Sending to {} at {addr}…", peer.name);

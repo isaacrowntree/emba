@@ -24,7 +24,7 @@ pub struct Taste {
     /// Learn only from flags set since this time (unix ms): a reset forgets what came before.
     #[serde(default)]
     pub since_ms: Option<i64>,
-    /// Where the profile came from when it wasn't learned here ("imported from anna.shotseer-profile").
+    /// Where the profile came from when it wasn't learned here ("imported from anna.emba-profile").
     #[serde(default)]
     pub from: Option<String>,
 }

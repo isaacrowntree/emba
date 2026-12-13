@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- Generated from the CLI's clap definitions by `cargo test` (src/cli/docs.rs). Don't edit. -->
-<title>Shotseer — command line reference</title>
-<meta name="description" content="Every shotseer command and option: import cards, organise folders, cull, sync, tether and more from a terminal.">
+<title>Emba — command line reference</title>
+<meta name="description" content="Every emba command and option: import cards, organise folders, cull, sync, tether and more from a terminal.">
 <meta name="theme-color" content="#0b0b0d">
 <link rel="icon" href="img/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -16,7 +16,7 @@
 <body>
 
 <header class="nav">
-  <a class="brand" href="index.html"><img src="img/icon.png" alt="" width="28" height="28">Shotseer</a>
+  <a class="brand" href="index.html"><img src="img/icon.png" alt="" width="28" height="28">Emba</a>
   <nav>
     <a href="index.html#import">Import</a>
     <a href="index.html#cull">Cull</a>
@@ -29,142 +29,142 @@
 
 <main class="cli">
   <section class="cli-head">
-    <p class="kicker">Command line · shotseer 0.1.5</p>
-    <h1>The <span class="grad">shotseer</span> command</h1>
-    <p class="lede">Everything the app does with cards and folders, from a terminal. Installed with the app as <code>shotseer</code>: on Windows the installer puts its own folder (<code>ShotseerApp\current\bin</code>) on your PATH; on a Mac, Shotseer ▸ Install Command Line Tool… adds it. Every command takes <code>--json</code> for scripts and agents, with documented exit codes (<a href="https://github.com/isaacrowntree/shotseer/blob/main/docs/cli/json.md">the JSON contract</a>). Man pages and shell completions are in the source, under <code>docs/cli</code>.</p>
+    <p class="kicker">Command line · emba 0.1.5</p>
+    <h1>The <span class="grad">emba</span> command</h1>
+    <p class="lede">Everything the app does with cards and folders, from a terminal. Installed with the app as <code>emba</code>: on Windows the installer puts its own folder (<code>EmbaApp\current\bin</code>) on your PATH; on a Mac, Emba ▸ Install Command Line Tool… adds it. Every command takes <code>--json</code> for scripts and agents, with documented exit codes (<a href="https://github.com/isaacrowntree/emba/blob/main/docs/cli/json.md">the JSON contract</a>). Man pages and shell completions are in the source, under <code>docs/cli</code>.</p>
     <nav class="chips">
-      <a class="chip" href="#shotseer">shotseer</a>
-      <a class="chip" href="#shotseer-import">shotseer import</a>
-      <a class="chip" href="#shotseer-organize">shotseer organize</a>
-      <a class="chip" href="#shotseer-merge">shotseer merge</a>
-      <a class="chip" href="#shotseer-cull">shotseer cull</a>
-      <a class="chip" href="#shotseer-coverage">shotseer coverage</a>
-      <a class="chip" href="#shotseer-stack">shotseer stack</a>
-      <a class="chip" href="#shotseer-unstack">shotseer unstack</a>
-      <a class="chip" href="#shotseer-clocks">shotseer clocks</a>
-      <a class="chip" href="#shotseer-clocks-list">shotseer clocks list</a>
-      <a class="chip" href="#shotseer-clocks-match">shotseer clocks match</a>
-      <a class="chip" href="#shotseer-clocks-reset">shotseer clocks reset</a>
-      <a class="chip" href="#shotseer-profile">shotseer profile</a>
-      <a class="chip" href="#shotseer-profile-show">shotseer profile show</a>
-      <a class="chip" href="#shotseer-profile-reset">shotseer profile reset</a>
-      <a class="chip" href="#shotseer-profile-export">shotseer profile export</a>
-      <a class="chip" href="#shotseer-profile-import">shotseer profile import</a>
-      <a class="chip" href="#shotseer-profile-learn">shotseer profile learn</a>
-      <a class="chip" href="#shotseer-dust">shotseer dust</a>
-      <a class="chip" href="#shotseer-picks">shotseer picks</a>
-      <a class="chip" href="#shotseer-search">shotseer search</a>
-      <a class="chip" href="#shotseer-similar">shotseer similar</a>
-      <a class="chip" href="#shotseer-collections">shotseer collections</a>
-      <a class="chip" href="#shotseer-collections-list">shotseer collections list</a>
-      <a class="chip" href="#shotseer-collections-add">shotseer collections add</a>
-      <a class="chip" href="#shotseer-collections-show">shotseer collections show</a>
-      <a class="chip" href="#shotseer-collections-remove">shotseer collections remove</a>
-      <a class="chip" href="#shotseer-duplicates">shotseer duplicates</a>
-      <a class="chip" href="#shotseer-stats">shotseer stats</a>
-      <a class="chip" href="#shotseer-catalog">shotseer catalog</a>
-      <a class="chip" href="#shotseer-reattach">shotseer reattach</a>
-      <a class="chip" href="#shotseer-keywords">shotseer keywords</a>
-      <a class="chip" href="#shotseer-mark">shotseer mark</a>
-      <a class="chip" href="#shotseer-completions">shotseer completions</a>
-      <a class="chip" href="#shotseer-index">shotseer index</a>
-      <a class="chip" href="#shotseer-exports-reorg">shotseer exports-reorg</a>
-      <a class="chip" href="#shotseer-watch">shotseer watch</a>
-      <a class="chip" href="#shotseer-tether">shotseer tether</a>
-      <a class="chip" href="#shotseer-phone">shotseer phone</a>
-      <a class="chip" href="#shotseer-phone-status">shotseer phone status</a>
-      <a class="chip" href="#shotseer-phone-pair">shotseer phone pair</a>
-      <a class="chip" href="#shotseer-phone-forget">shotseer phone forget</a>
-      <a class="chip" href="#shotseer-mobile">shotseer mobile</a>
-      <a class="chip" href="#shotseer-mobile-status">shotseer mobile status</a>
-      <a class="chip" href="#shotseer-mobile-on">shotseer mobile on</a>
-      <a class="chip" href="#shotseer-mobile-off">shotseer mobile off</a>
-      <a class="chip" href="#shotseer-mobile-pair">shotseer mobile pair</a>
-      <a class="chip" href="#shotseer-mobile-qr">shotseer mobile qr</a>
-      <a class="chip" href="#shotseer-mobile-forget">shotseer mobile forget</a>
-      <a class="chip" href="#shotseer-mobile-revoke">shotseer mobile revoke</a>
-      <a class="chip" href="#shotseer-segment">shotseer segment</a>
-      <a class="chip" href="#shotseer-segment-list">shotseer segment list</a>
-      <a class="chip" href="#shotseer-segment-rename">shotseer segment rename</a>
-      <a class="chip" href="#shotseer-export">shotseer export</a>
-      <a class="chip" href="#shotseer-watermark">shotseer watermark</a>
-      <a class="chip" href="#shotseer-watermark-list">shotseer watermark list</a>
-      <a class="chip" href="#shotseer-watermark-add">shotseer watermark add</a>
-      <a class="chip" href="#shotseer-watermark-set">shotseer watermark set</a>
-      <a class="chip" href="#shotseer-watermark-remove">shotseer watermark remove</a>
-      <a class="chip" href="#shotseer-watermark-clear">shotseer watermark clear</a>
-      <a class="chip" href="#shotseer-config">shotseer config</a>
-      <a class="chip" href="#shotseer-sync">shotseer sync</a>
-      <a class="chip" href="#shotseer-sync-status">shotseer sync status</a>
-      <a class="chip" href="#shotseer-sync-role">shotseer sync role</a>
-      <a class="chip" href="#shotseer-sync-serve">shotseer sync serve</a>
-      <a class="chip" href="#shotseer-sync-pair">shotseer sync pair</a>
-      <a class="chip" href="#shotseer-sync-push">shotseer sync push</a>
-      <a class="chip" href="#shotseer-components">shotseer components</a>
-      <a class="chip" href="#shotseer-lens">shotseer lens</a>
-      <a class="chip" href="#shotseer-lens-add-profile">shotseer lens add-profile</a>
-      <a class="chip" href="#shotseer-lens-profiles">shotseer lens profiles</a>
-      <a class="chip" href="#shotseer-lens-remove-profile">shotseer lens remove-profile</a>
-      <a class="chip" href="#shotseer-info">shotseer info</a>
-      <a class="chip" href="#shotseer-tools">shotseer tools</a>
-      <a class="chip" href="#shotseer-tools-list">shotseer tools list</a>
-      <a class="chip" href="#shotseer-tools-describe">shotseer tools describe</a>
-      <a class="chip" href="#shotseer-tools-install">shotseer tools install</a>
-      <a class="chip" href="#shotseer-tools-run">shotseer tools run</a>
-      <a class="chip" href="#shotseer-tools-check">shotseer tools check</a>
-      <a class="chip" href="#shotseer-publish">shotseer publish</a>
-      <a class="chip" href="#shotseer-publish-nexxara">shotseer publish nexxara</a>
-      <a class="chip" href="#shotseer-publish-nexxara-signin">shotseer publish nexxara signin</a>
-      <a class="chip" href="#shotseer-publish-nexxara-signout">shotseer publish nexxara signout</a>
-      <a class="chip" href="#shotseer-publish-nexxara-status">shotseer publish nexxara status</a>
-      <a class="chip" href="#shotseer-publish-nexxara-destinations">shotseer publish nexxara destinations</a>
-      <a class="chip" href="#shotseer-publish-nexxara-create-edition">shotseer publish nexxara create-edition</a>
-      <a class="chip" href="#shotseer-publish-nexxara-edition-watermark">shotseer publish nexxara edition-watermark</a>
-      <a class="chip" href="#shotseer-publish-nexxara-upload">shotseer publish nexxara upload</a>
-      <a class="chip" href="#shotseer-publish-nexxara-match">shotseer publish nexxara match</a>
-      <a class="chip" href="#shotseer-publish-nexxara-jobs">shotseer publish nexxara jobs</a>
-      <a class="chip" href="#shotseer-publish-nexxara-live">shotseer publish nexxara live</a>
-      <a class="chip" href="#shotseer-places">shotseer places</a>
-      <a class="chip" href="#shotseer-places-status">shotseer places status</a>
-      <a class="chip" href="#shotseer-places-lookup">shotseer places lookup</a>
-      <a class="chip" href="#shotseer-places-find">shotseer places find</a>
-      <a class="chip" href="#shotseer-places-list">shotseer places list</a>
-      <a class="chip" href="#shotseer-places-tag">shotseer places tag</a>
-      <a class="chip" href="#shotseer-people">shotseer people</a>
-      <a class="chip" href="#shotseer-people-setup">shotseer people setup</a>
-      <a class="chip" href="#shotseer-people-index">shotseer people index</a>
-      <a class="chip" href="#shotseer-people-list">shotseer people list</a>
-      <a class="chip" href="#shotseer-people-name">shotseer people name</a>
-      <a class="chip" href="#shotseer-people-merge">shotseer people merge</a>
-      <a class="chip" href="#shotseer-people-forget">shotseer people forget</a>
-      <a class="chip" href="#shotseer-xmp">shotseer xmp</a>
-      <a class="chip" href="#shotseer-lightroom">shotseer lightroom</a>
-      <a class="chip" href="#shotseer-lightroom-import">shotseer lightroom import</a>
-      <a class="chip" href="#shotseer-edit">shotseer edit</a>
-      <a class="chip" href="#shotseer-looks">shotseer looks</a>
-      <a class="chip" href="#shotseer-looks-list">shotseer looks list</a>
-      <a class="chip" href="#shotseer-looks-apply">shotseer looks apply</a>
-      <a class="chip" href="#shotseer-looks-save">shotseer looks save</a>
-      <a class="chip" href="#shotseer-looks-rename">shotseer looks rename</a>
-      <a class="chip" href="#shotseer-looks-delete">shotseer looks delete</a>
-      <a class="chip" href="#shotseer-looks-favourite">shotseer looks favourite</a>
-      <a class="chip" href="#shotseer-look">shotseer look</a>
-      <a class="chip" href="#shotseer-suggest-edit">shotseer suggest-edit</a>
-      <a class="chip" href="#shotseer-render">shotseer render</a>
-      <a class="chip" href="#shotseer-migrate-keepouts">shotseer migrate-keepouts</a>
-      <a class="chip" href="#shotseer-suggestions">shotseer suggestions</a>
-      <a class="chip" href="#shotseer-apply-suggestion">shotseer apply-suggestion</a>
-      <a class="chip" href="#shotseer-dismiss-suggestion">shotseer dismiss-suggestion</a>
-      <a class="chip" href="#shotseer-subjects">shotseer subjects</a>
-      <a class="chip" href="#shotseer-editors">shotseer editors</a>
-      <a class="chip" href="#shotseer-open-in">shotseer open-in</a>
+      <a class="chip" href="#emba">emba</a>
+      <a class="chip" href="#emba-import">emba import</a>
+      <a class="chip" href="#emba-organize">emba organize</a>
+      <a class="chip" href="#emba-merge">emba merge</a>
+      <a class="chip" href="#emba-cull">emba cull</a>
+      <a class="chip" href="#emba-coverage">emba coverage</a>
+      <a class="chip" href="#emba-stack">emba stack</a>
+      <a class="chip" href="#emba-unstack">emba unstack</a>
+      <a class="chip" href="#emba-clocks">emba clocks</a>
+      <a class="chip" href="#emba-clocks-list">emba clocks list</a>
+      <a class="chip" href="#emba-clocks-match">emba clocks match</a>
+      <a class="chip" href="#emba-clocks-reset">emba clocks reset</a>
+      <a class="chip" href="#emba-profile">emba profile</a>
+      <a class="chip" href="#emba-profile-show">emba profile show</a>
+      <a class="chip" href="#emba-profile-reset">emba profile reset</a>
+      <a class="chip" href="#emba-profile-export">emba profile export</a>
+      <a class="chip" href="#emba-profile-import">emba profile import</a>
+      <a class="chip" href="#emba-profile-learn">emba profile learn</a>
+      <a class="chip" href="#emba-dust">emba dust</a>
+      <a class="chip" href="#emba-picks">emba picks</a>
+      <a class="chip" href="#emba-search">emba search</a>
+      <a class="chip" href="#emba-similar">emba similar</a>
+      <a class="chip" href="#emba-collections">emba collections</a>
+      <a class="chip" href="#emba-collections-list">emba collections list</a>
+      <a class="chip" href="#emba-collections-add">emba collections add</a>
+      <a class="chip" href="#emba-collections-show">emba collections show</a>
+      <a class="chip" href="#emba-collections-remove">emba collections remove</a>
+      <a class="chip" href="#emba-duplicates">emba duplicates</a>
+      <a class="chip" href="#emba-stats">emba stats</a>
+      <a class="chip" href="#emba-catalog">emba catalog</a>
+      <a class="chip" href="#emba-reattach">emba reattach</a>
+      <a class="chip" href="#emba-keywords">emba keywords</a>
+      <a class="chip" href="#emba-mark">emba mark</a>
+      <a class="chip" href="#emba-completions">emba completions</a>
+      <a class="chip" href="#emba-index">emba index</a>
+      <a class="chip" href="#emba-exports-reorg">emba exports-reorg</a>
+      <a class="chip" href="#emba-watch">emba watch</a>
+      <a class="chip" href="#emba-tether">emba tether</a>
+      <a class="chip" href="#emba-phone">emba phone</a>
+      <a class="chip" href="#emba-phone-status">emba phone status</a>
+      <a class="chip" href="#emba-phone-pair">emba phone pair</a>
+      <a class="chip" href="#emba-phone-forget">emba phone forget</a>
+      <a class="chip" href="#emba-mobile">emba mobile</a>
+      <a class="chip" href="#emba-mobile-status">emba mobile status</a>
+      <a class="chip" href="#emba-mobile-on">emba mobile on</a>
+      <a class="chip" href="#emba-mobile-off">emba mobile off</a>
+      <a class="chip" href="#emba-mobile-pair">emba mobile pair</a>
+      <a class="chip" href="#emba-mobile-qr">emba mobile qr</a>
+      <a class="chip" href="#emba-mobile-forget">emba mobile forget</a>
+      <a class="chip" href="#emba-mobile-revoke">emba mobile revoke</a>
+      <a class="chip" href="#emba-segment">emba segment</a>
+      <a class="chip" href="#emba-segment-list">emba segment list</a>
+      <a class="chip" href="#emba-segment-rename">emba segment rename</a>
+      <a class="chip" href="#emba-export">emba export</a>
+      <a class="chip" href="#emba-watermark">emba watermark</a>
+      <a class="chip" href="#emba-watermark-list">emba watermark list</a>
+      <a class="chip" href="#emba-watermark-add">emba watermark add</a>
+      <a class="chip" href="#emba-watermark-set">emba watermark set</a>
+      <a class="chip" href="#emba-watermark-remove">emba watermark remove</a>
+      <a class="chip" href="#emba-watermark-clear">emba watermark clear</a>
+      <a class="chip" href="#emba-config">emba config</a>
+      <a class="chip" href="#emba-sync">emba sync</a>
+      <a class="chip" href="#emba-sync-status">emba sync status</a>
+      <a class="chip" href="#emba-sync-role">emba sync role</a>
+      <a class="chip" href="#emba-sync-serve">emba sync serve</a>
+      <a class="chip" href="#emba-sync-pair">emba sync pair</a>
+      <a class="chip" href="#emba-sync-push">emba sync push</a>
+      <a class="chip" href="#emba-components">emba components</a>
+      <a class="chip" href="#emba-lens">emba lens</a>
+      <a class="chip" href="#emba-lens-add-profile">emba lens add-profile</a>
+      <a class="chip" href="#emba-lens-profiles">emba lens profiles</a>
+      <a class="chip" href="#emba-lens-remove-profile">emba lens remove-profile</a>
+      <a class="chip" href="#emba-info">emba info</a>
+      <a class="chip" href="#emba-tools">emba tools</a>
+      <a class="chip" href="#emba-tools-list">emba tools list</a>
+      <a class="chip" href="#emba-tools-describe">emba tools describe</a>
+      <a class="chip" href="#emba-tools-install">emba tools install</a>
+      <a class="chip" href="#emba-tools-run">emba tools run</a>
+      <a class="chip" href="#emba-tools-check">emba tools check</a>
+      <a class="chip" href="#emba-publish">emba publish</a>
+      <a class="chip" href="#emba-publish-nexxara">emba publish nexxara</a>
+      <a class="chip" href="#emba-publish-nexxara-signin">emba publish nexxara signin</a>
+      <a class="chip" href="#emba-publish-nexxara-signout">emba publish nexxara signout</a>
+      <a class="chip" href="#emba-publish-nexxara-status">emba publish nexxara status</a>
+      <a class="chip" href="#emba-publish-nexxara-destinations">emba publish nexxara destinations</a>
+      <a class="chip" href="#emba-publish-nexxara-create-edition">emba publish nexxara create-edition</a>
+      <a class="chip" href="#emba-publish-nexxara-edition-watermark">emba publish nexxara edition-watermark</a>
+      <a class="chip" href="#emba-publish-nexxara-upload">emba publish nexxara upload</a>
+      <a class="chip" href="#emba-publish-nexxara-match">emba publish nexxara match</a>
+      <a class="chip" href="#emba-publish-nexxara-jobs">emba publish nexxara jobs</a>
+      <a class="chip" href="#emba-publish-nexxara-live">emba publish nexxara live</a>
+      <a class="chip" href="#emba-places">emba places</a>
+      <a class="chip" href="#emba-places-status">emba places status</a>
+      <a class="chip" href="#emba-places-lookup">emba places lookup</a>
+      <a class="chip" href="#emba-places-find">emba places find</a>
+      <a class="chip" href="#emba-places-list">emba places list</a>
+      <a class="chip" href="#emba-places-tag">emba places tag</a>
+      <a class="chip" href="#emba-people">emba people</a>
+      <a class="chip" href="#emba-people-setup">emba people setup</a>
+      <a class="chip" href="#emba-people-index">emba people index</a>
+      <a class="chip" href="#emba-people-list">emba people list</a>
+      <a class="chip" href="#emba-people-name">emba people name</a>
+      <a class="chip" href="#emba-people-merge">emba people merge</a>
+      <a class="chip" href="#emba-people-forget">emba people forget</a>
+      <a class="chip" href="#emba-xmp">emba xmp</a>
+      <a class="chip" href="#emba-lightroom">emba lightroom</a>
+      <a class="chip" href="#emba-lightroom-import">emba lightroom import</a>
+      <a class="chip" href="#emba-edit">emba edit</a>
+      <a class="chip" href="#emba-looks">emba looks</a>
+      <a class="chip" href="#emba-looks-list">emba looks list</a>
+      <a class="chip" href="#emba-looks-apply">emba looks apply</a>
+      <a class="chip" href="#emba-looks-save">emba looks save</a>
+      <a class="chip" href="#emba-looks-rename">emba looks rename</a>
+      <a class="chip" href="#emba-looks-delete">emba looks delete</a>
+      <a class="chip" href="#emba-looks-favourite">emba looks favourite</a>
+      <a class="chip" href="#emba-look">emba look</a>
+      <a class="chip" href="#emba-suggest-edit">emba suggest-edit</a>
+      <a class="chip" href="#emba-render">emba render</a>
+      <a class="chip" href="#emba-migrate-keepouts">emba migrate-keepouts</a>
+      <a class="chip" href="#emba-suggestions">emba suggestions</a>
+      <a class="chip" href="#emba-apply-suggestion">emba apply-suggestion</a>
+      <a class="chip" href="#emba-dismiss-suggestion">emba dismiss-suggestion</a>
+      <a class="chip" href="#emba-subjects">emba subjects</a>
+      <a class="chip" href="#emba-editors">emba editors</a>
+      <a class="chip" href="#emba-open-in">emba open-in</a>
     </nav>
   </section>
   <section class="cli-body">
-  <article class="cli-cmd" id="shotseer">
-    <h2><a href="#shotseer">shotseer</a></h2>
+  <article class="cli-cmd" id="emba">
+    <h2><a href="#emba">emba</a></h2>
     <p>Idempotent camera-card importer: photos and videos into dated folders, never twice.</p>
-    <pre class="usage">shotseer [COMMAND]</pre>
+    <pre class="usage">emba [COMMAND]</pre>
     <dl>
       <dt><code>-h, --help</code></dt>
       <dd>Print help (see a summary with '-h')</dd>
@@ -172,65 +172,65 @@
       <dd>Print version</dd>
     </dl>
     <ul class="cli-subs">
-      <li><a href="#shotseer-import"><code>import</code></a> Import a card (auto-detected if SOURCE is omitted) or any folder. --photos/--videos and the RAW/JPEG/sidecar switches apply to this run only; --save remembers them as the app's settings</li>
-      <li><a href="#shotseer-organize"><code>organize</code></a> Move an existing folder (e.g. an old DCIM dump) into the dated library layout. Duplicates already in the library are left where they are and reported</li>
-      <li><a href="#shotseer-merge"><code>merge</code></a> Merge old camera dumps (100MSDCF, DCIM…) into the library, exports beside it, keeping a Lightroom Classic catalog pointing at everything that moves</li>
-      <li><a href="#shotseer-cull"><code>cull</code></a> Find stacks (bursts, brackets), blurry frames, misfires, closed eyes and soft faces in a folder; suggest picks (suggestions only: your own flags, stars and labels are listed beside them)</li>
-      <li><a href="#shotseer-coverage"><code>coverage</code></a> Who must appear in a shoot and who has no sharp, eyes-open keeper yet (People's names, the cull's eyes and focus, your picks). DAY is a library day folder; without --names, its saved list</li>
-      <li><a href="#shotseer-stack"><code>stack</code></a> Stack photos by hand (the first, or --top, stands for them); they leave any stack they were in</li>
-      <li><a href="#shotseer-unstack"><code>unstack</code></a> Take photos out of their stacks (yours, a burst, a tool's); they stay out of automatic stacks</li>
-      <li><a href="#shotseer-clocks"><code>clocks</code></a> Camera clocks: line up a second body from one moment both saw, so bursts and culling work across cameras</li>
-      <li><a href="#shotseer-profile"><code>profile</code></a> Your culling profile (the taste model suggestions follow): show it, reset it, save it to a file or use one from another computer or a second shooter. One file, no account</li>
-      <li><a href="#shotseer-dust"><code>dust</code></a> Find sensor dust: per camera body, specks that stay put across a day's photos (smooth areas only). DIR is a day folder or a library (every day in it). Results are cached in the library's .shotseer</li>
-      <li><a href="#shotseer-picks"><code>picks</code></a> Trace exports back to their originals (your picks), report per shoot / per day, and save the export record the taste model learns from</li>
-      <li><a href="#shotseer-search"><code>search</code></a> Search the library as the app's search box does: &quot;sharp picks of Anna at the beach, 85mm, 2025&quot; is read into filters (people, flags, stars, labels, dates, camera, focal length, sharp) and words, found in names, keywords, captions, places and text in the picture, then by what the pictures look like (the AI, when installed)</li>
-      <li><a href="#shotseer-similar"><code>similar</code></a> Shots that look like a photo, or with --duplicates near-duplicates across the library (alike and taken close together), each group with the one to keep</li>
-      <li><a href="#shotseer-collections"><code>collections</code></a> Collections: saved queries over flags, stars, labels, dates, camera, lens, text, people, and hand-picked lists (Lightroom's collections arrive as those)</li>
-      <li><a href="#shotseer-duplicates"><code>duplicates</code></a> The same photo in several places: exact copies (by content) across the library, every other catalogued library that's plugged in, and the folders or cards given; with --near, also look-alikes taken close together in the library (needs the AI index). Shows only: nothing is ever deleted</li>
-      <li><a href="#shotseer-stats"><code>stats</code></a> What the library was shot with and what was kept: cameras, lenses and focal lengths by photo count, each with its keep rate (picks among flagged photos). From the catalog; reads no photo</li>
-      <li><a href="#shotseer-catalog"><code>catalog</code></a> Refresh the library's catalog (kept off the drive, for browsing it unplugged), or with --offline list the libraries that aren't plugged in</li>
-      <li><a href="#shotseer-reattach"><code>reattach</code></a> Find photos moved or renamed outside Shotseer (Finder, Explorer) and carry their edits, marks, faces and the rest to where they are now. Exact matches by content only; the app and `catalog` do this by themselves</li>
-      <li><a href="#shotseer-keywords"><code>keywords</code></a> Keywords (hierarchical: &quot;Places|Sydney&quot;) and IPTC fields of photos, written to their Lightroom sidecars</li>
-      <li><a href="#shotseer-mark"><code>mark</code></a> Set your own marks on photos (what P/X, 0–5 and the colour keys do in the app): a flag, stars, a colour label. The cull's suggestions are never marks; this is how a script acts on them</li>
-      <li><a href="#shotseer-completions"><code>completions</code></a> Print a shell completion script (bash, zsh, fish, powershell) to stdout, e.g. `shotseer completions zsh &gt; ~/.zfunc/_shotseer`</li>
-      <li><a href="#shotseer-index"><code>index</code></a> Local AI: embed the library (SigLIP 2), learn your taste from your exports and flags, tag photos</li>
-      <li><a href="#shotseer-exports-reorg"><code>exports-reorg</code></a> File exports as {year}/{date} {Shoot}/… (dates from the photos) and optionally name library days after the shoots exported from them. Lightroom is kept in sync</li>
-      <li><a href="#shotseer-watch"><code>watch</code></a> Wait for a camera card in the terminal and offer to import it (what the tray does)</li>
-      <li><a href="#shotseer-tether"><code>tether</code></a> Receive shots as you take them and file them like a card import, from the source chosen in Settings (or --source): the camera's FTP transfer (Wi-Fi, LAN, USB-LAN), a camera plugged in over USB (Windows, macOS), or a phone running Shutterdrop (pair it with `shotseer phone pair`)</li>
-      <li><a href="#shotseer-phone"><code>phone</code></a> Phones as a tether source (Shutterdrop on iOS or Android): pairing and the paired phones</li>
-      <li><a href="#shotseer-mobile"><code>mobile</code></a> The phone library: the library on a phone on the same network, to browse and share (Settings ▸ Phone)</li>
-      <li><a href="#shotseer-segment"><code>segment</code></a> A day's segments: numbered sub-folders (&quot;01 Ceremony&quot;, &quot;02&quot;) started while tethered, named now or later</li>
-      <li><a href="#shotseer-export"><code>export</code></a> Export photos (or the picks under a folder) to JPEGs in a folder, as the Export sheet does: each with its edit, at a size, with your watermarks that are on (unless --no-watermark). Never changes the photos or their edits</li>
-      <li><a href="#shotseer-watermark"><code>watermark</code></a> Your watermarks: set once (PNG, JPEG or SVG logos, or a line of text, each in its corner), laid by Export and Publish while on</li>
-      <li><a href="#shotseer-config"><code>config</code></a> Show the saved settings and where they live (passwords and keys left out)</li>
-      <li><a href="#shotseer-sync"><code>sync</code></a> Main library ⇄ travel machine over the home network (see `shotseer sync --help`)</li>
-      <li><a href="#shotseer-components"><code>components</code></a> Check for (and with --install, fetch) the latest ffmpeg, AI runtime (CUDA on NVIDIA), AI model, lens profiles, face and People models and uv. Without --install nothing changes</li>
-      <li><a href="#shotseer-lens"><code>lens</code></a> Your lens profiles: Adobe .lcp files from a lens maker, for lenses the lens database doesn't know. A matching one corrects before the file's own data and the lens database</li>
-      <li><a href="#shotseer-info"><code>info</code></a> Show what shotseer reads from files: kind, shot time and where it came from, the lens and its correction; for a folder, the lenses its photos were shot with</li>
-      <li><a href="#shotseer-tools"><code>tools</code></a> External tools that follow Shotseer's tool contract (clean-backdrop, …): list, describe, install, run, check</li>
-      <li><a href="#shotseer-publish"><code>publish</code></a> Publish photos to a website: Nexxara galleries (sign in, list galleries, upload picks with their metadata)</li>
-      <li><a href="#shotseer-places"><code>places</code></a> Where photos were taken: place names from GPS, offline (GeoNames), and tagging photos with them</li>
-      <li><a href="#shotseer-people"><code>people</code></a> People: faces recognised and grouped into persons, all on this computer (see `shotseer people --help`)</li>
-      <li><a href="#shotseer-xmp"><code>xmp</code></a> Write your flags and edits into the XMP sidecars Lightroom Classic reads (a library or a folder in one)</li>
-      <li><a href="#shotseer-lightroom"><code>lightroom</code></a> Lightroom Classic: bring a catalog's folders, collections, flags, stars, labels, keywords and captions into a Shotseer library (the catalog is only read, never changed)</li>
-      <li><a href="#shotseer-edit"><code>edit</code></a> The develop settings a photo starts from: Shotseer's edit, else Lightroom's basic tone, white balance and crop read back from its sidecar (saved as Shotseer's only once you edit). Reads only</li>
-      <li><a href="#shotseer-looks"><code>looks</code></a> Edit's looks (the Looks panel): list them, apply one to photos at an amount, save an edit as a look of yours, rename, delete or favour yours</li>
-      <li><a href="#shotseer-look"><code>look</code></a> Editing as an agent: small previews of photos as they look now (their edit, cropped) in a temporary folder, with each frame's crop, subjects (the owner's marks, else detected faces, mapped into the cropped frame), exposure stats and any suggestion. Reads only</li>
-      <li><a href="#shotseer-suggest-edit"><code>suggest-edit</code></a> Store a suggested edit for a photo: the colour and subject half (exposure, white balance, blacks, highlight roll-off, purple/skin, vibrance, the subject mask, pop, sheen, mist and halation), never its crop. The owner applies or dismisses it in the library</li>
-      <li><a href="#shotseer-render"><code>render</code></a> Render a photo with its edit (or, with --suggested, its suggestion applied) to a JPEG, to check it</li>
-      <li><a href="#shotseer-migrate-keepouts"><code>migrate-keepouts</code></a> Move face keep-outs saved in the cropped output's coordinates (edits before stream AUTOFACE) into the upright photo, through each edit's own crop, straighten and turns: the picture is unchanged, and a later turn or crop keeps them on the faces. Reading an edit does this in memory already; this writes it</li>
-      <li><a href="#shotseer-suggestions"><code>suggestions</code></a> The suggested edits in a day folder (stale ones said: the crop changed since). Reads only</li>
-      <li><a href="#shotseer-apply-suggestion"><code>apply-suggestion</code></a> Apply suggested edits: each merged into its photo's edit (the owner's crop kept), as one change</li>
-      <li><a href="#shotseer-dismiss-suggestion"><code>dismiss-suggestion</code></a> Forget suggested edits</li>
-      <li><a href="#shotseer-subjects"><code>subjects</code></a> The subjects marked by hand on a photo (in its cropped frame), or set them with --set. They win over detected faces for look and suggest-edit --auto</li>
-      <li><a href="#shotseer-editors"><code>editors</code></a> The photo editors Shotseer can hand photos to (Lightroom Classic, LightCraft) and where they are installed</li>
-      <li><a href="#shotseer-open-in"><code>open-in</code></a> Open photos in Lightroom Classic or LightCraft, when installed</li>
+      <li><a href="#emba-import"><code>import</code></a> Import a card (auto-detected if SOURCE is omitted) or any folder. --photos/--videos and the RAW/JPEG/sidecar switches apply to this run only; --save remembers them as the app's settings</li>
+      <li><a href="#emba-organize"><code>organize</code></a> Move an existing folder (e.g. an old DCIM dump) into the dated library layout. Duplicates already in the library are left where they are and reported</li>
+      <li><a href="#emba-merge"><code>merge</code></a> Merge old camera dumps (100MSDCF, DCIM…) into the library, exports beside it, keeping a Lightroom Classic catalog pointing at everything that moves</li>
+      <li><a href="#emba-cull"><code>cull</code></a> Find stacks (bursts, brackets), blurry frames, misfires, closed eyes and soft faces in a folder; suggest picks (suggestions only: your own flags, stars and labels are listed beside them)</li>
+      <li><a href="#emba-coverage"><code>coverage</code></a> Who must appear in a shoot and who has no sharp, eyes-open keeper yet (People's names, the cull's eyes and focus, your picks). DAY is a library day folder; without --names, its saved list</li>
+      <li><a href="#emba-stack"><code>stack</code></a> Stack photos by hand (the first, or --top, stands for them); they leave any stack they were in</li>
+      <li><a href="#emba-unstack"><code>unstack</code></a> Take photos out of their stacks (yours, a burst, a tool's); they stay out of automatic stacks</li>
+      <li><a href="#emba-clocks"><code>clocks</code></a> Camera clocks: line up a second body from one moment both saw, so bursts and culling work across cameras</li>
+      <li><a href="#emba-profile"><code>profile</code></a> Your culling profile (the taste model suggestions follow): show it, reset it, save it to a file or use one from another computer or a second shooter. One file, no account</li>
+      <li><a href="#emba-dust"><code>dust</code></a> Find sensor dust: per camera body, specks that stay put across a day's photos (smooth areas only). DIR is a day folder or a library (every day in it). Results are cached in the library's .emba</li>
+      <li><a href="#emba-picks"><code>picks</code></a> Trace exports back to their originals (your picks), report per shoot / per day, and save the export record the taste model learns from</li>
+      <li><a href="#emba-search"><code>search</code></a> Search the library as the app's search box does: &quot;sharp picks of Anna at the beach, 85mm, 2025&quot; is read into filters (people, flags, stars, labels, dates, camera, focal length, sharp) and words, found in names, keywords, captions, places and text in the picture, then by what the pictures look like (the AI, when installed)</li>
+      <li><a href="#emba-similar"><code>similar</code></a> Shots that look like a photo, or with --duplicates near-duplicates across the library (alike and taken close together), each group with the one to keep</li>
+      <li><a href="#emba-collections"><code>collections</code></a> Collections: saved queries over flags, stars, labels, dates, camera, lens, text, people, and hand-picked lists (Lightroom's collections arrive as those)</li>
+      <li><a href="#emba-duplicates"><code>duplicates</code></a> The same photo in several places: exact copies (by content) across the library, every other catalogued library that's plugged in, and the folders or cards given; with --near, also look-alikes taken close together in the library (needs the AI index). Shows only: nothing is ever deleted</li>
+      <li><a href="#emba-stats"><code>stats</code></a> What the library was shot with and what was kept: cameras, lenses and focal lengths by photo count, each with its keep rate (picks among flagged photos). From the catalog; reads no photo</li>
+      <li><a href="#emba-catalog"><code>catalog</code></a> Refresh the library's catalog (kept off the drive, for browsing it unplugged), or with --offline list the libraries that aren't plugged in</li>
+      <li><a href="#emba-reattach"><code>reattach</code></a> Find photos moved or renamed outside Emba (Finder, Explorer) and carry their edits, marks, faces and the rest to where they are now. Exact matches by content only; the app and `catalog` do this by themselves</li>
+      <li><a href="#emba-keywords"><code>keywords</code></a> Keywords (hierarchical: &quot;Places|Sydney&quot;) and IPTC fields of photos, written to their Lightroom sidecars</li>
+      <li><a href="#emba-mark"><code>mark</code></a> Set your own marks on photos (what P/X, 0–5 and the colour keys do in the app): a flag, stars, a colour label. The cull's suggestions are never marks; this is how a script acts on them</li>
+      <li><a href="#emba-completions"><code>completions</code></a> Print a shell completion script (bash, zsh, fish, powershell) to stdout, e.g. `emba completions zsh &gt; ~/.zfunc/_emba`</li>
+      <li><a href="#emba-index"><code>index</code></a> Local AI: embed the library (SigLIP 2), learn your taste from your exports and flags, tag photos</li>
+      <li><a href="#emba-exports-reorg"><code>exports-reorg</code></a> File exports as {year}/{date} {Shoot}/… (dates from the photos) and optionally name library days after the shoots exported from them. Lightroom is kept in sync</li>
+      <li><a href="#emba-watch"><code>watch</code></a> Wait for a camera card in the terminal and offer to import it (what the tray does)</li>
+      <li><a href="#emba-tether"><code>tether</code></a> Receive shots as you take them and file them like a card import, from the source chosen in Settings (or --source): the camera's FTP transfer (Wi-Fi, LAN, USB-LAN), a camera plugged in over USB (Windows, macOS), or a phone running Shutterdrop (pair it with `emba phone pair`)</li>
+      <li><a href="#emba-phone"><code>phone</code></a> Phones as a tether source (Shutterdrop on iOS or Android): pairing and the paired phones</li>
+      <li><a href="#emba-mobile"><code>mobile</code></a> The phone library: the library on a phone on the same network, to browse and share (Settings ▸ Phone)</li>
+      <li><a href="#emba-segment"><code>segment</code></a> A day's segments: numbered sub-folders (&quot;01 Ceremony&quot;, &quot;02&quot;) started while tethered, named now or later</li>
+      <li><a href="#emba-export"><code>export</code></a> Export photos (or the picks under a folder) to JPEGs in a folder, as the Export sheet does: each with its edit, at a size, with your watermarks that are on (unless --no-watermark). Never changes the photos or their edits</li>
+      <li><a href="#emba-watermark"><code>watermark</code></a> Your watermarks: set once (PNG, JPEG or SVG logos, or a line of text, each in its corner), laid by Export and Publish while on</li>
+      <li><a href="#emba-config"><code>config</code></a> Show the saved settings and where they live (passwords and keys left out)</li>
+      <li><a href="#emba-sync"><code>sync</code></a> Main library ⇄ travel machine over the home network (see `emba sync --help`)</li>
+      <li><a href="#emba-components"><code>components</code></a> Check for (and with --install, fetch) the latest ffmpeg, AI runtime (CUDA on NVIDIA), AI model, lens profiles, face and People models and uv. Without --install nothing changes</li>
+      <li><a href="#emba-lens"><code>lens</code></a> Your lens profiles: Adobe .lcp files from a lens maker, for lenses the lens database doesn't know. A matching one corrects before the file's own data and the lens database</li>
+      <li><a href="#emba-info"><code>info</code></a> Show what emba reads from files: kind, shot time and where it came from, the lens and its correction; for a folder, the lenses its photos were shot with</li>
+      <li><a href="#emba-tools"><code>tools</code></a> External tools that follow Emba's tool contract (clean-backdrop, …): list, describe, install, run, check</li>
+      <li><a href="#emba-publish"><code>publish</code></a> Publish photos to a website: Nexxara galleries (sign in, list galleries, upload picks with their metadata)</li>
+      <li><a href="#emba-places"><code>places</code></a> Where photos were taken: place names from GPS, offline (GeoNames), and tagging photos with them</li>
+      <li><a href="#emba-people"><code>people</code></a> People: faces recognised and grouped into persons, all on this computer (see `emba people --help`)</li>
+      <li><a href="#emba-xmp"><code>xmp</code></a> Write your flags and edits into the XMP sidecars Lightroom Classic reads (a library or a folder in one)</li>
+      <li><a href="#emba-lightroom"><code>lightroom</code></a> Lightroom Classic: bring a catalog's folders, collections, flags, stars, labels, keywords and captions into a Emba library (the catalog is only read, never changed)</li>
+      <li><a href="#emba-edit"><code>edit</code></a> The develop settings a photo starts from: Emba's edit, else Lightroom's basic tone, white balance and crop read back from its sidecar (saved as Emba's only once you edit). Reads only</li>
+      <li><a href="#emba-looks"><code>looks</code></a> Edit's looks (the Looks panel): list them, apply one to photos at an amount, save an edit as a look of yours, rename, delete or favour yours</li>
+      <li><a href="#emba-look"><code>look</code></a> Editing as an agent: small previews of photos as they look now (their edit, cropped) in a temporary folder, with each frame's crop, subjects (the owner's marks, else detected faces, mapped into the cropped frame), exposure stats and any suggestion. Reads only</li>
+      <li><a href="#emba-suggest-edit"><code>suggest-edit</code></a> Store a suggested edit for a photo: the colour and subject half (exposure, white balance, blacks, highlight roll-off, purple/skin, vibrance, the subject mask, pop, sheen, mist and halation), never its crop. The owner applies or dismisses it in the library</li>
+      <li><a href="#emba-render"><code>render</code></a> Render a photo with its edit (or, with --suggested, its suggestion applied) to a JPEG, to check it</li>
+      <li><a href="#emba-migrate-keepouts"><code>migrate-keepouts</code></a> Move face keep-outs saved in the cropped output's coordinates (edits before stream AUTOFACE) into the upright photo, through each edit's own crop, straighten and turns: the picture is unchanged, and a later turn or crop keeps them on the faces. Reading an edit does this in memory already; this writes it</li>
+      <li><a href="#emba-suggestions"><code>suggestions</code></a> The suggested edits in a day folder (stale ones said: the crop changed since). Reads only</li>
+      <li><a href="#emba-apply-suggestion"><code>apply-suggestion</code></a> Apply suggested edits: each merged into its photo's edit (the owner's crop kept), as one change</li>
+      <li><a href="#emba-dismiss-suggestion"><code>dismiss-suggestion</code></a> Forget suggested edits</li>
+      <li><a href="#emba-subjects"><code>subjects</code></a> The subjects marked by hand on a photo (in its cropped frame), or set them with --set. They win over detected faces for look and suggest-edit --auto</li>
+      <li><a href="#emba-editors"><code>editors</code></a> The photo editors Emba can hand photos to (Lightroom Classic, LightCraft) and where they are installed</li>
+      <li><a href="#emba-open-in"><code>open-in</code></a> Open photos in Lightroom Classic or LightCraft, when installed</li>
     </ul>
   </article>
-  <article class="cli-cmd" id="shotseer-import">
-    <h2><a href="#shotseer-import">shotseer import</a></h2>
+  <article class="cli-cmd" id="emba-import">
+    <h2><a href="#emba-import">emba import</a></h2>
     <p>Import a card (auto-detected if SOURCE is omitted) or any folder. --photos/--videos and the RAW/JPEG/sidecar switches apply to this run only; --save remembers them as the app's settings</p>
-    <pre class="usage">shotseer import [OPTIONS] [SOURCE]</pre>
+    <pre class="usage">emba import [OPTIONS] [SOURCE]</pre>
     <dl>
       <dt><code>&lt;SOURCE&gt;</code></dt>
       <dd>The card or folder to import from (default: the one camera card inserted)</dd>
@@ -262,10 +262,10 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-organize">
-    <h2><a href="#shotseer-organize">shotseer organize</a></h2>
+  <article class="cli-cmd" id="emba-organize">
+    <h2><a href="#emba-organize">emba organize</a></h2>
     <p>Move an existing folder (e.g. an old DCIM dump) into the dated library layout. Duplicates already in the library are left where they are and reported</p>
-    <pre class="usage">shotseer organize [OPTIONS] &lt;SOURCE&gt;</pre>
+    <pre class="usage">emba organize [OPTIONS] &lt;SOURCE&gt;</pre>
     <dl>
       <dt><code>&lt;SOURCE&gt;</code></dt>
       <dd>The folder to move photos and videos out of</dd>
@@ -299,10 +299,10 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-merge">
-    <h2><a href="#shotseer-merge">shotseer merge</a></h2>
+  <article class="cli-cmd" id="emba-merge">
+    <h2><a href="#emba-merge">emba merge</a></h2>
     <p>Merge old camera dumps (100MSDCF, DCIM…) into the library, exports beside it, keeping a Lightroom Classic catalog pointing at everything that moves</p>
-    <pre class="usage">shotseer merge [OPTIONS]</pre>
+    <pre class="usage">emba merge [OPTIONS]</pre>
     <dl>
       <dt><code>--scan &lt;DIR&gt;</code></dt>
       <dd>Search these folders for camera dumps (e.g. --scan D:\Photos --scan F:\Photos)</dd>
@@ -332,10 +332,10 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-cull">
-    <h2><a href="#shotseer-cull">shotseer cull</a></h2>
+  <article class="cli-cmd" id="emba-cull">
+    <h2><a href="#emba-cull">emba cull</a></h2>
     <p>Find stacks (bursts, brackets), blurry frames, misfires, closed eyes and soft faces in a folder; suggest picks (suggestions only: your own flags, stars and labels are listed beside them)</p>
-    <pre class="usage">shotseer cull [OPTIONS] &lt;DIR&gt;</pre>
+    <pre class="usage">emba cull [OPTIONS] &lt;DIR&gt;</pre>
     <dl>
       <dt><code>&lt;DIR&gt;</code></dt>
       <dd>A day folder (or any folder of photos)</dd>
@@ -347,10 +347,10 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-coverage">
-    <h2><a href="#shotseer-coverage">shotseer coverage</a></h2>
+  <article class="cli-cmd" id="emba-coverage">
+    <h2><a href="#emba-coverage">emba coverage</a></h2>
     <p>Who must appear in a shoot and who has no sharp, eyes-open keeper yet (People's names, the cull's eyes and focus, your picks). DAY is a library day folder; without --names, its saved list</p>
-    <pre class="usage">shotseer coverage [OPTIONS] &lt;DAY&gt;</pre>
+    <pre class="usage">emba coverage [OPTIONS] &lt;DAY&gt;</pre>
     <dl>
       <dt><code>&lt;DAY&gt;</code></dt>
       <dd>A library day folder</dd>
@@ -366,10 +366,10 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-stack">
-    <h2><a href="#shotseer-stack">shotseer stack</a></h2>
+  <article class="cli-cmd" id="emba-stack">
+    <h2><a href="#emba-stack">emba stack</a></h2>
     <p>Stack photos by hand (the first, or --top, stands for them); they leave any stack they were in</p>
-    <pre class="usage">shotseer stack [OPTIONS] &lt;FILES&gt; &lt;FILES&gt;...</pre>
+    <pre class="usage">emba stack [OPTIONS] &lt;FILES&gt; &lt;FILES&gt;...</pre>
     <dl>
       <dt><code>&lt;FILES&gt;</code></dt>
       <dd>The photos (two or more, in one library)</dd>
@@ -383,10 +383,10 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-unstack">
-    <h2><a href="#shotseer-unstack">shotseer unstack</a></h2>
+  <article class="cli-cmd" id="emba-unstack">
+    <h2><a href="#emba-unstack">emba unstack</a></h2>
     <p>Take photos out of their stacks (yours, a burst, a tool's); they stay out of automatic stacks</p>
-    <pre class="usage">shotseer unstack [OPTIONS] &lt;FILES&gt;...</pre>
+    <pre class="usage">emba unstack [OPTIONS] &lt;FILES&gt;...</pre>
     <dl>
       <dt><code>&lt;FILES&gt;</code></dt>
       <dd>The photos (in one library)</dd>
@@ -398,10 +398,10 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-clocks">
-    <h2><a href="#shotseer-clocks">shotseer clocks</a></h2>
+  <article class="cli-cmd" id="emba-clocks">
+    <h2><a href="#emba-clocks">emba clocks</a></h2>
     <p>Camera clocks: line up a second body from one moment both saw, so bursts and culling work across cameras</p>
-    <pre class="usage">shotseer clocks [OPTIONS] &lt;COMMAND&gt;</pre>
+    <pre class="usage">emba clocks [OPTIONS] &lt;COMMAND&gt;</pre>
     <dl>
       <dt><code>--library &lt;LIBRARY&gt;</code></dt>
       <dd>The library (default: the one the first photo is in, else the photo library in Settings)</dd>
@@ -409,15 +409,15 @@
       <dd>Print help</dd>
     </dl>
     <ul class="cli-subs">
-      <li><a href="#shotseer-clocks-list"><code>list</code></a> List each body's offset</li>
-      <li><a href="#shotseer-clocks-match"><code>match</code></a> REFERENCE and OTHER show the same moment from two bodies: OTHER's body clock is moved to match</li>
-      <li><a href="#shotseer-clocks-reset"><code>reset</code></a> Forget every offset (each camera's times as it wrote them). Asks first</li>
+      <li><a href="#emba-clocks-list"><code>list</code></a> List each body's offset</li>
+      <li><a href="#emba-clocks-match"><code>match</code></a> REFERENCE and OTHER show the same moment from two bodies: OTHER's body clock is moved to match</li>
+      <li><a href="#emba-clocks-reset"><code>reset</code></a> Forget every offset (each camera's times as it wrote them). Asks first</li>
     </ul>
   </article>
-  <article class="cli-cmd" id="shotseer-clocks-list">
-    <h2><a href="#shotseer-clocks-list">shotseer clocks list</a></h2>
+  <article class="cli-cmd" id="emba-clocks-list">
+    <h2><a href="#emba-clocks-list">emba clocks list</a></h2>
     <p>List each body's offset</p>
-    <pre class="usage">shotseer clocks list [OPTIONS]</pre>
+    <pre class="usage">emba clocks list [OPTIONS]</pre>
     <dl>
       <dt><code>--json</code></dt>
       <dd>Print the result as JSON (docs/cli/json.md); messages go to stderr</dd>
@@ -427,10 +427,10 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-clocks-match">
-    <h2><a href="#shotseer-clocks-match">shotseer clocks match</a></h2>
+  <article class="cli-cmd" id="emba-clocks-match">
+    <h2><a href="#emba-clocks-match">emba clocks match</a></h2>
     <p>REFERENCE and OTHER show the same moment from two bodies: OTHER's body clock is moved to match</p>
-    <pre class="usage">shotseer clocks match [OPTIONS] &lt;REFERENCE&gt; &lt;OTHER&gt;</pre>
+    <pre class="usage">emba clocks match [OPTIONS] &lt;REFERENCE&gt; &lt;OTHER&gt;</pre>
     <dl>
       <dt><code>&lt;REFERENCE&gt;</code></dt>
       <dd>A photo from the body whose clock is right</dd>
@@ -446,10 +446,10 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-clocks-reset">
-    <h2><a href="#shotseer-clocks-reset">shotseer clocks reset</a></h2>
+  <article class="cli-cmd" id="emba-clocks-reset">
+    <h2><a href="#emba-clocks-reset">emba clocks reset</a></h2>
     <p>Forget every offset (each camera's times as it wrote them). Asks first</p>
-    <pre class="usage">shotseer clocks reset [OPTIONS]</pre>
+    <pre class="usage">emba clocks reset [OPTIONS]</pre>
     <dl>
       <dt><code>-n, --dry-run</code></dt>
       <dd>Say what would be forgotten; change nothing</dd>
@@ -463,10 +463,10 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-profile">
-    <h2><a href="#shotseer-profile">shotseer profile</a></h2>
+  <article class="cli-cmd" id="emba-profile">
+    <h2><a href="#emba-profile">emba profile</a></h2>
     <p>Your culling profile (the taste model suggestions follow): show it, reset it, save it to a file or use one from another computer or a second shooter. One file, no account</p>
-    <pre class="usage">shotseer profile [OPTIONS] &lt;COMMAND&gt;</pre>
+    <pre class="usage">emba profile [OPTIONS] &lt;COMMAND&gt;</pre>
     <dl>
       <dt><code>--library &lt;LIBRARY&gt;</code></dt>
       <dd>The library (default: the photo library in Settings)</dd>
@@ -474,17 +474,17 @@
       <dd>Print help</dd>
     </dl>
     <ul class="cli-subs">
-      <li><a href="#shotseer-profile-show"><code>show</code></a> Show the profile: its file, what it learned from, whether it's learning</li>
-      <li><a href="#shotseer-profile-reset"><code>reset</code></a> Forget what it learned: it learns again only from picks made from now on. Asks first</li>
-      <li><a href="#shotseer-profile-export"><code>export</code></a> Save the profile to FILE</li>
-      <li><a href="#shotseer-profile-import"><code>import</code></a> Use the profile in FILE instead of this library's (it stays as it is until learning is switched on). Asks first</li>
-      <li><a href="#shotseer-profile-learn"><code>learn</code></a> Learn from this library's picks (on) or keep the profile as it is (off)</li>
+      <li><a href="#emba-profile-show"><code>show</code></a> Show the profile: its file, what it learned from, whether it's learning</li>
+      <li><a href="#emba-profile-reset"><code>reset</code></a> Forget what it learned: it learns again only from picks made from now on. Asks first</li>
+      <li><a href="#emba-profile-export"><code>export</code></a> Save the profile to FILE</li>
+      <li><a href="#emba-profile-import"><code>import</code></a> Use the profile in FILE instead of this library's (it stays as it is until learning is switched on). Asks first</li>
+      <li><a href="#emba-profile-learn"><code>learn</code></a> Learn from this library's picks (on) or keep the profile as it is (off)</li>
     </ul>
   </article>
-  <article class="cli-cmd" id="shotseer-profile-show">
-    <h2><a href="#shotseer-profile-show">shotseer profile show</a></h2>
+  <article class="cli-cmd" id="emba-profile-show">
+    <h2><a href="#emba-profile-show">emba profile show</a></h2>
     <p>Show the profile: its file, what it learned from, whether it's learning</p>
-    <pre class="usage">shotseer profile show [OPTIONS]</pre>
+    <pre class="usage">emba profile show [OPTIONS]</pre>
     <dl>
       <dt><code>--json</code></dt>
       <dd>Print the result as JSON (docs/cli/json.md); messages go to stderr</dd>
@@ -494,10 +494,10 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-profile-reset">
-    <h2><a href="#shotseer-profile-reset">shotseer profile reset</a></h2>
+  <article class="cli-cmd" id="emba-profile-reset">
+    <h2><a href="#emba-profile-reset">emba profile reset</a></h2>
     <p>Forget what it learned: it learns again only from picks made from now on. Asks first</p>
-    <pre class="usage">shotseer profile reset [OPTIONS]</pre>
+    <pre class="usage">emba profile reset [OPTIONS]</pre>
     <dl>
       <dt><code>-n, --dry-run</code></dt>
       <dd>Say what would be forgotten; change nothing</dd>
@@ -511,10 +511,10 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-profile-export">
-    <h2><a href="#shotseer-profile-export">shotseer profile export</a></h2>
+  <article class="cli-cmd" id="emba-profile-export">
+    <h2><a href="#emba-profile-export">emba profile export</a></h2>
     <p>Save the profile to FILE</p>
-    <pre class="usage">shotseer profile export [OPTIONS] &lt;FILE&gt;</pre>
+    <pre class="usage">emba profile export [OPTIONS] &lt;FILE&gt;</pre>
     <dl>
       <dt><code>&lt;FILE&gt;</code></dt>
       <dd>The file to write</dd>
@@ -528,13 +528,13 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-profile-import">
-    <h2><a href="#shotseer-profile-import">shotseer profile import</a></h2>
+  <article class="cli-cmd" id="emba-profile-import">
+    <h2><a href="#emba-profile-import">emba profile import</a></h2>
     <p>Use the profile in FILE instead of this library's (it stays as it is until learning is switched on). Asks first</p>
-    <pre class="usage">shotseer profile import [OPTIONS] &lt;FILE&gt;</pre>
+    <pre class="usage">emba profile import [OPTIONS] &lt;FILE&gt;</pre>
     <dl>
       <dt><code>&lt;FILE&gt;</code></dt>
-      <dd>A profile saved by `shotseer profile export`</dd>
+      <dd>A profile saved by `emba profile export`</dd>
       <dt><code>-n, --dry-run</code></dt>
       <dd>Check the file; change nothing</dd>
       <dt><code>-y, --yes</code></dt>
@@ -547,10 +547,10 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-profile-learn">
-    <h2><a href="#shotseer-profile-learn">shotseer profile learn</a></h2>
+  <article class="cli-cmd" id="emba-profile-learn">
+    <h2><a href="#emba-profile-learn">emba profile learn</a></h2>
     <p>Learn from this library's picks (on) or keep the profile as it is (off)</p>
-    <pre class="usage">shotseer profile learn [OPTIONS] &lt;ON&gt;</pre>
+    <pre class="usage">emba profile learn [OPTIONS] &lt;ON&gt;</pre>
     <dl>
       <dt><code>&lt;ON&gt;</code></dt>
       <dd>on or off <span class="muted">(one of <code>on</code>, <code>off</code>)</span></dd>
@@ -564,15 +564,15 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-dust">
-    <h2><a href="#shotseer-dust">shotseer dust</a></h2>
-    <p>Find sensor dust: per camera body, specks that stay put across a day's photos (smooth areas only). DIR is a day folder or a library (every day in it). Results are cached in the library's .shotseer</p>
-    <pre class="usage">shotseer dust [OPTIONS] &lt;DIR&gt;</pre>
+  <article class="cli-cmd" id="emba-dust">
+    <h2><a href="#emba-dust">emba dust</a></h2>
+    <p>Find sensor dust: per camera body, specks that stay put across a day's photos (smooth areas only). DIR is a day folder or a library (every day in it). Results are cached in the library's .emba</p>
+    <pre class="usage">emba dust [OPTIONS] &lt;DIR&gt;</pre>
     <dl>
       <dt><code>&lt;DIR&gt;</code></dt>
       <dd>A day folder or a library</dd>
       <dt><code>--state &lt;DIR&gt;</code></dt>
-      <dd>Keep the cache in this folder instead of the library's .shotseer</dd>
+      <dd>Keep the cache in this folder instead of the library's .emba</dd>
       <dt><code>--no-save</code></dt>
       <dd>Write no cache</dd>
       <dt><code>--remove</code></dt>
@@ -589,10 +589,10 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-picks">
-    <h2><a href="#shotseer-picks">shotseer picks</a></h2>
+  <article class="cli-cmd" id="emba-picks">
+    <h2><a href="#emba-picks">emba picks</a></h2>
     <p>Trace exports back to their originals (your picks), report per shoot / per day, and save the export record the taste model learns from</p>
-    <pre class="usage">shotseer picks [OPTIONS] --library &lt;LIBRARY&gt; --exports &lt;EXPORTS&gt;</pre>
+    <pre class="usage">emba picks [OPTIONS] --library &lt;LIBRARY&gt; --exports &lt;EXPORTS&gt;</pre>
     <dl>
       <dt><code>--library &lt;LIBRARY&gt;</code></dt>
       <dd>The photo library</dd>
@@ -608,10 +608,10 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-search">
-    <h2><a href="#shotseer-search">shotseer search</a></h2>
+  <article class="cli-cmd" id="emba-search">
+    <h2><a href="#emba-search">emba search</a></h2>
     <p>Search the library as the app's search box does: &quot;sharp picks of Anna at the beach, 85mm, 2025&quot; is read into filters (people, flags, stars, labels, dates, camera, focal length, sharp) and words, found in names, keywords, captions, places and text in the picture, then by what the pictures look like (the AI, when installed)</p>
-    <pre class="usage">shotseer search [OPTIONS] &lt;PHRASE&gt;...</pre>
+    <pre class="usage">emba search [OPTIONS] &lt;PHRASE&gt;...</pre>
     <dl>
       <dt><code>&lt;PHRASE&gt;</code></dt>
       <dd>What to look for, in words</dd>
@@ -625,10 +625,10 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-similar">
-    <h2><a href="#shotseer-similar">shotseer similar</a></h2>
+  <article class="cli-cmd" id="emba-similar">
+    <h2><a href="#emba-similar">emba similar</a></h2>
     <p>Shots that look like a photo, or with --duplicates near-duplicates across the library (alike and taken close together), each group with the one to keep</p>
-    <pre class="usage">shotseer similar [OPTIONS] [FILE]</pre>
+    <pre class="usage">emba similar [OPTIONS] [FILE]</pre>
     <dl>
       <dt><code>&lt;FILE&gt;</code></dt>
       <dd>The photo to match (not needed with --duplicates)</dd>
@@ -648,10 +648,10 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-collections">
-    <h2><a href="#shotseer-collections">shotseer collections</a></h2>
+  <article class="cli-cmd" id="emba-collections">
+    <h2><a href="#emba-collections">emba collections</a></h2>
     <p>Collections: saved queries over flags, stars, labels, dates, camera, lens, text, people, and hand-picked lists (Lightroom's collections arrive as those)</p>
-    <pre class="usage">shotseer collections [OPTIONS] &lt;COMMAND&gt;</pre>
+    <pre class="usage">emba collections [OPTIONS] &lt;COMMAND&gt;</pre>
     <dl>
       <dt><code>--library &lt;LIBRARY&gt;</code></dt>
       <dd>The library (default: the photo library in Settings)</dd>
@@ -659,16 +659,16 @@
       <dd>Print help</dd>
     </dl>
     <ul class="cli-subs">
-      <li><a href="#shotseer-collections-list"><code>list</code></a> List saved collections</li>
-      <li><a href="#shotseer-collections-add"><code>add</code></a> Save a collection (replaces one of the same name)</li>
-      <li><a href="#shotseer-collections-show"><code>show</code></a> The shots in a collection (by name or id), or in an unsaved query</li>
-      <li><a href="#shotseer-collections-remove"><code>remove</code></a> Delete a collection (by name or id)</li>
+      <li><a href="#emba-collections-list"><code>list</code></a> List saved collections</li>
+      <li><a href="#emba-collections-add"><code>add</code></a> Save a collection (replaces one of the same name)</li>
+      <li><a href="#emba-collections-show"><code>show</code></a> The shots in a collection (by name or id), or in an unsaved query</li>
+      <li><a href="#emba-collections-remove"><code>remove</code></a> Delete a collection (by name or id)</li>
     </ul>
   </article>
-  <article class="cli-cmd" id="shotseer-collections-list">
-    <h2><a href="#shotseer-collections-list">shotseer collections list</a></h2>
+  <article class="cli-cmd" id="emba-collections-list">
+    <h2><a href="#emba-collections-list">emba collections list</a></h2>
     <p>List saved collections</p>
-    <pre class="usage">shotseer collections list [OPTIONS]</pre>
+    <pre class="usage">emba collections list [OPTIONS]</pre>
     <dl>
       <dt><code>--json</code></dt>
       <dd>Print the result as JSON (docs/cli/json.md); messages go to stderr</dd>
@@ -678,10 +678,10 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-collections-add">
-    <h2><a href="#shotseer-collections-add">shotseer collections add</a></h2>
+  <article class="cli-cmd" id="emba-collections-add">
+    <h2><a href="#emba-collections-add">emba collections add</a></h2>
     <p>Save a collection (replaces one of the same name)</p>
-    <pre class="usage">shotseer collections add [OPTIONS] &lt;NAME&gt;</pre>
+    <pre class="usage">emba collections add [OPTIONS] &lt;NAME&gt;</pre>
     <dl>
       <dt><code>&lt;NAME&gt;</code></dt>
       <dd>Its name</dd>
@@ -721,10 +721,10 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-collections-show">
-    <h2><a href="#shotseer-collections-show">shotseer collections show</a></h2>
+  <article class="cli-cmd" id="emba-collections-show">
+    <h2><a href="#emba-collections-show">emba collections show</a></h2>
     <p>The shots in a collection (by name or id), or in an unsaved query</p>
-    <pre class="usage">shotseer collections show [OPTIONS] [NAME]</pre>
+    <pre class="usage">emba collections show [OPTIONS] [NAME]</pre>
     <dl>
       <dt><code>&lt;NAME&gt;</code></dt>
       <dd>A saved collection's name or id (none: the query given by the flags)</dd>
@@ -762,10 +762,10 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-collections-remove">
-    <h2><a href="#shotseer-collections-remove">shotseer collections remove</a></h2>
+  <article class="cli-cmd" id="emba-collections-remove">
+    <h2><a href="#emba-collections-remove">emba collections remove</a></h2>
     <p>Delete a collection (by name or id)</p>
-    <pre class="usage">shotseer collections remove [OPTIONS] &lt;NAME&gt;</pre>
+    <pre class="usage">emba collections remove [OPTIONS] &lt;NAME&gt;</pre>
     <dl>
       <dt><code>&lt;NAME&gt;</code></dt>
       <dd>The collection's name or id</dd>
@@ -779,10 +779,10 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-duplicates">
-    <h2><a href="#shotseer-duplicates">shotseer duplicates</a></h2>
+  <article class="cli-cmd" id="emba-duplicates">
+    <h2><a href="#emba-duplicates">emba duplicates</a></h2>
     <p>The same photo in several places: exact copies (by content) across the library, every other catalogued library that's plugged in, and the folders or cards given; with --near, also look-alikes taken close together in the library (needs the AI index). Shows only: nothing is ever deleted</p>
-    <pre class="usage">shotseer duplicates [OPTIONS] [PLACES]...</pre>
+    <pre class="usage">emba duplicates [OPTIONS] [PLACES]...</pre>
     <dl>
       <dt><code>&lt;PLACES&gt;</code></dt>
       <dd>More places to look (cards, old drives, folders)</dd>
@@ -796,10 +796,10 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-stats">
-    <h2><a href="#shotseer-stats">shotseer stats</a></h2>
+  <article class="cli-cmd" id="emba-stats">
+    <h2><a href="#emba-stats">emba stats</a></h2>
     <p>What the library was shot with and what was kept: cameras, lenses and focal lengths by photo count, each with its keep rate (picks among flagged photos). From the catalog; reads no photo</p>
-    <pre class="usage">shotseer stats [OPTIONS]</pre>
+    <pre class="usage">emba stats [OPTIONS]</pre>
     <dl>
       <dt><code>--library &lt;LIBRARY&gt;</code></dt>
       <dd>The library (default: the photo library in Settings)</dd>
@@ -809,10 +809,10 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-catalog">
-    <h2><a href="#shotseer-catalog">shotseer catalog</a></h2>
+  <article class="cli-cmd" id="emba-catalog">
+    <h2><a href="#emba-catalog">emba catalog</a></h2>
     <p>Refresh the library's catalog (kept off the drive, for browsing it unplugged), or with --offline list the libraries that aren't plugged in</p>
-    <pre class="usage">shotseer catalog [OPTIONS]</pre>
+    <pre class="usage">emba catalog [OPTIONS]</pre>
     <dl>
       <dt><code>--library &lt;LIBRARY&gt;</code></dt>
       <dd>The library (default: the photo library in Settings)</dd>
@@ -824,10 +824,10 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-reattach">
-    <h2><a href="#shotseer-reattach">shotseer reattach</a></h2>
-    <p>Find photos moved or renamed outside Shotseer (Finder, Explorer) and carry their edits, marks, faces and the rest to where they are now. Exact matches by content only; the app and `catalog` do this by themselves</p>
-    <pre class="usage">shotseer reattach [OPTIONS]</pre>
+  <article class="cli-cmd" id="emba-reattach">
+    <h2><a href="#emba-reattach">emba reattach</a></h2>
+    <p>Find photos moved or renamed outside Emba (Finder, Explorer) and carry their edits, marks, faces and the rest to where they are now. Exact matches by content only; the app and `catalog` do this by themselves</p>
+    <pre class="usage">emba reattach [OPTIONS]</pre>
     <dl>
       <dt><code>--library &lt;LIBRARY&gt;</code></dt>
       <dd>The library (default: the saved photo library)</dd>
@@ -839,13 +839,13 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-keywords">
-    <h2><a href="#shotseer-keywords">shotseer keywords</a></h2>
+  <article class="cli-cmd" id="emba-keywords">
+    <h2><a href="#emba-keywords">emba keywords</a></h2>
     <p>Keywords (hierarchical: &quot;Places|Sydney&quot;) and IPTC fields of photos, written to their Lightroom sidecars</p>
-    <pre class="usage">shotseer keywords [OPTIONS] [FILES]...</pre>
+    <pre class="usage">emba keywords [OPTIONS] [FILES]...</pre>
     <dl>
       <dt><code>&lt;FILES&gt;</code></dt>
-      <dd>The photos (in a Shotseer library)</dd>
+      <dd>The photos (in a Emba library)</dd>
       <dt><code>--add &lt;ADD&gt;</code></dt>
       <dd>Add this keyword (repeatable; &quot;Places|Sydney&quot; for a hierarchy)</dd>
       <dt><code>--remove &lt;REMOVE&gt;</code></dt>
@@ -880,13 +880,13 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-mark">
-    <h2><a href="#shotseer-mark">shotseer mark</a></h2>
+  <article class="cli-cmd" id="emba-mark">
+    <h2><a href="#emba-mark">emba mark</a></h2>
     <p>Set your own marks on photos (what P/X, 0–5 and the colour keys do in the app): a flag, stars, a colour label. The cull's suggestions are never marks; this is how a script acts on them</p>
-    <pre class="usage">shotseer mark [OPTIONS] &lt;FILES&gt;...</pre>
+    <pre class="usage">emba mark [OPTIONS] &lt;FILES&gt;...</pre>
     <dl>
       <dt><code>&lt;FILES&gt;</code></dt>
-      <dd>The photos (in a Shotseer library)</dd>
+      <dd>The photos (in a Emba library)</dd>
       <dt><code>--flag &lt;FLAG&gt;</code></dt>
       <dd>pick, reject or none (clears it) <span class="muted">(one of <code>pick</code>, <code>reject</code>, <code>none</code>)</span></dd>
       <dt><code>--stars &lt;STARS&gt;</code></dt>
@@ -901,10 +901,10 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-completions">
-    <h2><a href="#shotseer-completions">shotseer completions</a></h2>
-    <p>Print a shell completion script (bash, zsh, fish, powershell) to stdout, e.g. `shotseer completions zsh &gt; ~/.zfunc/_shotseer`</p>
-    <pre class="usage">shotseer completions [OPTIONS] &lt;SHELL&gt;</pre>
+  <article class="cli-cmd" id="emba-completions">
+    <h2><a href="#emba-completions">emba completions</a></h2>
+    <p>Print a shell completion script (bash, zsh, fish, powershell) to stdout, e.g. `emba completions zsh &gt; ~/.zfunc/_emba`</p>
+    <pre class="usage">emba completions [OPTIONS] &lt;SHELL&gt;</pre>
     <dl>
       <dt><code>&lt;SHELL&gt;</code></dt>
       <dd> <span class="muted">(one of <code>bash</code>, <code>elvish</code>, <code>fish</code>, <code>powershell</code>, <code>zsh</code>)</span></dd>
@@ -914,10 +914,10 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-index">
-    <h2><a href="#shotseer-index">shotseer index</a></h2>
+  <article class="cli-cmd" id="emba-index">
+    <h2><a href="#emba-index">emba index</a></h2>
     <p>Local AI: embed the library (SigLIP 2), learn your taste from your exports and flags, tag photos</p>
-    <pre class="usage">shotseer index [OPTIONS] &lt;LIBRARY&gt;</pre>
+    <pre class="usage">emba index [OPTIONS] &lt;LIBRARY&gt;</pre>
     <dl>
       <dt><code>&lt;LIBRARY&gt;</code></dt>
       <dd>The photo library</dd>
@@ -933,10 +933,10 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-exports-reorg">
-    <h2><a href="#shotseer-exports-reorg">shotseer exports-reorg</a></h2>
+  <article class="cli-cmd" id="emba-exports-reorg">
+    <h2><a href="#emba-exports-reorg">emba exports-reorg</a></h2>
     <p>File exports as {year}/{date} {Shoot}/… (dates from the photos) and optionally name library days after the shoots exported from them. Lightroom is kept in sync</p>
-    <pre class="usage">shotseer exports-reorg [OPTIONS] --exports &lt;EXPORTS&gt; --library &lt;LIBRARY&gt;</pre>
+    <pre class="usage">emba exports-reorg [OPTIONS] --exports &lt;EXPORTS&gt; --library &lt;LIBRARY&gt;</pre>
     <dl>
       <dt><code>--exports &lt;EXPORTS&gt;</code></dt>
       <dd>The exports folder</dd>
@@ -958,10 +958,10 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-watch">
-    <h2><a href="#shotseer-watch">shotseer watch</a></h2>
+  <article class="cli-cmd" id="emba-watch">
+    <h2><a href="#emba-watch">emba watch</a></h2>
     <p>Wait for a camera card in the terminal and offer to import it (what the tray does)</p>
-    <pre class="usage">shotseer watch [OPTIONS]</pre>
+    <pre class="usage">emba watch [OPTIONS]</pre>
     <dl>
       <dt><code>-y, --yes</code></dt>
       <dd>Import each new card without asking</dd>
@@ -971,11 +971,11 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-tether">
-    <h2><a href="#shotseer-tether">shotseer tether</a></h2>
-    <p>Receive shots as you take them and file them like a card import, from the source chosen in Settings (or --source): the camera's FTP transfer (Wi-Fi, LAN, USB-LAN), a camera plugged in over USB (Windows, macOS), or a phone running Shutterdrop (pair it with `shotseer phone pair`).</p>
-    <p>USB needs no setup in shotseer. On the camera, Nikon Z: Network menu → USB data connection → MTP/PTP. Sony, Canon and Fujifilm bodies may report new shots only to their own tethering software: use their FTP transfer if nothing arrives (docs/research/tethering.md).</p>
-    <pre class="usage">shotseer tether [OPTIONS]</pre>
+  <article class="cli-cmd" id="emba-tether">
+    <h2><a href="#emba-tether">emba tether</a></h2>
+    <p>Receive shots as you take them and file them like a card import, from the source chosen in Settings (or --source): the camera's FTP transfer (Wi-Fi, LAN, USB-LAN), a camera plugged in over USB (Windows, macOS), or a phone running Shutterdrop (pair it with `emba phone pair`).</p>
+    <p>USB needs no setup in emba. On the camera, Nikon Z: Network menu → USB data connection → MTP/PTP. Sony, Canon and Fujifilm bodies may report new shots only to their own tethering software: use their FTP transfer if nothing arrives (docs/research/tethering.md).</p>
+    <pre class="usage">emba tether [OPTIONS]</pre>
     <dl>
       <dt><code>--port &lt;PORT&gt;</code></dt>
       <dd>Port for the camera to connect to (saved; default 2121)</dd>
@@ -989,24 +989,24 @@
       <dd>Print help (see a summary with '-h')</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-phone">
-    <h2><a href="#shotseer-phone">shotseer phone</a></h2>
+  <article class="cli-cmd" id="emba-phone">
+    <h2><a href="#emba-phone">emba phone</a></h2>
     <p>Phones as a tether source (Shutterdrop on iOS or Android): pairing and the paired phones</p>
-    <pre class="usage">shotseer phone &lt;COMMAND&gt;</pre>
+    <pre class="usage">emba phone &lt;COMMAND&gt;</pre>
     <dl>
       <dt><code>-h, --help</code></dt>
       <dd>Print help</dd>
     </dl>
     <ul class="cli-subs">
-      <li><a href="#shotseer-phone-status"><code>status</code></a> The paired phones (name, when each last sent a shot), the port, and whether a code is shown</li>
-      <li><a href="#shotseer-phone-pair"><code>pair</code></a> Show a pairing code for Shutterdrop (6 digits, once, for 5 minutes); the receiver that's running (Shotseer with Phone chosen, or `shotseer tether --source phone`) accepts it</li>
-      <li><a href="#shotseer-phone-forget"><code>forget</code></a> Forget a paired phone (by name or id), or every one with --all: its shots are refused until it pairs again. Asks first</li>
+      <li><a href="#emba-phone-status"><code>status</code></a> The paired phones (name, when each last sent a shot), the port, and whether a code is shown</li>
+      <li><a href="#emba-phone-pair"><code>pair</code></a> Show a pairing code for Shutterdrop (6 digits, once, for 5 minutes); the receiver that's running (Emba with Phone chosen, or `emba tether --source phone`) accepts it</li>
+      <li><a href="#emba-phone-forget"><code>forget</code></a> Forget a paired phone (by name or id), or every one with --all: its shots are refused until it pairs again. Asks first</li>
     </ul>
   </article>
-  <article class="cli-cmd" id="shotseer-phone-status">
-    <h2><a href="#shotseer-phone-status">shotseer phone status</a></h2>
+  <article class="cli-cmd" id="emba-phone-status">
+    <h2><a href="#emba-phone-status">emba phone status</a></h2>
     <p>The paired phones (name, when each last sent a shot), the port, and whether a code is shown</p>
-    <pre class="usage">shotseer phone status [OPTIONS]</pre>
+    <pre class="usage">emba phone status [OPTIONS]</pre>
     <dl>
       <dt><code>--json</code></dt>
       <dd>Print the result as JSON (docs/cli/json.md); messages go to stderr</dd>
@@ -1014,10 +1014,10 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-phone-pair">
-    <h2><a href="#shotseer-phone-pair">shotseer phone pair</a></h2>
-    <p>Show a pairing code for Shutterdrop (6 digits, once, for 5 minutes); the receiver that's running (Shotseer with Phone chosen, or `shotseer tether --source phone`) accepts it</p>
-    <pre class="usage">shotseer phone pair [OPTIONS]</pre>
+  <article class="cli-cmd" id="emba-phone-pair">
+    <h2><a href="#emba-phone-pair">emba phone pair</a></h2>
+    <p>Show a pairing code for Shutterdrop (6 digits, once, for 5 minutes); the receiver that's running (Emba with Phone chosen, or `emba tether --source phone`) accepts it</p>
+    <pre class="usage">emba phone pair [OPTIONS]</pre>
     <dl>
       <dt><code>-n, --dry-run</code></dt>
       <dd>Say what would happen; show no code</dd>
@@ -1027,10 +1027,10 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-phone-forget">
-    <h2><a href="#shotseer-phone-forget">shotseer phone forget</a></h2>
+  <article class="cli-cmd" id="emba-phone-forget">
+    <h2><a href="#emba-phone-forget">emba phone forget</a></h2>
     <p>Forget a paired phone (by name or id), or every one with --all: its shots are refused until it pairs again. Asks first</p>
-    <pre class="usage">shotseer phone forget [OPTIONS] [PHONE]</pre>
+    <pre class="usage">emba phone forget [OPTIONS] [PHONE]</pre>
     <dl>
       <dt><code>&lt;PHONE&gt;</code></dt>
       <dd>The phone's name or id (from `phone status`)</dd>
@@ -1046,28 +1046,28 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-mobile">
-    <h2><a href="#shotseer-mobile">shotseer mobile</a></h2>
+  <article class="cli-cmd" id="emba-mobile">
+    <h2><a href="#emba-mobile">emba mobile</a></h2>
     <p>The phone library: the library on a phone on the same network, to browse and share (Settings ▸ Phone)</p>
-    <pre class="usage">shotseer mobile &lt;COMMAND&gt;</pre>
+    <pre class="usage">emba mobile &lt;COMMAND&gt;</pre>
     <dl>
       <dt><code>-h, --help</code></dt>
       <dd>Print help</dd>
     </dl>
     <ul class="cli-subs">
-      <li><a href="#shotseer-mobile-status"><code>status</code></a> On or off, its address, the certificate, what the app reports and the paired phones</li>
-      <li><a href="#shotseer-mobile-on"><code>on</code></a> Serve the library to paired phones (the app does, while it's open)</li>
-      <li><a href="#shotseer-mobile-off"><code>off</code></a> Stop serving it (paired phones stay paired)</li>
-      <li><a href="#shotseer-mobile-pair"><code>pair</code></a> Show a pairing QR code and code (once, for 10 minutes)</li>
-      <li><a href="#shotseer-mobile-qr"><code>qr</code></a> The QR code: the pairing address while a code is shown, else the library's address</li>
-      <li><a href="#shotseer-mobile-forget"><code>forget</code></a> Forget this computer: switch the phone library off, remove its tunnel and names at Cloudflare (through the DNS broker), revoke every paired phone, delete its keychain entries, certificate and ACME accounts, and make a new address for next time. Asks first</li>
-      <li><a href="#shotseer-mobile-revoke"><code>revoke</code></a> Revoke a paired phone (by name or id), or every one with --all. Asks first</li>
+      <li><a href="#emba-mobile-status"><code>status</code></a> On or off, its address, the certificate, what the app reports and the paired phones</li>
+      <li><a href="#emba-mobile-on"><code>on</code></a> Serve the library to paired phones (the app does, while it's open)</li>
+      <li><a href="#emba-mobile-off"><code>off</code></a> Stop serving it (paired phones stay paired)</li>
+      <li><a href="#emba-mobile-pair"><code>pair</code></a> Show a pairing QR code and code (once, for 10 minutes)</li>
+      <li><a href="#emba-mobile-qr"><code>qr</code></a> The QR code: the pairing address while a code is shown, else the library's address</li>
+      <li><a href="#emba-mobile-forget"><code>forget</code></a> Forget this computer: switch the phone library off, remove its tunnel and names at Cloudflare (through the DNS broker), revoke every paired phone, delete its keychain entries, certificate and ACME accounts, and make a new address for next time. Asks first</li>
+      <li><a href="#emba-mobile-revoke"><code>revoke</code></a> Revoke a paired phone (by name or id), or every one with --all. Asks first</li>
     </ul>
   </article>
-  <article class="cli-cmd" id="shotseer-mobile-status">
-    <h2><a href="#shotseer-mobile-status">shotseer mobile status</a></h2>
+  <article class="cli-cmd" id="emba-mobile-status">
+    <h2><a href="#emba-mobile-status">emba mobile status</a></h2>
     <p>On or off, its address, the certificate, what the app reports and the paired phones</p>
-    <pre class="usage">shotseer mobile status [OPTIONS]</pre>
+    <pre class="usage">emba mobile status [OPTIONS]</pre>
     <dl>
       <dt><code>--json</code></dt>
       <dd>Print the result as JSON (docs/cli/json.md); messages go to stderr</dd>
@@ -1075,10 +1075,10 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-mobile-on">
-    <h2><a href="#shotseer-mobile-on">shotseer mobile on</a></h2>
+  <article class="cli-cmd" id="emba-mobile-on">
+    <h2><a href="#emba-mobile-on">emba mobile on</a></h2>
     <p>Serve the library to paired phones (the app does, while it's open)</p>
-    <pre class="usage">shotseer mobile on [OPTIONS]</pre>
+    <pre class="usage">emba mobile on [OPTIONS]</pre>
     <dl>
       <dt><code>--mode &lt;MODE&gt;</code></dt>
       <dd>How phones reach it: `auto` (the tunnel's address, which works anywhere, also with WARP; this network's while the tunnel isn't up), `tunnel` (anywhere only, through Cloudflare) or `lan` (this network only). Unchanged when not given <span class="muted">(one of <code>auto</code>, <code>tunnel</code>, <code>lan</code>)</span></dd>
@@ -1090,10 +1090,10 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-mobile-off">
-    <h2><a href="#shotseer-mobile-off">shotseer mobile off</a></h2>
+  <article class="cli-cmd" id="emba-mobile-off">
+    <h2><a href="#emba-mobile-off">emba mobile off</a></h2>
     <p>Stop serving it (paired phones stay paired)</p>
-    <pre class="usage">shotseer mobile off [OPTIONS]</pre>
+    <pre class="usage">emba mobile off [OPTIONS]</pre>
     <dl>
       <dt><code>-n, --dry-run</code></dt>
       <dd>Say what would change; change nothing</dd>
@@ -1103,10 +1103,10 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-mobile-pair">
-    <h2><a href="#shotseer-mobile-pair">shotseer mobile pair</a></h2>
+  <article class="cli-cmd" id="emba-mobile-pair">
+    <h2><a href="#emba-mobile-pair">emba mobile pair</a></h2>
     <p>Show a pairing QR code and code (once, for 10 minutes)</p>
-    <pre class="usage">shotseer mobile pair [OPTIONS]</pre>
+    <pre class="usage">emba mobile pair [OPTIONS]</pre>
     <dl>
       <dt><code>-n, --dry-run</code></dt>
       <dd>Say what would happen; show no code</dd>
@@ -1116,10 +1116,10 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-mobile-qr">
-    <h2><a href="#shotseer-mobile-qr">shotseer mobile qr</a></h2>
+  <article class="cli-cmd" id="emba-mobile-qr">
+    <h2><a href="#emba-mobile-qr">emba mobile qr</a></h2>
     <p>The QR code: the pairing address while a code is shown, else the library's address</p>
-    <pre class="usage">shotseer mobile qr [OPTIONS]</pre>
+    <pre class="usage">emba mobile qr [OPTIONS]</pre>
     <dl>
       <dt><code>--json</code></dt>
       <dd>Print the result as JSON (docs/cli/json.md); messages go to stderr</dd>
@@ -1127,10 +1127,10 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-mobile-forget">
-    <h2><a href="#shotseer-mobile-forget">shotseer mobile forget</a></h2>
+  <article class="cli-cmd" id="emba-mobile-forget">
+    <h2><a href="#emba-mobile-forget">emba mobile forget</a></h2>
     <p>Forget this computer: switch the phone library off, remove its tunnel and names at Cloudflare (through the DNS broker), revoke every paired phone, delete its keychain entries, certificate and ACME accounts, and make a new address for next time. Asks first</p>
-    <pre class="usage">shotseer mobile forget [OPTIONS]</pre>
+    <pre class="usage">emba mobile forget [OPTIONS]</pre>
     <dl>
       <dt><code>-n, --dry-run</code></dt>
       <dd>Say what would be removed; change nothing</dd>
@@ -1142,10 +1142,10 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-mobile-revoke">
-    <h2><a href="#shotseer-mobile-revoke">shotseer mobile revoke</a></h2>
+  <article class="cli-cmd" id="emba-mobile-revoke">
+    <h2><a href="#emba-mobile-revoke">emba mobile revoke</a></h2>
     <p>Revoke a paired phone (by name or id), or every one with --all. Asks first</p>
-    <pre class="usage">shotseer mobile revoke [OPTIONS] [DEVICE]</pre>
+    <pre class="usage">emba mobile revoke [OPTIONS] [DEVICE]</pre>
     <dl>
       <dt><code>&lt;DEVICE&gt;</code></dt>
       <dd>The phone's name or id (from `mobile status`)</dd>
@@ -1161,23 +1161,23 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-segment">
-    <h2><a href="#shotseer-segment">shotseer segment</a></h2>
+  <article class="cli-cmd" id="emba-segment">
+    <h2><a href="#emba-segment">emba segment</a></h2>
     <p>A day's segments: numbered sub-folders (&quot;01 Ceremony&quot;, &quot;02&quot;) started while tethered, named now or later</p>
-    <pre class="usage">shotseer segment &lt;COMMAND&gt;</pre>
+    <pre class="usage">emba segment &lt;COMMAND&gt;</pre>
     <dl>
       <dt><code>-h, --help</code></dt>
       <dd>Print help</dd>
     </dl>
     <ul class="cli-subs">
-      <li><a href="#shotseer-segment-list"><code>list</code></a> List a day's segments</li>
-      <li><a href="#shotseer-segment-rename"><code>rename</code></a> Name (or rename) segment NUMBER of a day: &quot;02&quot; → &quot;02 Portraits - Botanic Garden&quot;. Lightroom is kept in sync</li>
+      <li><a href="#emba-segment-list"><code>list</code></a> List a day's segments</li>
+      <li><a href="#emba-segment-rename"><code>rename</code></a> Name (or rename) segment NUMBER of a day: &quot;02&quot; → &quot;02 Portraits - Botanic Garden&quot;. Lightroom is kept in sync</li>
     </ul>
   </article>
-  <article class="cli-cmd" id="shotseer-segment-list">
-    <h2><a href="#shotseer-segment-list">shotseer segment list</a></h2>
+  <article class="cli-cmd" id="emba-segment-list">
+    <h2><a href="#emba-segment-list">emba segment list</a></h2>
     <p>List a day's segments</p>
-    <pre class="usage">shotseer segment list [OPTIONS] &lt;DAY&gt;</pre>
+    <pre class="usage">emba segment list [OPTIONS] &lt;DAY&gt;</pre>
     <dl>
       <dt><code>&lt;DAY&gt;</code></dt>
       <dd>A library day folder</dd>
@@ -1187,10 +1187,10 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-segment-rename">
-    <h2><a href="#shotseer-segment-rename">shotseer segment rename</a></h2>
+  <article class="cli-cmd" id="emba-segment-rename">
+    <h2><a href="#emba-segment-rename">emba segment rename</a></h2>
     <p>Name (or rename) segment NUMBER of a day: &quot;02&quot; → &quot;02 Portraits - Botanic Garden&quot;. Lightroom is kept in sync</p>
-    <pre class="usage">shotseer segment rename [OPTIONS] &lt;DAY&gt; &lt;NUMBER&gt;</pre>
+    <pre class="usage">emba segment rename [OPTIONS] &lt;DAY&gt; &lt;NUMBER&gt;</pre>
     <dl>
       <dt><code>&lt;DAY&gt;</code></dt>
       <dd>A library day folder</dd>
@@ -1208,10 +1208,10 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-export">
-    <h2><a href="#shotseer-export">shotseer export</a></h2>
+  <article class="cli-cmd" id="emba-export">
+    <h2><a href="#emba-export">emba export</a></h2>
     <p>Export photos (or the picks under a folder) to JPEGs in a folder, as the Export sheet does: each with its edit, at a size, with your watermarks that are on (unless --no-watermark). Never changes the photos or their edits</p>
-    <pre class="usage">shotseer export [OPTIONS] --out &lt;OUT&gt; [FILES]...</pre>
+    <pre class="usage">emba export [OPTIONS] --out &lt;OUT&gt; [FILES]...</pre>
     <dl>
       <dt><code>&lt;FILES&gt;</code></dt>
       <dd>Photos to export</dd>
@@ -1241,26 +1241,26 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-watermark">
-    <h2><a href="#shotseer-watermark">shotseer watermark</a></h2>
+  <article class="cli-cmd" id="emba-watermark">
+    <h2><a href="#emba-watermark">emba watermark</a></h2>
     <p>Your watermarks: set once (PNG, JPEG or SVG logos, or a line of text, each in its corner), laid by Export and Publish while on</p>
-    <pre class="usage">shotseer watermark &lt;COMMAND&gt;</pre>
+    <pre class="usage">emba watermark &lt;COMMAND&gt;</pre>
     <dl>
       <dt><code>-h, --help</code></dt>
       <dd>Print help</dd>
     </dl>
     <ul class="cli-subs">
-      <li><a href="#shotseer-watermark-list"><code>list</code></a> Your watermarks (numbered), whether each is on, and where Shotseer keeps its copies</li>
-      <li><a href="#shotseer-watermark-add"><code>add</code></a> Add a watermark: a PNG (its transparency kept), JPEG or SVG (drawn sharp at each export's size), copied into Shotseer's data folder so deleting the original doesn't lose it; or --text. It's on (laid on every export and publish) unless --off</li>
-      <li><a href="#shotseer-watermark-set"><code>set</code></a> Switch a watermark (by name or number) on or off, or change how it looks</li>
-      <li><a href="#shotseer-watermark-remove"><code>remove</code></a> Remove a watermark (by name or number). Asks first</li>
-      <li><a href="#shotseer-watermark-clear"><code>clear</code></a> Remove every watermark (exports and publishing go without). Asks first</li>
+      <li><a href="#emba-watermark-list"><code>list</code></a> Your watermarks (numbered), whether each is on, and where Emba keeps its copies</li>
+      <li><a href="#emba-watermark-add"><code>add</code></a> Add a watermark: a PNG (its transparency kept), JPEG or SVG (drawn sharp at each export's size), copied into Emba's data folder so deleting the original doesn't lose it; or --text. It's on (laid on every export and publish) unless --off</li>
+      <li><a href="#emba-watermark-set"><code>set</code></a> Switch a watermark (by name or number) on or off, or change how it looks</li>
+      <li><a href="#emba-watermark-remove"><code>remove</code></a> Remove a watermark (by name or number). Asks first</li>
+      <li><a href="#emba-watermark-clear"><code>clear</code></a> Remove every watermark (exports and publishing go without). Asks first</li>
     </ul>
   </article>
-  <article class="cli-cmd" id="shotseer-watermark-list">
-    <h2><a href="#shotseer-watermark-list">shotseer watermark list</a></h2>
-    <p>Your watermarks (numbered), whether each is on, and where Shotseer keeps its copies</p>
-    <pre class="usage">shotseer watermark list [OPTIONS]</pre>
+  <article class="cli-cmd" id="emba-watermark-list">
+    <h2><a href="#emba-watermark-list">emba watermark list</a></h2>
+    <p>Your watermarks (numbered), whether each is on, and where Emba keeps its copies</p>
+    <pre class="usage">emba watermark list [OPTIONS]</pre>
     <dl>
       <dt><code>--json</code></dt>
       <dd>Print the result as JSON (docs/cli/json.md); messages go to stderr</dd>
@@ -1268,10 +1268,10 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-watermark-add">
-    <h2><a href="#shotseer-watermark-add">shotseer watermark add</a></h2>
-    <p>Add a watermark: a PNG (its transparency kept), JPEG or SVG (drawn sharp at each export's size), copied into Shotseer's data folder so deleting the original doesn't lose it; or --text. It's on (laid on every export and publish) unless --off</p>
-    <pre class="usage">shotseer watermark add [OPTIONS] [PICTURE]</pre>
+  <article class="cli-cmd" id="emba-watermark-add">
+    <h2><a href="#emba-watermark-add">emba watermark add</a></h2>
+    <p>Add a watermark: a PNG (its transparency kept), JPEG or SVG (drawn sharp at each export's size), copied into Emba's data folder so deleting the original doesn't lose it; or --text. It's on (laid on every export and publish) unless --off</p>
+    <pre class="usage">emba watermark add [OPTIONS] [PICTURE]</pre>
     <dl>
       <dt><code>&lt;PICTURE&gt;</code></dt>
       <dd>The picture (PNG, JPEG or SVG)</dd>
@@ -1299,10 +1299,10 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-watermark-set">
-    <h2><a href="#shotseer-watermark-set">shotseer watermark set</a></h2>
+  <article class="cli-cmd" id="emba-watermark-set">
+    <h2><a href="#emba-watermark-set">emba watermark set</a></h2>
     <p>Switch a watermark (by name or number) on or off, or change how it looks</p>
-    <pre class="usage">shotseer watermark set [OPTIONS] &lt;WHICH&gt;</pre>
+    <pre class="usage">emba watermark set [OPTIONS] &lt;WHICH&gt;</pre>
     <dl>
       <dt><code>&lt;WHICH&gt;</code></dt>
       <dd>Its name or number (from `watermark list`)</dd>
@@ -1328,10 +1328,10 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-watermark-remove">
-    <h2><a href="#shotseer-watermark-remove">shotseer watermark remove</a></h2>
+  <article class="cli-cmd" id="emba-watermark-remove">
+    <h2><a href="#emba-watermark-remove">emba watermark remove</a></h2>
     <p>Remove a watermark (by name or number). Asks first</p>
-    <pre class="usage">shotseer watermark remove [OPTIONS] &lt;WHICH&gt;</pre>
+    <pre class="usage">emba watermark remove [OPTIONS] &lt;WHICH&gt;</pre>
     <dl>
       <dt><code>&lt;WHICH&gt;</code></dt>
       <dd>Its name or number (from `watermark list`)</dd>
@@ -1345,10 +1345,10 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-watermark-clear">
-    <h2><a href="#shotseer-watermark-clear">shotseer watermark clear</a></h2>
+  <article class="cli-cmd" id="emba-watermark-clear">
+    <h2><a href="#emba-watermark-clear">emba watermark clear</a></h2>
     <p>Remove every watermark (exports and publishing go without). Asks first</p>
-    <pre class="usage">shotseer watermark clear [OPTIONS]</pre>
+    <pre class="usage">emba watermark clear [OPTIONS]</pre>
     <dl>
       <dt><code>-n, --dry-run</code></dt>
       <dd>Say what would be removed; change nothing</dd>
@@ -1360,10 +1360,10 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-config">
-    <h2><a href="#shotseer-config">shotseer config</a></h2>
+  <article class="cli-cmd" id="emba-config">
+    <h2><a href="#emba-config">emba config</a></h2>
     <p>Show the saved settings and where they live (passwords and keys left out)</p>
-    <pre class="usage">shotseer config [OPTIONS]</pre>
+    <pre class="usage">emba config [OPTIONS]</pre>
     <dl>
       <dt><code>--json</code></dt>
       <dd>Print the result as JSON (docs/cli/json.md); messages go to stderr</dd>
@@ -1371,26 +1371,26 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-sync">
-    <h2><a href="#shotseer-sync">shotseer sync</a></h2>
-    <p>Main library ⇄ travel machine over the home network (see `shotseer sync --help`)</p>
-    <pre class="usage">shotseer sync &lt;COMMAND&gt;</pre>
+  <article class="cli-cmd" id="emba-sync">
+    <h2><a href="#emba-sync">emba sync</a></h2>
+    <p>Main library ⇄ travel machine over the home network (see `emba sync --help`)</p>
+    <pre class="usage">emba sync &lt;COMMAND&gt;</pre>
     <dl>
       <dt><code>-h, --help</code></dt>
       <dd>Print help</dd>
     </dl>
     <ul class="cli-subs">
-      <li><a href="#shotseer-sync-status"><code>status</code></a> Show this computer's role, its main library / travel machines, and main libraries on the network</li>
-      <li><a href="#shotseer-sync-role"><code>role</code></a> Make this computer the main library (others send to it) or a travel machine, or neither</li>
-      <li><a href="#shotseer-sync-serve"><code>serve</code></a> Main library: serve travel machines (and show a pairing code) until Ctrl+C</li>
-      <li><a href="#shotseer-sync-pair"><code>pair</code></a> Travel machine: pair with a main library using the code it shows</li>
-      <li><a href="#shotseer-sync-push"><code>push</code></a> Travel machine: send everything new to the main library, then (if you say so) free the space</li>
+      <li><a href="#emba-sync-status"><code>status</code></a> Show this computer's role, its main library / travel machines, and main libraries on the network</li>
+      <li><a href="#emba-sync-role"><code>role</code></a> Make this computer the main library (others send to it) or a travel machine, or neither</li>
+      <li><a href="#emba-sync-serve"><code>serve</code></a> Main library: serve travel machines (and show a pairing code) until Ctrl+C</li>
+      <li><a href="#emba-sync-pair"><code>pair</code></a> Travel machine: pair with a main library using the code it shows</li>
+      <li><a href="#emba-sync-push"><code>push</code></a> Travel machine: send everything new to the main library, then (if you say so) free the space</li>
     </ul>
   </article>
-  <article class="cli-cmd" id="shotseer-sync-status">
-    <h2><a href="#shotseer-sync-status">shotseer sync status</a></h2>
+  <article class="cli-cmd" id="emba-sync-status">
+    <h2><a href="#emba-sync-status">emba sync status</a></h2>
     <p>Show this computer's role, its main library / travel machines, and main libraries on the network</p>
-    <pre class="usage">shotseer sync status [OPTIONS]</pre>
+    <pre class="usage">emba sync status [OPTIONS]</pre>
     <dl>
       <dt><code>--json</code></dt>
       <dd>Print the result as JSON (docs/cli/json.md); messages go to stderr</dd>
@@ -1398,10 +1398,10 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-sync-role">
-    <h2><a href="#shotseer-sync-role">shotseer sync role</a></h2>
+  <article class="cli-cmd" id="emba-sync-role">
+    <h2><a href="#emba-sync-role">emba sync role</a></h2>
     <p>Make this computer the main library (others send to it) or a travel machine, or neither</p>
-    <pre class="usage">shotseer sync role [OPTIONS] &lt;ROLE&gt;</pre>
+    <pre class="usage">emba sync role [OPTIONS] &lt;ROLE&gt;</pre>
     <dl>
       <dt><code>&lt;ROLE&gt;</code></dt>
       <dd> <span class="muted">(one of <code>main</code>, <code>travel</code>, <code>none</code>)</span></dd>
@@ -1413,10 +1413,10 @@
       <dd>Print help (see a summary with '-h')</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-sync-serve">
-    <h2><a href="#shotseer-sync-serve">shotseer sync serve</a></h2>
+  <article class="cli-cmd" id="emba-sync-serve">
+    <h2><a href="#emba-sync-serve">emba sync serve</a></h2>
     <p>Main library: serve travel machines (and show a pairing code) until Ctrl+C</p>
-    <pre class="usage">shotseer sync serve [OPTIONS]</pre>
+    <pre class="usage">emba sync serve [OPTIONS]</pre>
     <dl>
       <dt><code>--json</code></dt>
       <dd>Print the result as JSON (docs/cli/json.md); messages go to stderr</dd>
@@ -1424,10 +1424,10 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-sync-pair">
-    <h2><a href="#shotseer-sync-pair">shotseer sync pair</a></h2>
+  <article class="cli-cmd" id="emba-sync-pair">
+    <h2><a href="#emba-sync-pair">emba sync pair</a></h2>
     <p>Travel machine: pair with a main library using the code it shows</p>
-    <pre class="usage">shotseer sync pair [OPTIONS] &lt;CODE&gt; [ADDR]</pre>
+    <pre class="usage">emba sync pair [OPTIONS] &lt;CODE&gt; [ADDR]</pre>
     <dl>
       <dt><code>&lt;CODE&gt;</code></dt>
       <dd>The 6-digit code the main library shows</dd>
@@ -1439,10 +1439,10 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-sync-push">
-    <h2><a href="#shotseer-sync-push">shotseer sync push</a></h2>
+  <article class="cli-cmd" id="emba-sync-push">
+    <h2><a href="#emba-sync-push">emba sync push</a></h2>
     <p>Travel machine: send everything new to the main library, then (if you say so) free the space</p>
-    <pre class="usage">shotseer sync push [OPTIONS]</pre>
+    <pre class="usage">emba sync push [OPTIONS]</pre>
     <dl>
       <dt><code>--then &lt;THEN&gt;</code></dt>
       <dd>Then free this machine's verified copies: free, recent, or keep. Without it, a terminal is asked; with no terminal nothing is freed <span class="muted">(one of <code>free</code>, <code>recent</code>, <code>keep</code>)</span></dd>
@@ -1452,10 +1452,10 @@
       <dd>Print help (see a summary with '-h')</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-components">
-    <h2><a href="#shotseer-components">shotseer components</a></h2>
+  <article class="cli-cmd" id="emba-components">
+    <h2><a href="#emba-components">emba components</a></h2>
     <p>Check for (and with --install, fetch) the latest ffmpeg, AI runtime (CUDA on NVIDIA), AI model, lens profiles, face and People models and uv. Without --install nothing changes</p>
-    <pre class="usage">shotseer components [OPTIONS]</pre>
+    <pre class="usage">emba components [OPTIONS]</pre>
     <dl>
       <dt><code>--install</code></dt>
       <dd>Download and install what's missing or out of date</dd>
@@ -1467,24 +1467,24 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-lens">
-    <h2><a href="#shotseer-lens">shotseer lens</a></h2>
+  <article class="cli-cmd" id="emba-lens">
+    <h2><a href="#emba-lens">emba lens</a></h2>
     <p>Your lens profiles: Adobe .lcp files from a lens maker, for lenses the lens database doesn't know. A matching one corrects before the file's own data and the lens database</p>
-    <pre class="usage">shotseer lens &lt;COMMAND&gt;</pre>
+    <pre class="usage">emba lens &lt;COMMAND&gt;</pre>
     <dl>
       <dt><code>-h, --help</code></dt>
       <dd>Print help</dd>
     </dl>
     <ul class="cli-subs">
-      <li><a href="#shotseer-lens-add-profile"><code>add-profile</code></a> Add a lens profile (an Adobe .lcp, as lens makers ship them), copied into Shotseer's data folder. It's used for photos taken with that lens: a raw profile when developing from raw, a JPEG one for what the camera rendered</li>
-      <li><a href="#shotseer-lens-profiles"><code>profiles</code></a> Your lens profiles (numbered), what each covers, and where Shotseer keeps them</li>
-      <li><a href="#shotseer-lens-remove-profile"><code>remove-profile</code></a> Remove a lens profile file (by number or file name). Asks first</li>
+      <li><a href="#emba-lens-add-profile"><code>add-profile</code></a> Add a lens profile (an Adobe .lcp, as lens makers ship them), copied into Emba's data folder. It's used for photos taken with that lens: a raw profile when developing from raw, a JPEG one for what the camera rendered</li>
+      <li><a href="#emba-lens-profiles"><code>profiles</code></a> Your lens profiles (numbered), what each covers, and where Emba keeps them</li>
+      <li><a href="#emba-lens-remove-profile"><code>remove-profile</code></a> Remove a lens profile file (by number or file name). Asks first</li>
     </ul>
   </article>
-  <article class="cli-cmd" id="shotseer-lens-add-profile">
-    <h2><a href="#shotseer-lens-add-profile">shotseer lens add-profile</a></h2>
-    <p>Add a lens profile (an Adobe .lcp, as lens makers ship them), copied into Shotseer's data folder. It's used for photos taken with that lens: a raw profile when developing from raw, a JPEG one for what the camera rendered</p>
-    <pre class="usage">shotseer lens add-profile [OPTIONS] &lt;FILE&gt;</pre>
+  <article class="cli-cmd" id="emba-lens-add-profile">
+    <h2><a href="#emba-lens-add-profile">emba lens add-profile</a></h2>
+    <p>Add a lens profile (an Adobe .lcp, as lens makers ship them), copied into Emba's data folder. It's used for photos taken with that lens: a raw profile when developing from raw, a JPEG one for what the camera rendered</p>
+    <pre class="usage">emba lens add-profile [OPTIONS] &lt;FILE&gt;</pre>
     <dl>
       <dt><code>&lt;FILE&gt;</code></dt>
       <dd>The .lcp file</dd>
@@ -1496,10 +1496,10 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-lens-profiles">
-    <h2><a href="#shotseer-lens-profiles">shotseer lens profiles</a></h2>
-    <p>Your lens profiles (numbered), what each covers, and where Shotseer keeps them</p>
-    <pre class="usage">shotseer lens profiles [OPTIONS]</pre>
+  <article class="cli-cmd" id="emba-lens-profiles">
+    <h2><a href="#emba-lens-profiles">emba lens profiles</a></h2>
+    <p>Your lens profiles (numbered), what each covers, and where Emba keeps them</p>
+    <pre class="usage">emba lens profiles [OPTIONS]</pre>
     <dl>
       <dt><code>--json</code></dt>
       <dd>Print the result as JSON (docs/cli/json.md); messages go to stderr</dd>
@@ -1507,10 +1507,10 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-lens-remove-profile">
-    <h2><a href="#shotseer-lens-remove-profile">shotseer lens remove-profile</a></h2>
+  <article class="cli-cmd" id="emba-lens-remove-profile">
+    <h2><a href="#emba-lens-remove-profile">emba lens remove-profile</a></h2>
     <p>Remove a lens profile file (by number or file name). Asks first</p>
-    <pre class="usage">shotseer lens remove-profile [OPTIONS] &lt;WHICH&gt;</pre>
+    <pre class="usage">emba lens remove-profile [OPTIONS] &lt;WHICH&gt;</pre>
     <dl>
       <dt><code>&lt;WHICH&gt;</code></dt>
       <dd>Its number or file name (from `lens profiles`)</dd>
@@ -1524,10 +1524,10 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-info">
-    <h2><a href="#shotseer-info">shotseer info</a></h2>
-    <p>Show what shotseer reads from files: kind, shot time and where it came from, the lens and its correction; for a folder, the lenses its photos were shot with</p>
-    <pre class="usage">shotseer info [OPTIONS] [FILES]...</pre>
+  <article class="cli-cmd" id="emba-info">
+    <h2><a href="#emba-info">emba info</a></h2>
+    <p>Show what emba reads from files: kind, shot time and where it came from, the lens and its correction; for a folder, the lenses its photos were shot with</p>
+    <pre class="usage">emba info [OPTIONS] [FILES]...</pre>
     <dl>
       <dt><code>&lt;FILES&gt;</code></dt>
       <dd>Photos, clips or folders</dd>
@@ -1537,26 +1537,26 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-tools">
-    <h2><a href="#shotseer-tools">shotseer tools</a></h2>
-    <p>External tools that follow Shotseer's tool contract (clean-backdrop, …): list, describe, install, run, check</p>
-    <pre class="usage">shotseer tools &lt;COMMAND&gt;</pre>
+  <article class="cli-cmd" id="emba-tools">
+    <h2><a href="#emba-tools">emba tools</a></h2>
+    <p>External tools that follow Emba's tool contract (clean-backdrop, …): list, describe, install, run, check</p>
+    <pre class="usage">emba tools &lt;COMMAND&gt;</pre>
     <dl>
       <dt><code>-h, --help</code></dt>
       <dd>Print help</dd>
     </dl>
     <ul class="cli-subs">
-      <li><a href="#shotseer-tools-list"><code>list</code></a> Tools that can run here, and the ones Shotseer can install</li>
-      <li><a href="#shotseer-tools-describe"><code>describe</code></a> What a tool takes, its parameters and presets, and what hardware it can use here</li>
-      <li><a href="#shotseer-tools-install"><code>install</code></a> Install (or update) a known tool through the uv component, then download its models</li>
-      <li><a href="#shotseer-tools-run"><code>run</code></a> Run a tool over photos; outputs are new files next to them, recorded against their originals</li>
-      <li><a href="#shotseer-tools-check"><code>check</code></a> The tool contract's conformance check: describe, a preview, a run, a cancel</li>
+      <li><a href="#emba-tools-list"><code>list</code></a> Tools that can run here, and the ones Emba can install</li>
+      <li><a href="#emba-tools-describe"><code>describe</code></a> What a tool takes, its parameters and presets, and what hardware it can use here</li>
+      <li><a href="#emba-tools-install"><code>install</code></a> Install (or update) a known tool through the uv component, then download its models</li>
+      <li><a href="#emba-tools-run"><code>run</code></a> Run a tool over photos; outputs are new files next to them, recorded against their originals</li>
+      <li><a href="#emba-tools-check"><code>check</code></a> The tool contract's conformance check: describe, a preview, a run, a cancel</li>
     </ul>
   </article>
-  <article class="cli-cmd" id="shotseer-tools-list">
-    <h2><a href="#shotseer-tools-list">shotseer tools list</a></h2>
-    <p>Tools that can run here, and the ones Shotseer can install</p>
-    <pre class="usage">shotseer tools list [OPTIONS]</pre>
+  <article class="cli-cmd" id="emba-tools-list">
+    <h2><a href="#emba-tools-list">emba tools list</a></h2>
+    <p>Tools that can run here, and the ones Emba can install</p>
+    <pre class="usage">emba tools list [OPTIONS]</pre>
     <dl>
       <dt><code>--json</code></dt>
       <dd>Print the result as JSON (docs/cli/json.md); messages go to stderr</dd>
@@ -1564,10 +1564,10 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-tools-describe">
-    <h2><a href="#shotseer-tools-describe">shotseer tools describe</a></h2>
+  <article class="cli-cmd" id="emba-tools-describe">
+    <h2><a href="#emba-tools-describe">emba tools describe</a></h2>
     <p>What a tool takes, its parameters and presets, and what hardware it can use here</p>
-    <pre class="usage">shotseer tools describe [OPTIONS] &lt;TOOL&gt;</pre>
+    <pre class="usage">emba tools describe [OPTIONS] &lt;TOOL&gt;</pre>
     <dl>
       <dt><code>&lt;TOOL&gt;</code></dt>
       <dd>A tool id (clean-backdrop) or the path of a tool's program</dd>
@@ -1577,13 +1577,13 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-tools-install">
-    <h2><a href="#shotseer-tools-install">shotseer tools install</a></h2>
+  <article class="cli-cmd" id="emba-tools-install">
+    <h2><a href="#emba-tools-install">emba tools install</a></h2>
     <p>Install (or update) a known tool through the uv component, then download its models</p>
-    <pre class="usage">shotseer tools install [OPTIONS] &lt;TOOL&gt;</pre>
+    <pre class="usage">emba tools install [OPTIONS] &lt;TOOL&gt;</pre>
     <dl>
       <dt><code>&lt;TOOL&gt;</code></dt>
-      <dd>A known tool's id (shotseer tools list)</dd>
+      <dd>A known tool's id (emba tools list)</dd>
       <dt><code>--from &lt;PATH|URL&gt;</code></dt>
       <dd>Install from this local checkout or git URL instead of the pinned revision</dd>
       <dt><code>--no-prepare</code></dt>
@@ -1594,10 +1594,10 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-tools-run">
-    <h2><a href="#shotseer-tools-run">shotseer tools run</a></h2>
+  <article class="cli-cmd" id="emba-tools-run">
+    <h2><a href="#emba-tools-run">emba tools run</a></h2>
     <p>Run a tool over photos; outputs are new files next to them, recorded against their originals</p>
-    <pre class="usage">shotseer tools run [OPTIONS] &lt;TOOL&gt; &lt;INPUTS&gt;...</pre>
+    <pre class="usage">emba tools run [OPTIONS] &lt;TOOL&gt; &lt;INPUTS&gt;...</pre>
     <dl>
       <dt><code>&lt;TOOL&gt;</code></dt>
       <dd>A tool id or the path of a tool's program</dd>
@@ -1619,10 +1619,10 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-tools-check">
-    <h2><a href="#shotseer-tools-check">shotseer tools check</a></h2>
+  <article class="cli-cmd" id="emba-tools-check">
+    <h2><a href="#emba-tools-check">emba tools check</a></h2>
     <p>The tool contract's conformance check: describe, a preview, a run, a cancel</p>
-    <pre class="usage">shotseer tools check [OPTIONS] &lt;TOOL&gt;</pre>
+    <pre class="usage">emba tools check [OPTIONS] &lt;TOOL&gt;</pre>
     <dl>
       <dt><code>&lt;TOOL&gt;</code></dt>
       <dd>A tool id or the path of a tool's program</dd>
@@ -1632,22 +1632,22 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-publish">
-    <h2><a href="#shotseer-publish">shotseer publish</a></h2>
+  <article class="cli-cmd" id="emba-publish">
+    <h2><a href="#emba-publish">emba publish</a></h2>
     <p>Publish photos to a website: Nexxara galleries (sign in, list galleries, upload picks with their metadata)</p>
-    <pre class="usage">shotseer publish &lt;COMMAND&gt;</pre>
+    <pre class="usage">emba publish &lt;COMMAND&gt;</pre>
     <dl>
       <dt><code>-h, --help</code></dt>
       <dd>Print help</dd>
     </dl>
     <ul class="cli-subs">
-      <li><a href="#shotseer-publish-nexxara"><code>nexxara</code></a> Nexxara: event galleries (https://nexxara.media unless --server or Settings say otherwise)</li>
+      <li><a href="#emba-publish-nexxara"><code>nexxara</code></a> Nexxara: event galleries (https://nexxara.media unless --server or Settings say otherwise)</li>
     </ul>
   </article>
-  <article class="cli-cmd" id="shotseer-publish-nexxara">
-    <h2><a href="#shotseer-publish-nexxara">shotseer publish nexxara</a></h2>
+  <article class="cli-cmd" id="emba-publish-nexxara">
+    <h2><a href="#emba-publish-nexxara">emba publish nexxara</a></h2>
     <p>Nexxara: event galleries (https://nexxara.media unless --server or Settings say otherwise)</p>
-    <pre class="usage">shotseer publish nexxara [OPTIONS] &lt;COMMAND&gt;</pre>
+    <pre class="usage">emba publish nexxara [OPTIONS] &lt;COMMAND&gt;</pre>
     <dl>
       <dt><code>--server &lt;URL&gt;</code></dt>
       <dd>Nexxara's address (default: Settings, else production)</dd>
@@ -1655,22 +1655,22 @@
       <dd>Print help</dd>
     </dl>
     <ul class="cli-subs">
-      <li><a href="#shotseer-publish-nexxara-signin"><code>signin</code></a> Sign in: shows a code to approve on Nexxara (opens it in the browser); the token goes in the keychain</li>
-      <li><a href="#shotseer-publish-nexxara-signout"><code>signout</code></a> Forget the sign-in on this computer (revoke it in your Nexxara profile's Connected apps)</li>
-      <li><a href="#shotseer-publish-nexxara-status"><code>status</code></a> Who you're signed in as</li>
-      <li><a href="#shotseer-publish-nexxara-destinations"><code>destinations</code></a> The galleries (company › event › edition) you can upload to, and the companies you can create galleries in</li>
-      <li><a href="#shotseer-publish-nexxara-create-edition"><code>create-edition</code></a> Create a gallery (and its event, if the company has none by that name) to upload to. Asking again with the same company, event and gallery names gives back the same gallery</li>
-      <li><a href="#shotseer-publish-nexxara-edition-watermark"><code>edition-watermark</code></a> Set a gallery's own watermark, drawn by Nexxara on what it serves (PNG, JPEG, WebP; an SVG is drawn as a PNG first)</li>
-      <li><a href="#shotseer-publish-nexxara-upload"><code>upload</code></a> Upload photos (or the picks under a folder) to a gallery, with the metadata you allow. Resumable. With --replace, photos already in the gallery (by Shotseer's record of what it sent, else by file name) whose file changed (a new edit) take over their gallery photo instead of arriving as new ones; unchanged ones are skipped</li>
-      <li><a href="#shotseer-publish-nexxara-match"><code>match</code></a> Match local photos to the photos already in a gallery (Shotseer's record of what it sent, else the file name: DSC01019.ARW went as DSC01019.jpg) and remember the matches, so `upload --replace` knows which gallery photo each one is. Says, per photo, whether it changed since (replace) or not (skip)</li>
-      <li><a href="#shotseer-publish-nexxara-jobs"><code>jobs</code></a> Uploads that didn't finish (to --resume)</li>
-      <li><a href="#shotseer-publish-nexxara-live"><code>live</code></a> Publish while tethering: receive shots as `tether` does and send each frame you pick (in Shotseer or with `mark --flag pick`) to a gallery. A frame not picked never goes, and nothing sent is taken back. Uses the job, retries and resume of `upload`: what's left when you stop resumes with `upload --resume`</li>
+      <li><a href="#emba-publish-nexxara-signin"><code>signin</code></a> Sign in: shows a code to approve on Nexxara (opens it in the browser); the token goes in the keychain</li>
+      <li><a href="#emba-publish-nexxara-signout"><code>signout</code></a> Forget the sign-in on this computer (revoke it in your Nexxara profile's Connected apps)</li>
+      <li><a href="#emba-publish-nexxara-status"><code>status</code></a> Who you're signed in as</li>
+      <li><a href="#emba-publish-nexxara-destinations"><code>destinations</code></a> The galleries (company › event › edition) you can upload to, and the companies you can create galleries in</li>
+      <li><a href="#emba-publish-nexxara-create-edition"><code>create-edition</code></a> Create a gallery (and its event, if the company has none by that name) to upload to. Asking again with the same company, event and gallery names gives back the same gallery</li>
+      <li><a href="#emba-publish-nexxara-edition-watermark"><code>edition-watermark</code></a> Set a gallery's own watermark, drawn by Nexxara on what it serves (PNG, JPEG, WebP; an SVG is drawn as a PNG first)</li>
+      <li><a href="#emba-publish-nexxara-upload"><code>upload</code></a> Upload photos (or the picks under a folder) to a gallery, with the metadata you allow. Resumable. With --replace, photos already in the gallery (by Emba's record of what it sent, else by file name) whose file changed (a new edit) take over their gallery photo instead of arriving as new ones; unchanged ones are skipped</li>
+      <li><a href="#emba-publish-nexxara-match"><code>match</code></a> Match local photos to the photos already in a gallery (Emba's record of what it sent, else the file name: DSC01019.ARW went as DSC01019.jpg) and remember the matches, so `upload --replace` knows which gallery photo each one is. Says, per photo, whether it changed since (replace) or not (skip)</li>
+      <li><a href="#emba-publish-nexxara-jobs"><code>jobs</code></a> Uploads that didn't finish (to --resume)</li>
+      <li><a href="#emba-publish-nexxara-live"><code>live</code></a> Publish while tethering: receive shots as `tether` does and send each frame you pick (in Emba or with `mark --flag pick`) to a gallery. A frame not picked never goes, and nothing sent is taken back. Uses the job, retries and resume of `upload`: what's left when you stop resumes with `upload --resume`</li>
     </ul>
   </article>
-  <article class="cli-cmd" id="shotseer-publish-nexxara-signin">
-    <h2><a href="#shotseer-publish-nexxara-signin">shotseer publish nexxara signin</a></h2>
+  <article class="cli-cmd" id="emba-publish-nexxara-signin">
+    <h2><a href="#emba-publish-nexxara-signin">emba publish nexxara signin</a></h2>
     <p>Sign in: shows a code to approve on Nexxara (opens it in the browser); the token goes in the keychain</p>
-    <pre class="usage">shotseer publish nexxara signin [OPTIONS]</pre>
+    <pre class="usage">emba publish nexxara signin [OPTIONS]</pre>
     <dl>
       <dt><code>--no-browser</code></dt>
       <dd>Only print the address; don't open a browser</dd>
@@ -1682,10 +1682,10 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-publish-nexxara-signout">
-    <h2><a href="#shotseer-publish-nexxara-signout">shotseer publish nexxara signout</a></h2>
+  <article class="cli-cmd" id="emba-publish-nexxara-signout">
+    <h2><a href="#emba-publish-nexxara-signout">emba publish nexxara signout</a></h2>
     <p>Forget the sign-in on this computer (revoke it in your Nexxara profile's Connected apps)</p>
-    <pre class="usage">shotseer publish nexxara signout [OPTIONS]</pre>
+    <pre class="usage">emba publish nexxara signout [OPTIONS]</pre>
     <dl>
       <dt><code>--json</code></dt>
       <dd>Print the result as JSON (docs/cli/json.md); messages go to stderr</dd>
@@ -1695,10 +1695,10 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-publish-nexxara-status">
-    <h2><a href="#shotseer-publish-nexxara-status">shotseer publish nexxara status</a></h2>
+  <article class="cli-cmd" id="emba-publish-nexxara-status">
+    <h2><a href="#emba-publish-nexxara-status">emba publish nexxara status</a></h2>
     <p>Who you're signed in as</p>
-    <pre class="usage">shotseer publish nexxara status [OPTIONS]</pre>
+    <pre class="usage">emba publish nexxara status [OPTIONS]</pre>
     <dl>
       <dt><code>--json</code></dt>
       <dd>Print the result as JSON (docs/cli/json.md); messages go to stderr</dd>
@@ -1708,10 +1708,10 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-publish-nexxara-destinations">
-    <h2><a href="#shotseer-publish-nexxara-destinations">shotseer publish nexxara destinations</a></h2>
+  <article class="cli-cmd" id="emba-publish-nexxara-destinations">
+    <h2><a href="#emba-publish-nexxara-destinations">emba publish nexxara destinations</a></h2>
     <p>The galleries (company › event › edition) you can upload to, and the companies you can create galleries in</p>
-    <pre class="usage">shotseer publish nexxara destinations [OPTIONS]</pre>
+    <pre class="usage">emba publish nexxara destinations [OPTIONS]</pre>
     <dl>
       <dt><code>--json</code></dt>
       <dd>Print the result as JSON (docs/cli/json.md); messages go to stderr</dd>
@@ -1721,10 +1721,10 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-publish-nexxara-create-edition">
-    <h2><a href="#shotseer-publish-nexxara-create-edition">shotseer publish nexxara create-edition</a></h2>
+  <article class="cli-cmd" id="emba-publish-nexxara-create-edition">
+    <h2><a href="#emba-publish-nexxara-create-edition">emba publish nexxara create-edition</a></h2>
     <p>Create a gallery (and its event, if the company has none by that name) to upload to. Asking again with the same company, event and gallery names gives back the same gallery</p>
-    <pre class="usage">shotseer publish nexxara create-edition [OPTIONS] --edition &lt;NAME&gt;</pre>
+    <pre class="usage">emba publish nexxara create-edition [OPTIONS] --edition &lt;NAME&gt;</pre>
     <dl>
       <dt><code>--company &lt;ID|NAME&gt;</code></dt>
       <dd>The company: its id or name (from `destinations`), or &quot;none&quot; for an event of your own. Without it, your one company if you have exactly one</dd>
@@ -1752,10 +1752,10 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-publish-nexxara-edition-watermark">
-    <h2><a href="#shotseer-publish-nexxara-edition-watermark">shotseer publish nexxara edition-watermark</a></h2>
+  <article class="cli-cmd" id="emba-publish-nexxara-edition-watermark">
+    <h2><a href="#emba-publish-nexxara-edition-watermark">emba publish nexxara edition-watermark</a></h2>
     <p>Set a gallery's own watermark, drawn by Nexxara on what it serves (PNG, JPEG, WebP; an SVG is drawn as a PNG first)</p>
-    <pre class="usage">shotseer publish nexxara edition-watermark [OPTIONS] --edition &lt;ID&gt; &lt;FILE&gt;</pre>
+    <pre class="usage">emba publish nexxara edition-watermark [OPTIONS] --edition &lt;ID&gt; &lt;FILE&gt;</pre>
     <dl>
       <dt><code>--edition &lt;ID&gt;</code></dt>
       <dd>The gallery's id (from `destinations` or `create-edition`)</dd>
@@ -1775,10 +1775,10 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-publish-nexxara-upload">
-    <h2><a href="#shotseer-publish-nexxara-upload">shotseer publish nexxara upload</a></h2>
-    <p>Upload photos (or the picks under a folder) to a gallery, with the metadata you allow. Resumable. With --replace, photos already in the gallery (by Shotseer's record of what it sent, else by file name) whose file changed (a new edit) take over their gallery photo instead of arriving as new ones; unchanged ones are skipped</p>
-    <pre class="usage">shotseer publish nexxara upload [OPTIONS] [FILES]...</pre>
+  <article class="cli-cmd" id="emba-publish-nexxara-upload">
+    <h2><a href="#emba-publish-nexxara-upload">emba publish nexxara upload</a></h2>
+    <p>Upload photos (or the picks under a folder) to a gallery, with the metadata you allow. Resumable. With --replace, photos already in the gallery (by Emba's record of what it sent, else by file name) whose file changed (a new edit) take over their gallery photo instead of arriving as new ones; unchanged ones are skipped</p>
+    <pre class="usage">emba publish nexxara upload [OPTIONS] [FILES]...</pre>
     <dl>
       <dt><code>--edition &lt;ID&gt;</code></dt>
       <dd>The gallery's id (from `destinations`)</dd>
@@ -1799,9 +1799,9 @@
       <dt><code>--no-captions</code></dt>
       <dd>Don't send titles and captions</dd>
       <dt><code>--no-ai</code></dt>
-      <dd>Don't let Nexxara's AI describe what Shotseer didn't send</dd>
+      <dd>Don't let Nexxara's AI describe what Emba didn't send</dd>
       <dt><code>--watermark</code></dt>
-      <dd>Lay your watermarks that are on (`shotseer watermark list`) on the JPEGs Shotseer renders (full, web; an original goes as it is)</dd>
+      <dd>Lay your watermarks that are on (`emba watermark list`) on the JPEGs Emba renders (full, web; an original goes as it is)</dd>
       <dt><code>--resume &lt;JOB&gt;</code></dt>
       <dd>Carry on with an interrupted upload (its id from `jobs` or the end of the run)</dd>
       <dt><code>--bracket &lt;NAME&gt;</code></dt>
@@ -1822,10 +1822,10 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-publish-nexxara-match">
-    <h2><a href="#shotseer-publish-nexxara-match">shotseer publish nexxara match</a></h2>
-    <p>Match local photos to the photos already in a gallery (Shotseer's record of what it sent, else the file name: DSC01019.ARW went as DSC01019.jpg) and remember the matches, so `upload --replace` knows which gallery photo each one is. Says, per photo, whether it changed since (replace) or not (skip)</p>
-    <pre class="usage">shotseer publish nexxara match [OPTIONS] --edition &lt;ID&gt; [FILES]...</pre>
+  <article class="cli-cmd" id="emba-publish-nexxara-match">
+    <h2><a href="#emba-publish-nexxara-match">emba publish nexxara match</a></h2>
+    <p>Match local photos to the photos already in a gallery (Emba's record of what it sent, else the file name: DSC01019.ARW went as DSC01019.jpg) and remember the matches, so `upload --replace` knows which gallery photo each one is. Says, per photo, whether it changed since (replace) or not (skip)</p>
+    <pre class="usage">emba publish nexxara match [OPTIONS] --edition &lt;ID&gt; [FILES]...</pre>
     <dl>
       <dt><code>--edition &lt;ID&gt;</code></dt>
       <dd>The gallery's id (from `destinations`)</dd>
@@ -1847,10 +1847,10 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-publish-nexxara-jobs">
-    <h2><a href="#shotseer-publish-nexxara-jobs">shotseer publish nexxara jobs</a></h2>
+  <article class="cli-cmd" id="emba-publish-nexxara-jobs">
+    <h2><a href="#emba-publish-nexxara-jobs">emba publish nexxara jobs</a></h2>
     <p>Uploads that didn't finish (to --resume)</p>
-    <pre class="usage">shotseer publish nexxara jobs [OPTIONS]</pre>
+    <pre class="usage">emba publish nexxara jobs [OPTIONS]</pre>
     <dl>
       <dt><code>--json</code></dt>
       <dd>Print the result as JSON (docs/cli/json.md); messages go to stderr</dd>
@@ -1860,10 +1860,10 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-publish-nexxara-live">
-    <h2><a href="#shotseer-publish-nexxara-live">shotseer publish nexxara live</a></h2>
-    <p>Publish while tethering: receive shots as `tether` does and send each frame you pick (in Shotseer or with `mark --flag pick`) to a gallery. A frame not picked never goes, and nothing sent is taken back. Uses the job, retries and resume of `upload`: what's left when you stop resumes with `upload --resume`</p>
-    <pre class="usage">shotseer publish nexxara live [OPTIONS] --edition &lt;ID&gt;</pre>
+  <article class="cli-cmd" id="emba-publish-nexxara-live">
+    <h2><a href="#emba-publish-nexxara-live">emba publish nexxara live</a></h2>
+    <p>Publish while tethering: receive shots as `tether` does and send each frame you pick (in Emba or with `mark --flag pick`) to a gallery. A frame not picked never goes, and nothing sent is taken back. Uses the job, retries and resume of `upload`: what's left when you stop resumes with `upload --resume`</p>
+    <pre class="usage">emba publish nexxara live [OPTIONS] --edition &lt;ID&gt;</pre>
     <dl>
       <dt><code>--edition &lt;ID&gt;</code></dt>
       <dd>The gallery's id (from `destinations`)</dd>
@@ -1882,9 +1882,9 @@
       <dt><code>--no-captions</code></dt>
       <dd>Don't send titles and captions</dd>
       <dt><code>--no-ai</code></dt>
-      <dd>Don't let Nexxara's AI describe what Shotseer didn't send</dd>
+      <dd>Don't let Nexxara's AI describe what Emba didn't send</dd>
       <dt><code>--watermark</code></dt>
-      <dd>Lay your watermarks that are on (`shotseer watermark list`) on the JPEGs Shotseer renders (full, web; an original goes as it is)</dd>
+      <dd>Lay your watermarks that are on (`emba watermark list`) on the JPEGs Emba renders (full, web; an original goes as it is)</dd>
       <dt><code>--source &lt;SOURCE&gt;</code></dt>
       <dd>Receive from this source this time (as `tether --source`) <span class="muted">(one of <code>ftp</code>, <code>usb</code>, <code>phone</code>)</span></dd>
       <dt><code>--port &lt;PORT&gt;</code></dt>
@@ -1901,26 +1901,26 @@
       <dd>Print help (see a summary with '-h')</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-places">
-    <h2><a href="#shotseer-places">shotseer places</a></h2>
+  <article class="cli-cmd" id="emba-places">
+    <h2><a href="#emba-places">emba places</a></h2>
     <p>Where photos were taken: place names from GPS, offline (GeoNames), and tagging photos with them</p>
-    <pre class="usage">shotseer places &lt;COMMAND&gt;</pre>
+    <pre class="usage">emba places &lt;COMMAND&gt;</pre>
     <dl>
       <dt><code>-h, --help</code></dt>
       <dd>Print help</dd>
     </dl>
     <ul class="cli-subs">
-      <li><a href="#shotseer-places-status"><code>status</code></a> Whether place names are installed, which version and how many places</li>
-      <li><a href="#shotseer-places-lookup"><code>lookup</code></a> The place nearest a latitude and longitude (decimal degrees; south and west negative)</li>
-      <li><a href="#shotseer-places-find"><code>find</code></a> A place by name (&quot;Lisbon&quot;, &quot;São Paulo&quot;): the most populous of that name</li>
-      <li><a href="#shotseer-places-list"><code>list</code></a> Shots with a location and the place nearest each (from the library's catalog)</li>
-      <li><a href="#shotseer-places-tag"><code>tag</code></a> Write each photo's place (City, State, Country, Country Code) into the library and its Lightroom sidecar, from its GPS. A place you, Lightroom or another app set is never replaced</li>
+      <li><a href="#emba-places-status"><code>status</code></a> Whether place names are installed, which version and how many places</li>
+      <li><a href="#emba-places-lookup"><code>lookup</code></a> The place nearest a latitude and longitude (decimal degrees; south and west negative)</li>
+      <li><a href="#emba-places-find"><code>find</code></a> A place by name (&quot;Lisbon&quot;, &quot;São Paulo&quot;): the most populous of that name</li>
+      <li><a href="#emba-places-list"><code>list</code></a> Shots with a location and the place nearest each (from the library's catalog)</li>
+      <li><a href="#emba-places-tag"><code>tag</code></a> Write each photo's place (City, State, Country, Country Code) into the library and its Lightroom sidecar, from its GPS. A place you, Lightroom or another app set is never replaced</li>
     </ul>
   </article>
-  <article class="cli-cmd" id="shotseer-places-status">
-    <h2><a href="#shotseer-places-status">shotseer places status</a></h2>
+  <article class="cli-cmd" id="emba-places-status">
+    <h2><a href="#emba-places-status">emba places status</a></h2>
     <p>Whether place names are installed, which version and how many places</p>
-    <pre class="usage">shotseer places status [OPTIONS]</pre>
+    <pre class="usage">emba places status [OPTIONS]</pre>
     <dl>
       <dt><code>--json</code></dt>
       <dd>Print the result as JSON (docs/cli/json.md); messages go to stderr</dd>
@@ -1928,10 +1928,10 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-places-lookup">
-    <h2><a href="#shotseer-places-lookup">shotseer places lookup</a></h2>
+  <article class="cli-cmd" id="emba-places-lookup">
+    <h2><a href="#emba-places-lookup">emba places lookup</a></h2>
     <p>The place nearest a latitude and longitude (decimal degrees; south and west negative)</p>
-    <pre class="usage">shotseer places lookup [OPTIONS] &lt;LAT&gt; &lt;LON&gt;</pre>
+    <pre class="usage">emba places lookup [OPTIONS] &lt;LAT&gt; &lt;LON&gt;</pre>
     <dl>
       <dt><code>&lt;LAT&gt;</code></dt>
       <dd>Latitude, -90 to 90</dd>
@@ -1945,10 +1945,10 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-places-find">
-    <h2><a href="#shotseer-places-find">shotseer places find</a></h2>
+  <article class="cli-cmd" id="emba-places-find">
+    <h2><a href="#emba-places-find">emba places find</a></h2>
     <p>A place by name (&quot;Lisbon&quot;, &quot;São Paulo&quot;): the most populous of that name</p>
-    <pre class="usage">shotseer places find [OPTIONS] &lt;NAME&gt;...</pre>
+    <pre class="usage">emba places find [OPTIONS] &lt;NAME&gt;...</pre>
     <dl>
       <dt><code>&lt;NAME&gt;</code></dt>
       <dd>The place's name (several words are one name)</dd>
@@ -1958,10 +1958,10 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-places-list">
-    <h2><a href="#shotseer-places-list">shotseer places list</a></h2>
+  <article class="cli-cmd" id="emba-places-list">
+    <h2><a href="#emba-places-list">emba places list</a></h2>
     <p>Shots with a location and the place nearest each (from the library's catalog)</p>
-    <pre class="usage">shotseer places list [OPTIONS]</pre>
+    <pre class="usage">emba places list [OPTIONS]</pre>
     <dl>
       <dt><code>--library &lt;LIBRARY&gt;</code></dt>
       <dd>The library (default: the photo library in Settings)</dd>
@@ -1971,10 +1971,10 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-places-tag">
-    <h2><a href="#shotseer-places-tag">shotseer places tag</a></h2>
+  <article class="cli-cmd" id="emba-places-tag">
+    <h2><a href="#emba-places-tag">emba places tag</a></h2>
     <p>Write each photo's place (City, State, Country, Country Code) into the library and its Lightroom sidecar, from its GPS. A place you, Lightroom or another app set is never replaced</p>
-    <pre class="usage">shotseer places tag [OPTIONS] &lt;PATHS&gt;...</pre>
+    <pre class="usage">emba places tag [OPTIONS] &lt;PATHS&gt;...</pre>
     <dl>
       <dt><code>&lt;PATHS&gt;</code></dt>
       <dd>Photos, clips or folders</dd>
@@ -1986,32 +1986,32 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-people">
-    <h2><a href="#shotseer-people">shotseer people</a></h2>
-    <p>People: faces recognised and grouped into persons, all on this computer (see `shotseer people --help`)</p>
-    <pre class="usage">shotseer people &lt;COMMAND&gt;</pre>
+  <article class="cli-cmd" id="emba-people">
+    <h2><a href="#emba-people">emba people</a></h2>
+    <p>People: faces recognised and grouped into persons, all on this computer (see `emba people --help`)</p>
+    <pre class="usage">emba people &lt;COMMAND&gt;</pre>
     <dl>
       <dt><code>-h, --help</code></dt>
       <dd>Print help</dd>
     </dl>
     <ul class="cli-subs">
-      <li><a href="#shotseer-people-setup"><code>setup</code></a> Switch People on (answering whether you use shotseer for paid or commercial work: &quot;no&quot; uses ArcFace, whose licence is non-commercial research use; &quot;yes&quot; uses SFace) or off</li>
-      <li><a href="#shotseer-people-index"><code>index</code></a> Find and group the faces in photos not looked at yet (the app does this in the background)</li>
-      <li><a href="#shotseer-people-list"><code>list</code></a> List the people found, most photographed first</li>
-      <li><a href="#shotseer-people-name"><code>name</code></a> Name a person (by number from `list`, or their current name); an empty name clears it</li>
-      <li><a href="#shotseer-people-merge"><code>merge</code></a> Merge people who are the same person into the first one named</li>
-      <li><a href="#shotseer-people-forget"><code>forget</code></a> Forget one person (their name, grouping and faces), or with --all every face, vector, crop and name of the library</li>
+      <li><a href="#emba-people-setup"><code>setup</code></a> Switch People on (answering whether you use emba for paid or commercial work: &quot;no&quot; uses ArcFace, whose licence is non-commercial research use; &quot;yes&quot; uses SFace) or off</li>
+      <li><a href="#emba-people-index"><code>index</code></a> Find and group the faces in photos not looked at yet (the app does this in the background)</li>
+      <li><a href="#emba-people-list"><code>list</code></a> List the people found, most photographed first</li>
+      <li><a href="#emba-people-name"><code>name</code></a> Name a person (by number from `list`, or their current name); an empty name clears it</li>
+      <li><a href="#emba-people-merge"><code>merge</code></a> Merge people who are the same person into the first one named</li>
+      <li><a href="#emba-people-forget"><code>forget</code></a> Forget one person (their name, grouping and faces), or with --all every face, vector, crop and name of the library</li>
     </ul>
   </article>
-  <article class="cli-cmd" id="shotseer-people-setup">
-    <h2><a href="#shotseer-people-setup">shotseer people setup</a></h2>
-    <p>Switch People on (answering whether you use shotseer for paid or commercial work: &quot;no&quot; uses ArcFace, whose licence is non-commercial research use; &quot;yes&quot; uses SFace) or off</p>
-    <pre class="usage">shotseer people setup [OPTIONS] &lt;STATE&gt;</pre>
+  <article class="cli-cmd" id="emba-people-setup">
+    <h2><a href="#emba-people-setup">emba people setup</a></h2>
+    <p>Switch People on (answering whether you use emba for paid or commercial work: &quot;no&quot; uses ArcFace, whose licence is non-commercial research use; &quot;yes&quot; uses SFace) or off</p>
+    <pre class="usage">emba people setup [OPTIONS] &lt;STATE&gt;</pre>
     <dl>
       <dt><code>&lt;STATE&gt;</code></dt>
       <dd>on or off <span class="muted">(one of <code>on</code>, <code>off</code>)</span></dd>
       <dt><code>--commercial &lt;COMMERCIAL&gt;</code></dt>
-      <dd>Do you use shotseer for paid or commercial work? <span class="muted">(one of <code>yes</code>, <code>no</code>)</span></dd>
+      <dd>Do you use emba for paid or commercial work? <span class="muted">(one of <code>yes</code>, <code>no</code>)</span></dd>
       <dt><code>-y, --yes</code></dt>
       <dd>Accept ArcFace's licence terms without asking (they're printed either way)</dd>
       <dt><code>-n, --dry-run</code></dt>
@@ -2022,10 +2022,10 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-people-index">
-    <h2><a href="#shotseer-people-index">shotseer people index</a></h2>
+  <article class="cli-cmd" id="emba-people-index">
+    <h2><a href="#emba-people-index">emba people index</a></h2>
     <p>Find and group the faces in photos not looked at yet (the app does this in the background)</p>
-    <pre class="usage">shotseer people index [OPTIONS] [LIBRARY]</pre>
+    <pre class="usage">emba people index [OPTIONS] [LIBRARY]</pre>
     <dl>
       <dt><code>&lt;LIBRARY&gt;</code></dt>
       <dd>The photo library (default: the saved one)</dd>
@@ -2037,10 +2037,10 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-people-list">
-    <h2><a href="#shotseer-people-list">shotseer people list</a></h2>
+  <article class="cli-cmd" id="emba-people-list">
+    <h2><a href="#emba-people-list">emba people list</a></h2>
     <p>List the people found, most photographed first</p>
-    <pre class="usage">shotseer people list [OPTIONS] [LIBRARY]</pre>
+    <pre class="usage">emba people list [OPTIONS] [LIBRARY]</pre>
     <dl>
       <dt><code>&lt;LIBRARY&gt;</code></dt>
       <dd>The photo library (default: the saved one)</dd>
@@ -2052,10 +2052,10 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-people-name">
-    <h2><a href="#shotseer-people-name">shotseer people name</a></h2>
+  <article class="cli-cmd" id="emba-people-name">
+    <h2><a href="#emba-people-name">emba people name</a></h2>
     <p>Name a person (by number from `list`, or their current name); an empty name clears it</p>
-    <pre class="usage">shotseer people name [OPTIONS] &lt;PERSON&gt; &lt;NAME&gt;</pre>
+    <pre class="usage">emba people name [OPTIONS] &lt;PERSON&gt; &lt;NAME&gt;</pre>
     <dl>
       <dt><code>&lt;PERSON&gt;</code></dt>
       <dd>The person: #number from `list`, or their name</dd>
@@ -2071,10 +2071,10 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-people-merge">
-    <h2><a href="#shotseer-people-merge">shotseer people merge</a></h2>
+  <article class="cli-cmd" id="emba-people-merge">
+    <h2><a href="#emba-people-merge">emba people merge</a></h2>
     <p>Merge people who are the same person into the first one named</p>
-    <pre class="usage">shotseer people merge [OPTIONS] [PERSONS]...</pre>
+    <pre class="usage">emba people merge [OPTIONS] [PERSONS]...</pre>
     <dl>
       <dt><code>&lt;PERSONS&gt;</code></dt>
       <dd>Two or more people (#number or name); the first one keeps its name</dd>
@@ -2088,10 +2088,10 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-people-forget">
-    <h2><a href="#shotseer-people-forget">shotseer people forget</a></h2>
+  <article class="cli-cmd" id="emba-people-forget">
+    <h2><a href="#emba-people-forget">emba people forget</a></h2>
     <p>Forget one person (their name, grouping and faces), or with --all every face, vector, crop and name of the library</p>
-    <pre class="usage">shotseer people forget [OPTIONS] [PERSON]</pre>
+    <pre class="usage">emba people forget [OPTIONS] [PERSON]</pre>
     <dl>
       <dt><code>&lt;PERSON&gt;</code></dt>
       <dd>The person (#number or name)</dd>
@@ -2109,15 +2109,15 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-xmp">
-    <h2><a href="#shotseer-xmp">shotseer xmp</a></h2>
+  <article class="cli-cmd" id="emba-xmp">
+    <h2><a href="#emba-xmp">emba xmp</a></h2>
     <p>Write your flags and edits into the XMP sidecars Lightroom Classic reads (a library or a folder in one)</p>
-    <pre class="usage">shotseer xmp [OPTIONS] &lt;DIR&gt;</pre>
+    <pre class="usage">emba xmp [OPTIONS] &lt;DIR&gt;</pre>
     <dl>
       <dt><code>&lt;DIR&gt;</code></dt>
       <dd>A library or a folder in one</dd>
       <dt><code>--ai-tags</code></dt>
-      <dd>Also write AI tags as keywords under &quot;shotseer&quot; (default: the saved setting)</dd>
+      <dd>Also write AI tags as keywords under &quot;emba&quot; (default: the saved setting)</dd>
       <dt><code>-n, --dry-run</code></dt>
       <dd>List exactly which sidecars would be created or changed; write nothing</dd>
       <dt><code>--json</code></dt>
@@ -2126,22 +2126,22 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-lightroom">
-    <h2><a href="#shotseer-lightroom">shotseer lightroom</a></h2>
-    <p>Lightroom Classic: bring a catalog's folders, collections, flags, stars, labels, keywords and captions into a Shotseer library (the catalog is only read, never changed)</p>
-    <pre class="usage">shotseer lightroom &lt;COMMAND&gt;</pre>
+  <article class="cli-cmd" id="emba-lightroom">
+    <h2><a href="#emba-lightroom">emba lightroom</a></h2>
+    <p>Lightroom Classic: bring a catalog's folders, collections, flags, stars, labels, keywords and captions into a Emba library (the catalog is only read, never changed)</p>
+    <pre class="usage">emba lightroom &lt;COMMAND&gt;</pre>
     <dl>
       <dt><code>-h, --help</code></dt>
       <dd>Print help</dd>
     </dl>
     <ul class="cli-subs">
-      <li><a href="#shotseer-lightroom-import"><code>import</code></a> Read a Lightroom Classic catalog (.lrcat) and give its photos' marks, keywords, captions and collections to the same photos in a Shotseer library. Photos are found where they are (or by their folders under the library); none is moved or copied. A mark changed in Shotseer after Lightroom's last change to that photo is kept, and said so. The catalog is opened read-only; while Lightroom has it open, a copy is read</li>
+      <li><a href="#emba-lightroom-import"><code>import</code></a> Read a Lightroom Classic catalog (.lrcat) and give its photos' marks, keywords, captions and collections to the same photos in a Emba library. Photos are found where they are (or by their folders under the library); none is moved or copied. A mark changed in Emba after Lightroom's last change to that photo is kept, and said so. The catalog is opened read-only; while Lightroom has it open, a copy is read</li>
     </ul>
   </article>
-  <article class="cli-cmd" id="shotseer-lightroom-import">
-    <h2><a href="#shotseer-lightroom-import">shotseer lightroom import</a></h2>
-    <p>Read a Lightroom Classic catalog (.lrcat) and give its photos' marks, keywords, captions and collections to the same photos in a Shotseer library. Photos are found where they are (or by their folders under the library); none is moved or copied. A mark changed in Shotseer after Lightroom's last change to that photo is kept, and said so. The catalog is opened read-only; while Lightroom has it open, a copy is read</p>
-    <pre class="usage">shotseer lightroom import [OPTIONS] &lt;CATALOG&gt;</pre>
+  <article class="cli-cmd" id="emba-lightroom-import">
+    <h2><a href="#emba-lightroom-import">emba lightroom import</a></h2>
+    <p>Read a Lightroom Classic catalog (.lrcat) and give its photos' marks, keywords, captions and collections to the same photos in a Emba library. Photos are found where they are (or by their folders under the library); none is moved or copied. A mark changed in Emba after Lightroom's last change to that photo is kept, and said so. The catalog is opened read-only; while Lightroom has it open, a copy is read</p>
+    <pre class="usage">emba lightroom import [OPTIONS] &lt;CATALOG&gt;</pre>
     <dl>
       <dt><code>&lt;CATALOG&gt;</code></dt>
       <dd>The catalog (.lrcat)</dd>
@@ -2157,10 +2157,10 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-edit">
-    <h2><a href="#shotseer-edit">shotseer edit</a></h2>
-    <p>The develop settings a photo starts from: Shotseer's edit, else Lightroom's basic tone, white balance and crop read back from its sidecar (saved as Shotseer's only once you edit). Reads only</p>
-    <pre class="usage">shotseer edit [OPTIONS] &lt;FILES&gt;...</pre>
+  <article class="cli-cmd" id="emba-edit">
+    <h2><a href="#emba-edit">emba edit</a></h2>
+    <p>The develop settings a photo starts from: Emba's edit, else Lightroom's basic tone, white balance and crop read back from its sidecar (saved as Emba's only once you edit). Reads only</p>
+    <pre class="usage">emba edit [OPTIONS] &lt;FILES&gt;...</pre>
     <dl>
       <dt><code>&lt;FILES&gt;</code></dt>
       <dd>The photos</dd>
@@ -2170,27 +2170,27 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-looks">
-    <h2><a href="#shotseer-looks">shotseer looks</a></h2>
+  <article class="cli-cmd" id="emba-looks">
+    <h2><a href="#emba-looks">emba looks</a></h2>
     <p>Edit's looks (the Looks panel): list them, apply one to photos at an amount, save an edit as a look of yours, rename, delete or favour yours</p>
-    <pre class="usage">shotseer looks &lt;COMMAND&gt;</pre>
+    <pre class="usage">emba looks &lt;COMMAND&gt;</pre>
     <dl>
       <dt><code>-h, --help</code></dt>
       <dd>Print help</dd>
     </dl>
     <ul class="cli-subs">
-      <li><a href="#shotseer-looks-list"><code>list</code></a> Every look: built-in (Club, Club soft, Natural) and yours, with what each does</li>
-      <li><a href="#shotseer-looks-apply"><code>apply</code></a> Apply a look to photos, one at a time: made per photo when it follows the people (who is lifted, faces kept out and fixed, the keep-out and lift checks), else its sliders set. The crop and angle stay. One saved change per photo (Edit's history has it)</li>
-      <li><a href="#shotseer-looks-save"><code>save</code></a> Save a photo's edit as a look of yours (a look of that name is replaced)</li>
-      <li><a href="#shotseer-looks-rename"><code>rename</code></a> Rename a look of yours</li>
-      <li><a href="#shotseer-looks-delete"><code>delete</code></a> Delete a look of yours. Asks first</li>
-      <li><a href="#shotseer-looks-favourite"><code>favourite</code></a> Mark a look of yours a favourite (listed first), or --off</li>
+      <li><a href="#emba-looks-list"><code>list</code></a> Every look: built-in (Club, Club soft, Natural) and yours, with what each does</li>
+      <li><a href="#emba-looks-apply"><code>apply</code></a> Apply a look to photos, one at a time: made per photo when it follows the people (who is lifted, faces kept out and fixed, the keep-out and lift checks), else its sliders set. The crop and angle stay. One saved change per photo (Edit's history has it)</li>
+      <li><a href="#emba-looks-save"><code>save</code></a> Save a photo's edit as a look of yours (a look of that name is replaced)</li>
+      <li><a href="#emba-looks-rename"><code>rename</code></a> Rename a look of yours</li>
+      <li><a href="#emba-looks-delete"><code>delete</code></a> Delete a look of yours. Asks first</li>
+      <li><a href="#emba-looks-favourite"><code>favourite</code></a> Mark a look of yours a favourite (listed first), or --off</li>
     </ul>
   </article>
-  <article class="cli-cmd" id="shotseer-looks-list">
-    <h2><a href="#shotseer-looks-list">shotseer looks list</a></h2>
+  <article class="cli-cmd" id="emba-looks-list">
+    <h2><a href="#emba-looks-list">emba looks list</a></h2>
     <p>Every look: built-in (Club, Club soft, Natural) and yours, with what each does</p>
-    <pre class="usage">shotseer looks list [OPTIONS]</pre>
+    <pre class="usage">emba looks list [OPTIONS]</pre>
     <dl>
       <dt><code>--json</code></dt>
       <dd>Print the result as JSON (docs/cli/json.md); messages go to stderr</dd>
@@ -2198,10 +2198,10 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-looks-apply">
-    <h2><a href="#shotseer-looks-apply">shotseer looks apply</a></h2>
+  <article class="cli-cmd" id="emba-looks-apply">
+    <h2><a href="#emba-looks-apply">emba looks apply</a></h2>
     <p>Apply a look to photos, one at a time: made per photo when it follows the people (who is lifted, faces kept out and fixed, the keep-out and lift checks), else its sliders set. The crop and angle stay. One saved change per photo (Edit's history has it)</p>
-    <pre class="usage">shotseer looks apply [OPTIONS] &lt;LOOK&gt; &lt;FILES&gt;...</pre>
+    <pre class="usage">emba looks apply [OPTIONS] &lt;LOOK&gt; &lt;FILES&gt;...</pre>
     <dl>
       <dt><code>&lt;LOOK&gt;</code></dt>
       <dd>The look's name or id (from `looks list`)</dd>
@@ -2219,10 +2219,10 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-looks-save">
-    <h2><a href="#shotseer-looks-save">shotseer looks save</a></h2>
+  <article class="cli-cmd" id="emba-looks-save">
+    <h2><a href="#emba-looks-save">emba looks save</a></h2>
     <p>Save a photo's edit as a look of yours (a look of that name is replaced)</p>
-    <pre class="usage">shotseer looks save [OPTIONS] --from &lt;FROM&gt; &lt;NAME&gt;</pre>
+    <pre class="usage">emba looks save [OPTIONS] --from &lt;FROM&gt; &lt;NAME&gt;</pre>
     <dl>
       <dt><code>&lt;NAME&gt;</code></dt>
       <dd>What to call it</dd>
@@ -2238,10 +2238,10 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-looks-rename">
-    <h2><a href="#shotseer-looks-rename">shotseer looks rename</a></h2>
+  <article class="cli-cmd" id="emba-looks-rename">
+    <h2><a href="#emba-looks-rename">emba looks rename</a></h2>
     <p>Rename a look of yours</p>
-    <pre class="usage">shotseer looks rename [OPTIONS] &lt;NAME&gt; &lt;TO&gt;</pre>
+    <pre class="usage">emba looks rename [OPTIONS] &lt;NAME&gt; &lt;TO&gt;</pre>
     <dl>
       <dt><code>&lt;NAME&gt;</code></dt>
       <dd></dd>
@@ -2255,10 +2255,10 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-looks-delete">
-    <h2><a href="#shotseer-looks-delete">shotseer looks delete</a></h2>
+  <article class="cli-cmd" id="emba-looks-delete">
+    <h2><a href="#emba-looks-delete">emba looks delete</a></h2>
     <p>Delete a look of yours. Asks first</p>
-    <pre class="usage">shotseer looks delete [OPTIONS] &lt;NAME&gt;</pre>
+    <pre class="usage">emba looks delete [OPTIONS] &lt;NAME&gt;</pre>
     <dl>
       <dt><code>&lt;NAME&gt;</code></dt>
       <dd></dd>
@@ -2272,10 +2272,10 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-looks-favourite">
-    <h2><a href="#shotseer-looks-favourite">shotseer looks favourite</a></h2>
+  <article class="cli-cmd" id="emba-looks-favourite">
+    <h2><a href="#emba-looks-favourite">emba looks favourite</a></h2>
     <p>Mark a look of yours a favourite (listed first), or --off</p>
-    <pre class="usage">shotseer looks favourite [OPTIONS] &lt;NAME&gt;</pre>
+    <pre class="usage">emba looks favourite [OPTIONS] &lt;NAME&gt;</pre>
     <dl>
       <dt><code>&lt;NAME&gt;</code></dt>
       <dd></dd>
@@ -2289,10 +2289,10 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-look">
-    <h2><a href="#shotseer-look">shotseer look</a></h2>
+  <article class="cli-cmd" id="emba-look">
+    <h2><a href="#emba-look">emba look</a></h2>
     <p>Editing as an agent: small previews of photos as they look now (their edit, cropped) in a temporary folder, with each frame's crop, subjects (the owner's marks, else detected faces, mapped into the cropped frame), exposure stats and any suggestion. Reads only</p>
-    <pre class="usage">shotseer look [OPTIONS] &lt;TARGETS&gt;...</pre>
+    <pre class="usage">emba look [OPTIONS] &lt;TARGETS&gt;...</pre>
     <dl>
       <dt><code>&lt;TARGETS&gt;</code></dt>
       <dd>A day folder, or photos</dd>
@@ -2310,10 +2310,10 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-suggest-edit">
-    <h2><a href="#shotseer-suggest-edit">shotseer suggest-edit</a></h2>
+  <article class="cli-cmd" id="emba-suggest-edit">
+    <h2><a href="#emba-suggest-edit">emba suggest-edit</a></h2>
     <p>Store a suggested edit for a photo: the colour and subject half (exposure, white balance, blacks, highlight roll-off, purple/skin, vibrance, the subject mask, pop, sheen, mist and halation), never its crop. The owner applies or dismisses it in the library</p>
-    <pre class="usage">shotseer suggest-edit [OPTIONS] &lt;FILE&gt;</pre>
+    <pre class="usage">emba suggest-edit [OPTIONS] &lt;FILE&gt;</pre>
     <dl>
       <dt><code>&lt;FILE&gt;</code></dt>
       <dd>The photo</dd>
@@ -2339,10 +2339,10 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-render">
-    <h2><a href="#shotseer-render">shotseer render</a></h2>
+  <article class="cli-cmd" id="emba-render">
+    <h2><a href="#emba-render">emba render</a></h2>
     <p>Render a photo with its edit (or, with --suggested, its suggestion applied) to a JPEG, to check it</p>
-    <pre class="usage">shotseer render [OPTIONS] --out &lt;OUT&gt; &lt;FILE&gt;</pre>
+    <pre class="usage">emba render [OPTIONS] --out &lt;OUT&gt; &lt;FILE&gt;</pre>
     <dl>
       <dt><code>&lt;FILE&gt;</code></dt>
       <dd>The photo</dd>
@@ -2364,10 +2364,10 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-migrate-keepouts">
-    <h2><a href="#shotseer-migrate-keepouts">shotseer migrate-keepouts</a></h2>
+  <article class="cli-cmd" id="emba-migrate-keepouts">
+    <h2><a href="#emba-migrate-keepouts">emba migrate-keepouts</a></h2>
     <p>Move face keep-outs saved in the cropped output's coordinates (edits before stream AUTOFACE) into the upright photo, through each edit's own crop, straighten and turns: the picture is unchanged, and a later turn or crop keeps them on the faces. Reading an edit does this in memory already; this writes it</p>
-    <pre class="usage">shotseer migrate-keepouts [OPTIONS] &lt;TARGETS&gt;...</pre>
+    <pre class="usage">emba migrate-keepouts [OPTIONS] &lt;TARGETS&gt;...</pre>
     <dl>
       <dt><code>&lt;TARGETS&gt;</code></dt>
       <dd>A day folder, or photos</dd>
@@ -2381,10 +2381,10 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-suggestions">
-    <h2><a href="#shotseer-suggestions">shotseer suggestions</a></h2>
+  <article class="cli-cmd" id="emba-suggestions">
+    <h2><a href="#emba-suggestions">emba suggestions</a></h2>
     <p>The suggested edits in a day folder (stale ones said: the crop changed since). Reads only</p>
-    <pre class="usage">shotseer suggestions [OPTIONS] &lt;DAY&gt;</pre>
+    <pre class="usage">emba suggestions [OPTIONS] &lt;DAY&gt;</pre>
     <dl>
       <dt><code>&lt;DAY&gt;</code></dt>
       <dd>A day folder (or any folder of a library)</dd>
@@ -2394,10 +2394,10 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-apply-suggestion">
-    <h2><a href="#shotseer-apply-suggestion">shotseer apply-suggestion</a></h2>
+  <article class="cli-cmd" id="emba-apply-suggestion">
+    <h2><a href="#emba-apply-suggestion">emba apply-suggestion</a></h2>
     <p>Apply suggested edits: each merged into its photo's edit (the owner's crop kept), as one change</p>
-    <pre class="usage">shotseer apply-suggestion [OPTIONS] [FILES]...</pre>
+    <pre class="usage">emba apply-suggestion [OPTIONS] [FILES]...</pre>
     <dl>
       <dt><code>&lt;FILES&gt;</code></dt>
       <dd>The photos</dd>
@@ -2413,10 +2413,10 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-dismiss-suggestion">
-    <h2><a href="#shotseer-dismiss-suggestion">shotseer dismiss-suggestion</a></h2>
+  <article class="cli-cmd" id="emba-dismiss-suggestion">
+    <h2><a href="#emba-dismiss-suggestion">emba dismiss-suggestion</a></h2>
     <p>Forget suggested edits</p>
-    <pre class="usage">shotseer dismiss-suggestion [OPTIONS] [FILES]...</pre>
+    <pre class="usage">emba dismiss-suggestion [OPTIONS] [FILES]...</pre>
     <dl>
       <dt><code>&lt;FILES&gt;</code></dt>
       <dd>The photos</dd>
@@ -2430,10 +2430,10 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-subjects">
-    <h2><a href="#shotseer-subjects">shotseer subjects</a></h2>
+  <article class="cli-cmd" id="emba-subjects">
+    <h2><a href="#emba-subjects">emba subjects</a></h2>
     <p>The subjects marked by hand on a photo (in its cropped frame), or set them with --set. They win over detected faces for look and suggest-edit --auto</p>
-    <pre class="usage">shotseer subjects [OPTIONS] &lt;FILE&gt;</pre>
+    <pre class="usage">emba subjects [OPTIONS] &lt;FILE&gt;</pre>
     <dl>
       <dt><code>&lt;FILE&gt;</code></dt>
       <dd>The photo</dd>
@@ -2449,10 +2449,10 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-editors">
-    <h2><a href="#shotseer-editors">shotseer editors</a></h2>
-    <p>The photo editors Shotseer can hand photos to (Lightroom Classic, LightCraft) and where they are installed</p>
-    <pre class="usage">shotseer editors [OPTIONS]</pre>
+  <article class="cli-cmd" id="emba-editors">
+    <h2><a href="#emba-editors">emba editors</a></h2>
+    <p>The photo editors Emba can hand photos to (Lightroom Classic, LightCraft) and where they are installed</p>
+    <pre class="usage">emba editors [OPTIONS]</pre>
     <dl>
       <dt><code>--json</code></dt>
       <dd>Print the result as JSON (docs/cli/json.md); messages go to stderr</dd>
@@ -2460,10 +2460,10 @@
       <dd>Print help</dd>
     </dl>
   </article>
-  <article class="cli-cmd" id="shotseer-open-in">
-    <h2><a href="#shotseer-open-in">shotseer open-in</a></h2>
+  <article class="cli-cmd" id="emba-open-in">
+    <h2><a href="#emba-open-in">emba open-in</a></h2>
     <p>Open photos in Lightroom Classic or LightCraft, when installed</p>
-    <pre class="usage">shotseer open-in [OPTIONS] &lt;EDITOR&gt; &lt;FILES&gt;...</pre>
+    <pre class="usage">emba open-in [OPTIONS] &lt;EDITOR&gt; &lt;FILES&gt;...</pre>
     <dl>
       <dt><code>&lt;EDITOR&gt;</code></dt>
       <dd>The editor <span class="muted">(one of <code>lightroom</code>, <code>lightcraft</code>)</span></dd>
@@ -2479,7 +2479,7 @@
 </main>
 
 <footer class="foot">
-  <div><img src="img/icon.png" alt="" width="20" height="20"> Shotseer · MIT or Apache-2.0 · by <a href="https://isaacrowntree.com">Isaac Rowntree</a></div>
+  <div><img src="img/icon.png" alt="" width="20" height="20"> Emba · MIT or Apache-2.0 · by <a href="https://isaacrowntree.com">Isaac Rowntree</a></div>
   <div class="muted"><a href="index.html">Home</a> · <a href="cli.html">Command line reference</a></div>
 </footer>
 

@@ -1,9 +1,9 @@
 //! `cargo xtask site-shots`: the website's screenshots (site/img/*.webp and og.png) on real photographs.
 //!
 //! The photographs are listed in e2e/site-photos.json (Wikimedia Commons titles, authors, licences, SHA-1s):
-//! they're downloaded into the Linux UI test's fixture folder (`$TMPDIR/shotseer-e2e-linux/site-photos`, kept
+//! they're downloaded into the Linux UI test's fixture folder (`$TMPDIR/emba-e2e-linux/site-photos`, kept
 //! between runs, never committed), the fixture card is built from them (examples/fixture_card.rs with
-//! `SHOTSEER_FIXTURE_PHOTOS`), the UI test's site steps run (e2e/tests/ui/site.rs), and their shots become
+//! `EMBA_FIXTURE_PHOTOS`), the UI test's site steps run (e2e/tests/ui/site.rs), and their shots become
 //! the site's WebPs (cwebp) and the share card (headless Chrome over site/og.html). Credits: site/licenses.html,
 //! generated from the same list (xtask/src/oss.rs). The same list's `clips` are a few seconds of public-domain
 //! films (see [`download_clips`]), the card's 3 clips in place of the synthetic ones.
@@ -35,17 +35,13 @@ const SHOTS: &[(&str, &str)] = &[
 const AGENT: &str = "site-screenshot-fixture/1.0 (one-off download of freely licensed photos)";
 
 pub fn shots(no_run: bool) -> Result<()> {
-    let w = std::env::temp_dir().join("shotseer-e2e-linux");
+    let w = std::env::temp_dir().join("emba-e2e-linux");
     if !no_run {
         let dir = w.join("site-photos");
         download(&dir)?;
         e2e_linux(
             None,
-            &[
-                ("SHOTSEER_FIXTURE_PHOTOS", "/e2e/site-photos".into()),
-                ("SHOTSEER_E2E_SITE", "1".into()),
-                ("SHOTSEER_E2E_STEPS", STEPS.into()),
-            ],
+            &[("EMBA_FIXTURE_PHOTOS", "/e2e/site-photos".into()), ("EMBA_E2E_SITE", "1".into()), ("EMBA_E2E_STEPS", STEPS.into())],
         )?;
     }
     convert(&w.join("run/shots"))?;
@@ -214,7 +210,7 @@ fn convert(shots: &Path) -> Result<()> {
 /// og.png (1200×630) from site/og.html, which frames the new day.webp.
 fn share_card() -> Result<()> {
     let browser = browser()?;
-    let out: PathBuf = std::env::temp_dir().join("shotseer-og.png");
+    let out: PathBuf = std::env::temp_dir().join("emba-og.png");
     let _ = std::fs::remove_file(&out);
     let st = Command::new(&browser)
         .args(["--headless=new", "--disable-gpu", "--hide-scrollbars", "--force-device-scale-factor=1", "--window-size=1200,630"])

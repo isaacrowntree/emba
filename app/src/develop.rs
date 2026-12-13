@@ -42,7 +42,7 @@ pub(crate) use develop_commands;
 /// The photos last previewed, newest last: path and decoded pixels (as stored, with their
 /// orientation; a raw's half-size develop, ADR 0023), so slider moves and stepping back to a photo
 /// just seen only render.
-pub(crate) static DEV_CACHE: std::sync::Mutex<Vec<(String, shotseer::develop::Decoded)>> = std::sync::Mutex::new(Vec::new());
+pub(crate) static DEV_CACHE: std::sync::Mutex<Vec<(String, emba::develop::Decoded)>> = std::sync::Mutex::new(Vec::new());
 
 /// How many photos [`DEV_CACHE`] keeps (~12 MB each at 2400 px).
 const DEV_CACHE_PHOTOS: usize = 3;
@@ -50,7 +50,7 @@ const DEV_CACHE_PHOTOS: usize = 3;
 /// Render an edit for the live preview (decoded once per photo, ~1600 px), as a data URL.
 #[tauri::command]
 #[specta::specta]
-pub(crate) async fn develop_preview(path: String, edit: shotseer::develop::Edit, max: u32) -> Res<String> {
+pub(crate) async fn develop_preview(path: String, edit: emba::develop::Edit, max: u32) -> Res<String> {
     tauri::async_runtime::spawn_blocking(move || {
         let local = local_path(&path).ok_or("Not a local file.")?;
         // The decoded pixels are kept for the photo (as stored, with their orientation), so each change
@@ -67,8 +67,8 @@ pub(crate) async fn develop_preview(path: String, edit: shotseer::develop::Edit,
                     c[c.len() - 1].1.clone()
                 }
                 None => {
-                    let base = edit.base(shotseer::develop::Base::Best);
-                    let d = shotseer::develop::decode_base(&local, max.clamp(400, 2400), base).ok_or("Couldn't read this photo")?;
+                    let base = edit.base(emba::develop::Base::Best);
+                    let d = emba::develop::decode_base(&local, max.clamp(400, 2400), base).ok_or("Couldn't read this photo")?;
                     if c.len() >= DEV_CACHE_PHOTOS {
                         c.remove(0);
                     }
@@ -77,8 +77,8 @@ pub(crate) async fn develop_preview(path: String, edit: shotseer::develop::Edit,
                 }
             }
         };
-        let out = shotseer::develop::render_decoded(&local, src, &edit);
-        let buf = shotseer::preview::encode_jpeg(&out, 88).ok_or("Couldn't encode the preview")?;
+        let out = emba::develop::render_decoded(&local, src, &edit);
+        let buf = emba::preview::encode_jpeg(&out, 88).ok_or("Couldn't encode the preview")?;
         use base64::Engine as _;
         Ok(format!("data:image/jpeg;base64,{}", base64::engine::general_purpose::STANDARD.encode(buf)))
     })
@@ -88,9 +88,9 @@ pub(crate) async fn develop_preview(path: String, edit: shotseer::develop::Edit,
 
 #[tauri::command]
 #[specta::specta]
-pub(crate) async fn get_edit(path: String) -> shotseer::develop::Edit {
-    // Shotseer's edit, else Lightroom's settings read back from the sidecar (ADR 0019), saved only once the user edits.
-    tauri::async_runtime::spawn_blocking(move || local_path(&path).map(|p| shotseer::develop::initial_edit(&p).0).unwrap_or_default())
+pub(crate) async fn get_edit(path: String) -> emba::develop::Edit {
+    // Emba's edit, else Lightroom's settings read back from the sidecar (ADR 0019), saved only once the user edits.
+    tauri::async_runtime::spawn_blocking(move || local_path(&path).map(|p| emba::develop::initial_edit(&p).0).unwrap_or_default())
         .await
         .unwrap_or_default()
 }
@@ -98,7 +98,7 @@ pub(crate) async fn get_edit(path: String) -> shotseer::develop::Edit {
 /// Where the edit the panel shows comes from, for its "Lightroom edit (approximate)" badge.
 #[derive(Debug, Clone, Serialize, specta::Type)]
 pub(crate) struct EditOrigin {
-    pub source: shotseer::develop::EditSource,
+    pub source: emba::develop::EditSource,
     /// What Lightroom set that couldn't be carried, in words (only for `lightroom`).
     pub not_carried: Vec<String>,
 }
@@ -107,21 +107,21 @@ pub(crate) struct EditOrigin {
 #[specta::specta]
 pub(crate) async fn edit_origin(path: String) -> EditOrigin {
     tauri::async_runtime::spawn_blocking(move || {
-        let (_, source, not_carried) = local_path(&path).map(|p| shotseer::develop::initial_edit(&p)).unwrap_or((
+        let (_, source, not_carried) = local_path(&path).map(|p| emba::develop::initial_edit(&p)).unwrap_or((
             Default::default(),
-            shotseer::develop::EditSource::None,
+            emba::develop::EditSource::None,
             vec![],
         ));
         EditOrigin { source, not_carried }
     })
     .await
-    .unwrap_or(EditOrigin { source: shotseer::develop::EditSource::None, not_carried: vec![] })
+    .unwrap_or(EditOrigin { source: emba::develop::EditSource::None, not_carried: vec![] })
 }
 
 /// Every saved edit, whatever saved it, tells the UI its new thumbnail stamp (`edit-saved`).
 pub(crate) fn watch_saved_edits(app: &AppHandle) {
     let app = app.clone();
-    shotseer::develop::on_saved(move |key, stamp| {
+    emba::develop::on_saved(move |key, stamp| {
         let _ = EditSavedEvent(key.display().to_string(), stamp.map(String::from)).emit(&app);
     });
 }
@@ -129,11 +129,11 @@ pub(crate) fn watch_saved_edits(app: &AppHandle) {
 /// Slow masks (the person cut-out, ADR 0033) are made in the background here; when one lands, the
 /// Edit view fetches its photo's person matte again (`matte-ready`).
 pub(crate) fn watch_mattes(app: &AppHandle) {
-    shotseer::masks::work_in_background(true);
+    emba::masks::work_in_background(true);
     // The matte and people caches forget a photo before the Edit view is told to fetch it again.
-    shotseer::develop::matte::follow_landings();
+    emba::develop::matte::follow_landings();
     let app = app.clone();
-    shotseer::masks::on_landed(move |file| {
+    emba::masks::on_landed(move |file| {
         let _ = MatteReadyEvent(file.display().to_string()).emit(&app);
     });
 }
@@ -142,18 +142,18 @@ pub(crate) fn watch_mattes(app: &AppHandle) {
 /// changed, in words ("Exposure +0.70 EV"), for the undo toast.
 #[tauri::command]
 #[specta::specta]
-pub(crate) fn save_edit(path: String, edit: shotseer::develop::Edit) -> Res<String> {
+pub(crate) fn save_edit(path: String, edit: emba::develop::Edit) -> Res<String> {
     let p = local_path(&path).ok_or("Not a local file.")?;
-    shotseer::develop::save_edit(&p, &edit).map_err(err)
+    emba::develop::save_edit(&p, &edit).map_err(err)
 }
 
 /// Several photos' edits at once (undoing a paste). Writer thread.
 #[tauri::command]
 #[specta::specta]
-pub(crate) fn save_edits(edits: Vec<(String, shotseer::develop::Edit)>) -> Res<()> {
+pub(crate) fn save_edits(edits: Vec<(String, emba::develop::Edit)>) -> Res<()> {
     for (path, e) in &edits {
         let p = local_path(path).ok_or("Not a local file.")?;
-        shotseer::develop::save_edit(&p, e).map_err(err)?;
+        emba::develop::save_edit(&p, e).map_err(err)?;
     }
     Ok(())
 }
@@ -164,15 +164,15 @@ pub(crate) fn save_edits(edits: Vec<(String, shotseer::develop::Edit)>) -> Res<(
 #[specta::specta]
 pub(crate) fn paste_edit(
     paths: Vec<String>,
-    from: shotseer::develop::Edit,
-    tools: Vec<shotseer::develop::history::Tool>,
-) -> Res<Vec<(String, shotseer::develop::Edit)>> {
+    from: emba::develop::Edit,
+    tools: Vec<emba::develop::history::Tool>,
+) -> Res<Vec<(String, emba::develop::Edit)>> {
     let mut before = vec![];
     for path in paths {
         let p = local_path(&path).ok_or("Not a local file.")?;
-        // Pasted onto what the photo shows (Shotseer's edit, else Lightroom's read-back), as the panel starts from.
-        let was = shotseer::develop::effective_edit(&p);
-        shotseer::develop::save_edit(&p, &shotseer::develop::history::paste(&was, &from, &tools)).map_err(err)?;
+        // Pasted onto what the photo shows (Emba's edit, else Lightroom's read-back), as the panel starts from.
+        let was = emba::develop::effective_edit(&p);
+        emba::develop::save_edit(&p, &emba::develop::history::paste(&was, &from, &tools)).map_err(err)?;
         before.push((path, was));
     }
     Ok(before)
@@ -181,8 +181,8 @@ pub(crate) fn paste_edit(
 /// A photo's edit history, newest last.
 #[tauri::command]
 #[specta::specta]
-pub(crate) async fn edit_history(path: String) -> Vec<shotseer::develop::history::Step> {
-    tauri::async_runtime::spawn_blocking(move || local_path(&path).map(|p| shotseer::develop::history_of(&p)).unwrap_or_default())
+pub(crate) async fn edit_history(path: String) -> Vec<emba::develop::history::Step> {
+    tauri::async_runtime::spawn_blocking(move || local_path(&path).map(|p| emba::develop::history_of(&p)).unwrap_or_default())
         .await
         .unwrap_or_default()
 }
@@ -191,9 +191,9 @@ pub(crate) async fn edit_history(path: String) -> Vec<shotseer::develop::history
 /// Measured on the photo as shot, so the result replaces the edit's angle rather than adding to it.
 #[tauri::command]
 #[specta::specta]
-pub(crate) async fn auto_straighten(path: String) -> shotseer::horizon::Level {
-    let none = shotseer::horizon::Level { angle: None, confidence: 0.0, source: shotseer::horizon::LevelSource::None };
-    tauri::async_runtime::spawn_blocking(move || local_path(&path).and_then(|p| shotseer::horizon::level_photo(&p)))
+pub(crate) async fn auto_straighten(path: String) -> emba::horizon::Level {
+    let none = emba::horizon::Level { angle: None, confidence: 0.0, source: emba::horizon::LevelSource::None };
+    tauri::async_runtime::spawn_blocking(move || local_path(&path).and_then(|p| emba::horizon::level_photo(&p)))
         .await
         .ok()
         .flatten()
@@ -209,7 +209,7 @@ fn export_dir(p: &Path, chosen: Option<&str>, s: &Settings) -> Res<PathBuf> {
     if let Some(c) = chosen.filter(|c| !c.trim().is_empty()) {
         return local_path(c).ok_or_else(|| Problem::said("That folder isn't on this computer."));
     }
-    let root = shotseer::library::root_of(p).ok_or("This photo isn't in a Shotseer library: choose a folder to export to.")?;
+    let root = emba::library::root_of(p).ok_or("This photo isn't in a Emba library: choose a folder to export to.")?;
     let exports_root = s.exports.clone().unwrap_or_else(|| root.parent().unwrap_or(&root).join("Exports"));
     let day = p.parent().and_then(|d| d.file_name()).map(|d| d.to_string_lossy().into_owned()).unwrap_or_default();
     let year = day.get(..4).filter(|y| y.chars().all(|c| c.is_ascii_digit())).unwrap_or("Undated").to_string();
@@ -247,7 +247,7 @@ pub(crate) struct ExportReport {
 pub(crate) async fn export_photos(
     app: AppHandle,
     paths: Vec<String>,
-    options: shotseer::develop::export::Options,
+    options: emba::develop::export::Options,
     dest: Option<String>,
 ) -> Res<ExportReport> {
     EXPORT_CANCEL.store(false, std::sync::atomic::Ordering::SeqCst);
@@ -261,25 +261,25 @@ pub(crate) async fn export_photos(
                 break;
             }
             let mut note = None;
-            let mut one = || -> Res<shotseer::develop::export::Outcome> {
+            let mut one = || -> Res<emba::develop::export::Outcome> {
                 let p = local_path(path).ok_or("Not a local file.")?;
                 let dir = export_dir(&p, dest.as_deref(), &s)?;
-                // The effective edit: Shotseer's, else Lightroom's read back (said when approximate).
-                let (edit, source, not_carried) = shotseer::develop::initial_edit(&p);
-                note = shotseer::develop::approximate_note(source, &not_carried);
-                let out = shotseer::develop::export::export(&p, &edit, &dir, &options, i).map_err(err)?;
-                if let (shotseer::develop::export::Outcome::Written(w), Some(root)) = (&out, shotseer::library::root_of(&p)) {
+                // The effective edit: Emba's, else Lightroom's read back (said when approximate).
+                let (edit, source, not_carried) = emba::develop::initial_edit(&p);
+                note = emba::develop::approximate_note(source, &not_carried);
+                let out = emba::develop::export::export(&p, &edit, &dir, &options, i).map_err(err)?;
+                if let (emba::develop::export::Outcome::Written(w), Some(root)) = (&out, emba::library::root_of(&p)) {
                     let shoot = dir
                         .strip_prefix(dir.parent().and_then(Path::parent).unwrap_or(&dir))
                         .map(|r| r.to_string_lossy().replace('\\', "/"))
                         .unwrap_or_default();
-                    let taken = shotseer::media::read_meta(&p).and_then(|m| m.taken);
-                    let _ = shotseer::picks::append_record(&root, w, &p, &shoot, taken);
+                    let taken = emba::media::read_meta(&p).and_then(|m| m.taken);
+                    let _ = emba::picks::append_record(&root, w, &p, &shoot, taken);
                 }
                 Ok(out)
             };
             let r = match one() {
-                Ok(shotseer::develop::export::Outcome::Written(w)) => {
+                Ok(emba::develop::export::Outcome::Written(w)) => {
                     rep.written += 1;
                     ExportResult {
                         photo: path.clone(),
@@ -289,7 +289,7 @@ pub(crate) async fn export_photos(
                         note: note.clone(),
                     }
                 }
-                Ok(shotseer::develop::export::Outcome::Skipped(w)) => {
+                Ok(emba::develop::export::Outcome::Skipped(w)) => {
                     rep.skipped += 1;
                     ExportResult { photo: path.clone(), out: Some(w.display().to_string()), skipped: true, error: None, note: None }
                 }
@@ -332,13 +332,13 @@ pub(crate) struct ExportPlan {
 
 #[tauri::command]
 #[specta::specta]
-pub(crate) async fn export_plan(path: String, size: shotseer::develop::export::Size, dest: Option<String>) -> ExportPlan {
+pub(crate) async fn export_plan(path: String, size: emba::develop::export::Size, dest: Option<String>) -> ExportPlan {
     tauri::async_runtime::spawn_blocking(move || {
         let p = local_path(&path);
         let folder = p.as_deref().and_then(|p| export_dir(p, dest.as_deref(), &Settings::load()).ok()).map(|d| d.display().to_string());
-        let raw_preview = p.as_deref().is_some_and(|p| shotseer::media::classify(p) == Some(shotseer::media::Kind::Raw));
-        let full = p.as_deref().and_then(shotseer::develop::export::source_size);
-        let wh = p.as_deref().and_then(|p| shotseer::develop::export::planned_size(p, &shotseer::develop::effective_edit(p), &size));
+        let raw_preview = p.as_deref().is_some_and(|p| emba::media::classify(p) == Some(emba::media::Kind::Raw));
+        let full = p.as_deref().and_then(emba::develop::export::source_size);
+        let wh = p.as_deref().and_then(|p| emba::develop::export::planned_size(p, &emba::develop::effective_edit(p), &size));
         ExportPlan {
             folder,
             width: wh.map(|w| w.0),
@@ -358,7 +358,7 @@ pub(crate) async fn export_plan(path: String, size: shotseer::develop::export::S
 pub(crate) async fn save_frame(path: String, at: f64) -> Res<String> {
     tauri::async_runtime::spawn_blocking(move || {
         let p = local_path(&path).ok_or("Not a local file.")?;
-        shotseer::develop::export::save_frame(&p, at).map(|f| f.display().to_string()).map_err(err)
+        emba::develop::export::save_frame(&p, at).map(|f| f.display().to_string()).map_err(err)
     })
     .await
     .map_err(err)?
@@ -386,10 +386,10 @@ pub(crate) async fn pick_image(app: AppHandle) -> Option<String> {
 /// (the preview places the edit's sensor-coordinate spots with it).
 #[tauri::command]
 #[specta::specta]
-pub(crate) async fn dust_photo(path: String) -> Res<shotseer::dust::fix::PhotoDust> {
+pub(crate) async fn dust_photo(path: String) -> Res<emba::dust::fix::PhotoDust> {
     tauri::async_runtime::spawn_blocking(move || {
         let p = local_path(&path).ok_or("Not a local file.")?;
-        shotseer::dust::fix::photo_view(&p, None).map_err(err)
+        emba::dust::fix::photo_view(&p, None).map_err(err)
     })
     .await
     .map_err(err)?
@@ -399,11 +399,11 @@ pub(crate) async fn dust_photo(path: String) -> Res<shotseer::dust::fix::PhotoDu
 /// (spots placed by hand stay). Returns the edit as saved.
 #[tauri::command]
 #[specta::specta]
-pub(crate) async fn remove_dust(path: String) -> Res<shotseer::develop::Edit> {
+pub(crate) async fn remove_dust(path: String) -> Res<emba::develop::Edit> {
     tauri::async_runtime::spawn_blocking(move || {
         let p = local_path(&path).ok_or("Not a local file.")?;
-        shotseer::dust::fix::remove_photo(&p, None).map_err(err)?;
-        Ok(shotseer::develop::edit_for(&p))
+        emba::dust::fix::remove_photo(&p, None).map_err(err)?;
+        Ok(emba::develop::edit_for(&p))
     })
     .await
     .map_err(err)?
@@ -418,13 +418,13 @@ pub(crate) async fn remove_dust(path: String) -> Res<shotseer::develop::Edit> {
 #[specta::specta]
 pub(crate) async fn place_spot(
     path: String,
-    spot: shotseer::dust::Spot,
-    others: Vec<shotseer::dust::Spot>,
+    spot: emba::dust::Spot,
+    others: Vec<emba::dust::Spot>,
     source: Option<[f32; 2]>,
-) -> Res<shotseer::dust::Spot> {
+) -> Res<emba::dust::Spot> {
     tauri::async_runtime::spawn_blocking(move || {
         let p = local_path(&path).ok_or("Not a local file.")?;
-        shotseer::dust::hand::place(&p, &spot, &others, source).map_err(err)
+        emba::dust::hand::place(&p, &spot, &others, source).map_err(err)
     })
     .await
     .map_err(err)?
@@ -433,10 +433,10 @@ pub(crate) async fn place_spot(
 /// "Remove dust" on every photo of a day folder; `dust-progress` (done, total) as it goes.
 #[tauri::command]
 #[specta::specta]
-pub(crate) async fn remove_dust_day(app: AppHandle, day: String) -> Res<Vec<shotseer::dust::fix::Removed>> {
+pub(crate) async fn remove_dust_day(app: AppHandle, day: String) -> Res<Vec<emba::dust::fix::Removed>> {
     tauri::async_runtime::spawn_blocking(move || {
         let d = local_path(&day).ok_or("Not a local folder.")?;
-        shotseer::dust::fix::remove_day(&d, None, &|done, total| {
+        emba::dust::fix::remove_day(&d, None, &|done, total| {
             let _ = DustProgressEvent(done, total).emit(&app);
         })
         .map_err(err)
@@ -448,10 +448,10 @@ pub(crate) async fn remove_dust_day(app: AppHandle, day: String) -> Res<Vec<shot
 /// The day's dust for the Dust filter: photos showing specks (analysed once, then cached).
 #[tauri::command]
 #[specta::specta]
-pub(crate) async fn dust_day(day: String) -> Res<shotseer::dust::fix::DaySummary> {
+pub(crate) async fn dust_day(day: String) -> Res<emba::dust::fix::DaySummary> {
     tauri::async_runtime::spawn_blocking(move || {
         let d = local_path(&day).ok_or("Not a local folder.")?;
-        shotseer::dust::fix::day_summary(&d, None).map_err(err)
+        emba::dust::fix::day_summary(&d, None).map_err(err)
     })
     .await
     .map_err(err)?
@@ -460,10 +460,10 @@ pub(crate) async fn dust_day(day: String) -> Res<shotseer::dust::fix::DaySummary
 /// Every camera body's dust across the library's analysed days (appearing / gone specks).
 #[tauri::command]
 #[specta::specta]
-pub(crate) async fn dust_body_maps(library: String) -> Res<Vec<shotseer::dust::body::BodyMap>> {
+pub(crate) async fn dust_body_maps(library: String) -> Res<Vec<emba::dust::body::BodyMap>> {
     tauri::async_runtime::spawn_blocking(move || {
         let root = local_path(&library).ok_or("Not a local folder.")?;
-        Ok(shotseer::dust::body::build(&shotseer::dust::body::cached_days(&root.join(shotseer::library::STATE_DIR))))
+        Ok(emba::dust::body::build(&emba::dust::body::cached_days(&root.join(emba::library::STATE_DIR))))
     })
     .await
     .map_err(err)?
@@ -475,8 +475,8 @@ pub(crate) async fn dust_body_maps(library: String) -> Res<Vec<shotseer::dust::b
 /// make (the effective edit with its look), for before/after. None: no suggestion.
 #[derive(Debug, Clone, Serialize, specta::Type)]
 pub(crate) struct SuggestionView {
-    pub status: shotseer::develop::suggest::SuggestionStatus,
-    pub edit: shotseer::develop::Edit,
+    pub status: emba::develop::suggest::SuggestionStatus,
+    pub edit: emba::develop::Edit,
 }
 
 #[tauri::command]
@@ -484,8 +484,8 @@ pub(crate) struct SuggestionView {
 pub(crate) async fn get_suggestion(path: String) -> Option<SuggestionView> {
     tauri::async_runtime::spawn_blocking(move || {
         let p = local_path(&path)?;
-        let status = shotseer::develop::suggest::get(&p)?;
-        let edit = status.suggestion.look.onto(&shotseer::develop::effective_edit(&p));
+        let status = emba::develop::suggest::get(&p)?;
+        let edit = status.suggestion.look.onto(&emba::develop::effective_edit(&p));
         Some(SuggestionView { status, edit })
     })
     .await
@@ -497,25 +497,25 @@ pub(crate) async fn get_suggestion(path: String) -> Option<SuggestionView> {
 /// Returns what Undo needs (the edit before, the suggestion). Writer thread.
 #[tauri::command]
 #[specta::specta]
-pub(crate) fn apply_suggestion(path: String) -> Res<shotseer::develop::suggest::Applied> {
+pub(crate) fn apply_suggestion(path: String) -> Res<emba::develop::suggest::Applied> {
     let p = local_path(&path).ok_or("Not a local file.")?;
-    shotseer::develop::suggest::apply(&shotseer::develop::edit_key(&p)).map_err(err)
+    emba::develop::suggest::apply(&emba::develop::edit_key(&p)).map_err(err)
 }
 
 /// "Apply all suggestions" for a day folder: each ready one applied (stale ones left, counted).
 /// Writer thread.
 #[tauri::command]
 #[specta::specta]
-pub(crate) fn apply_suggestions_day(day: String) -> Res<(Vec<shotseer::develop::suggest::Applied>, usize)> {
+pub(crate) fn apply_suggestions_day(day: String) -> Res<(Vec<emba::develop::suggest::Applied>, usize)> {
     let d = local_path(&day).ok_or("Not a local folder.")?;
     let mut done = vec![];
     let mut stale = 0;
-    for (file, st) in shotseer::develop::suggest::in_folder(&d) {
+    for (file, st) in emba::develop::suggest::in_folder(&d) {
         if st.stale {
             stale += 1;
             continue;
         }
-        done.push(shotseer::develop::suggest::apply(&file).map_err(err)?);
+        done.push(emba::develop::suggest::apply(&file).map_err(err)?);
     }
     Ok((done, stale))
 }
@@ -523,24 +523,24 @@ pub(crate) fn apply_suggestions_day(day: String) -> Res<(Vec<shotseer::develop::
 /// Forget a photo's suggestion; returns it (for Undo). Writer thread.
 #[tauri::command]
 #[specta::specta]
-pub(crate) fn dismiss_suggestion(path: String) -> Res<Option<shotseer::develop::suggest::Suggestion>> {
+pub(crate) fn dismiss_suggestion(path: String) -> Res<Option<emba::develop::suggest::Suggestion>> {
     let p = local_path(&path).ok_or("Not a local file.")?;
-    shotseer::develop::suggest::dismiss(&shotseer::develop::edit_key(&p)).map_err(err)
+    emba::develop::suggest::dismiss(&emba::develop::edit_key(&p)).map_err(err)
 }
 
 /// Put a suggestion back (undoing an apply or a dismiss). Writer thread.
 #[tauri::command]
 #[specta::specta]
-pub(crate) fn restore_suggestion(path: String, suggestion: shotseer::develop::suggest::Suggestion) -> Res<()> {
+pub(crate) fn restore_suggestion(path: String, suggestion: emba::develop::suggest::Suggestion) -> Res<()> {
     let p = local_path(&path).ok_or("Not a local file.")?;
-    shotseer::develop::suggest::restore(&shotseer::develop::edit_key(&p), &suggestion).map_err(err)
+    emba::develop::suggest::restore(&emba::develop::edit_key(&p), &suggestion).map_err(err)
 }
 
 /// The subjects marked by hand on a photo, in its cropped output now.
 #[tauri::command]
 #[specta::specta]
-pub(crate) async fn get_subjects(path: String) -> Vec<shotseer::develop::subjects::Subject> {
-    tauri::async_runtime::spawn_blocking(move || local_path(&path).map(|p| shotseer::develop::subjects::get(&p)).unwrap_or_default())
+pub(crate) async fn get_subjects(path: String) -> Vec<emba::develop::subjects::Subject> {
+    tauri::async_runtime::spawn_blocking(move || local_path(&path).map(|p| emba::develop::subjects::get(&p)).unwrap_or_default())
         .await
         .unwrap_or_default()
 }
@@ -551,9 +551,9 @@ pub(crate) async fn get_subjects(path: String) -> Vec<shotseer::develop::subject
 #[specta::specta]
 pub(crate) fn set_subjects(
     path: String,
-    subjects: Vec<shotseer::develop::subjects::Subject>,
+    subjects: Vec<emba::develop::subjects::Subject>,
     aspect: Option<f32>,
-) -> Res<Vec<shotseer::develop::subjects::Subject>> {
+) -> Res<Vec<emba::develop::subjects::Subject>> {
     let p = local_path(&path).ok_or("Not a local file.")?;
-    shotseer::develop::subjects::set(&p, &subjects, aspect).map_err(err)
+    emba::develop::subjects::set(&p, &subjects, aspect).map_err(err)
 }

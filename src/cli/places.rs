@@ -2,14 +2,14 @@
 //! (ADR 0022). Lookups are offline, from the "Place names" component (GeoNames, CC BY 4.0).
 
 use crate::*;
+use emba::media::Kind;
+use emba::places::{self, Outcome, Place};
 use schemars::JsonSchema;
 use serde::Serialize;
-use shotseer::media::Kind;
-use shotseer::places::{self, Outcome, Place};
 
 fn need_index() -> Result<std::sync::Arc<places::index::Gazetteer>> {
     places::gazetteer().ok_or_else(|| {
-        fail_hint(Code::NoModels, "Place names aren't installed.", format!("shotseer components --install --only {}", places::COMPONENT))
+        fail_hint(Code::NoModels, "Place names aren't installed.", format!("emba components --install --only {}", places::COMPONENT))
     })
 }
 
@@ -37,7 +37,7 @@ pub struct PlaceOut {
 }
 
 pub fn status() -> Result<()> {
-    let i = shotseer::components::installed(places::COMPONENT);
+    let i = emba::components::installed(places::COMPONENT);
     let g = places::gazetteer();
     let s = StatusOut {
         installed: g.is_some(),
@@ -51,7 +51,7 @@ pub fn status() -> Result<()> {
     if s.installed {
         say!("Place names: {} ({} places). {}", s.version.unwrap_or_default(), s.places, s.attribution);
     } else {
-        say!("Place names aren't installed (shotseer components --install --only {}).", places::COMPONENT);
+        say!("Place names aren't installed (emba components --install --only {}).", places::COMPONENT);
     }
     Ok(())
 }
@@ -113,7 +113,7 @@ pub struct ListOut {
 /// Shots with a location (from the catalog) and the place nearest each.
 pub fn list(library: Option<PathBuf>) -> Result<()> {
     let library = cli::find::library_or_default(library)?;
-    let cat = shotseer::catalog::Catalog::refresh_in(&shotseer::catalog::default_dir(), &library)?;
+    let cat = emba::catalog::Catalog::refresh_in(&emba::catalog::default_dir(), &library)?;
     let g = places::gazetteer();
     let shots = cat.shots();
     let located: Vec<Located> = shots
@@ -151,11 +151,11 @@ fn media_in(paths: &[PathBuf]) -> Vec<PathBuf> {
             out.extend(
                 walkdir::WalkDir::new(&p)
                     .into_iter()
-                    .filter_entry(|e| !e.file_name().to_string_lossy().starts_with('.') && !shotseer::library::skip_dir(e))
+                    .filter_entry(|e| !e.file_name().to_string_lossy().starts_with('.') && !emba::library::skip_dir(e))
                     .flatten()
                     .filter(|e| e.file_type().is_file())
                     .map(|e| e.into_path())
-                    .filter(|p| matches!(shotseer::media::classify(p), Some(Kind::Raw | Kind::Jpeg | Kind::Rendered | Kind::Video))),
+                    .filter(|p| matches!(emba::media::classify(p), Some(Kind::Raw | Kind::Jpeg | Kind::Rendered | Kind::Video))),
             );
         } else {
             out.push(p);
@@ -163,8 +163,8 @@ fn media_in(paths: &[PathBuf]) -> Vec<PathBuf> {
     }
     // A RAW+JPEG shot is tagged once, on its RAW (where Lightroom keeps its sidecar).
     let raws: std::collections::HashSet<PathBuf> =
-        out.iter().filter(|p| shotseer::media::classify(p) == Some(Kind::Raw)).map(|p| p.with_extension("")).collect();
-    out.retain(|p| shotseer::media::classify(p) != Some(Kind::Jpeg) || !raws.contains(&p.with_extension("")));
+        out.iter().filter(|p| emba::media::classify(p) == Some(Kind::Raw)).map(|p| p.with_extension("")).collect();
+    out.retain(|p| emba::media::classify(p) != Some(Kind::Jpeg) || !raws.contains(&p.with_extension("")));
     out.sort();
     out.dedup();
     out

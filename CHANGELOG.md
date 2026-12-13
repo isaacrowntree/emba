@@ -1,7 +1,7 @@
 # Changelog
 
-All notable changes to shotseer (library, CLI and app share one version: the root `Cargo.toml`'s
-`[workspace.package]`). The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and shotseer
+All notable changes to emba (library, CLI and app share one version: the root `Cargo.toml`'s
+`[workspace.package]`). The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and emba
 follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html); before 1.0 any minor version may change
 behaviour. Dates are when the version was cut; releases are tagged `v<version>`.
 
@@ -9,21 +9,25 @@ behaviour. Dates are when the version was cut; releases are tagged `v<version>`.
 
 ### Changed
 
-- **The product is Shotseer** (it was called Siftshot until 2026-12-05: an App Store app already had the name;
-  [ADR 0031](docs/adr/0031-renamed-shotseer.md)). Every name follows: the app, the `shotseer` CLI, `shotseer://`
-  links, `SHOTSEER_*` variables, the bundle id `io.github.shotseer`, the install id `ShotseerApp`, the website
-  (isaacrowntree.com/shotseer/) and the repository. Nothing is lost on the way: the first start moves this
-  computer's settings, catalogs, components, caches, logs, keychain sign-ins and phone pairing to the new name, and
-  each library's `.siftshot` → `.shotseer` when it's first opened, its sidecars' Shotseer properties moved to the
-  new XMP namespace and every other byte left as it was (`shotseer migrate-name --dry-run` shows it). Phones pair
-  again at the phone library's new address.
+<!-- names: history -->
+- **The product is Emba** (it was called Shotseer until 2026-12-13; [ADR 0034](docs/adr/0034-renamed-emba.md)).
+  Every name follows: the app, the `emba` CLI, `emba://` links, `EMBA_*` variables, the bundle id
+  `com.isaacrowntree.emba`, the install id `EmbaApp`, Emba's XMP namespace (`https://isaacrowntree.com/emba/ns/1.0/`),
+  the website (isaacrowntree.com/emba/) and the repository. Nothing is lost on the way, from either old name: the
+  first start moves this computer's settings, catalogs, components, caches, logs, keychain sign-ins and phone
+  pairing to the new name, and each library's `.shotseer` or `.siftshot` folder becomes `.emba` when it's first
+  opened, its sidecars' Shotseer and Siftshot properties moved to the new namespace and every other byte left as it
+  was (`emba migrate-name --dry-run` shows it). Phones pair again at the phone library's new address.
+- The product was called Shotseer from 2026-12-05 (it was called Siftshot until 2026-12-05: an App Store app already
+  had the name; [ADR 0031](docs/adr/0031-renamed-shotseer.md)).
+<!-- /names -->
 - Looks are a list, as Lightroom Classic's Presets: nothing shows a look until it's clicked.
 - **Settings is a preferences window.** Categories in a sidebar with icons (General, Library & import, Lightroom
   Classic, Develop & export, Watermarks, Culling, People, Tethering, Phone, Sync, Map, Storage, Updates & components,
   Advanced; along the top in a small window or at large text sizes), one at a time in grouped rows with a short help
   line each; arrow keys move between them, a search box keeps the categories that have a word and marks it, and the
   last one shown opens again. The tether bar, the phone badge and People open Settings at their own category.
-- Tethering's FTP server is now [libunftp](https://github.com/bolcom/libunftp) instead of shotseer's own: passive only,
+- Tethering's FTP server is now [libunftp](https://github.com/bolcom/libunftp) instead of emba's own: passive only,
   a lockout after repeated wrong passwords, and nothing can be downloaded back.
 - **Generated plumbing.** The app's commands and events are typed end to end: tauri-specta writes them, with every
   type they carry, into the frontend (replacing ts-rs and the hand-written `invoke`/`listen` calls), so a renamed
@@ -36,7 +40,7 @@ behaviour. Dates are when the version was cut; releases are tagged `v<version>`.
 
 - **HDR and NR sets as one photo.** The Sony A7 V's Shooting for HDR and NR Shooting sets (4–16 raws at 30 fps) are
   found from the camera's maker note and shown as one tile ("HDR ×4", "NR ×4") that never opens into frames.
-  Shotseer merges them itself on the sensor data, no Imaging Edge needed: frames lined up per tile to a fraction of a
+  Emba merges them itself on the sensor data, no Imaging Edge needed: frames lined up per tile to a fraction of a
   pixel; NR sets merged as Google's HDR+ does (per frequency, against a noise model fitted from the frames, so moving
   parts leave no ghost and keep the noise reduction elsewhere: about half the noise of one frame from four); HDR sets
   take what the normal exposure clipped from the darker frames and roll it into the picture. Edit's Merge section:
@@ -45,7 +49,7 @@ behaviour. Dates are when the version was cut; releases are tagged `v<version>`.
   Feather, Highlights) with Lightroom's shape at its defaults, read from and written to Lightroom's sidecars.
 - Brackets that hold the exposure compensation and step shutter and ISO instead are brackets, not bursts.
 - **Third-party notices.** `THIRD_PARTY_NOTICES.md` (shipped with the app) and the website's licences page list
-  every crate, package and component shotseer is built from or downloads, with their licences; `cargo xtask check`
+  every crate, package and component emba is built from or downloads, with their licences; `cargo xtask check`
   and CI keep them current and enforce the licence policy with cargo-deny.
 - **Lightroom Classic's keyboard shortcuts.** Star ratings (0–5), colour labels (6–9), Shift+P/X/U and Shift+number
   to flag or rate and move on (or Caps Lock, as in Lightroom), backtick, Ctrl/⌘+↑/↓, Z zoom, \ before, Ctrl/⌘+Shift+C/V
@@ -57,22 +61,22 @@ behaviour. Dates are when the version was cut; releases are tagged `v<version>`.
 - **Segments.** A day can hold numbered sub-folders (`01 Ceremony`, `02`, `03 Reception - Town Hall`). While tethered,
   Space (or Ctrl/⌘+Shift+T, as in Lightroom) starts the next one without a dialog; name it and add a place in the
   tether bar, or later from the day view. Renaming keeps flags, edits, the AI index and Lightroom in step.
-  `shotseer segment list|rename`. Suggested by Federico.
+  `emba segment list|rename`. Suggested by Federico.
 - **Tethered shooting.** Receive shots from the camera's own FTP transfer (Wi-Fi, LAN or USB) and file them like a
-  card import as you shoot; the open day refreshes live. `shotseer tether`, or Settings → "Receive shots from the
+  card import as you shoot; the open day refreshes live. `emba tether`, or Settings → "Receive shots from the
   camera". No camera control: the camera stays in charge.
 - **Tethered shooting over USB** (Windows, macOS): any camera plugged in is watched through the system's own
   camera stack (Windows Portable Devices, ImageCaptureCore; no driver swaps) and each new file it reports is filed
   through the same importer as FTP, segments included. On by default alongside FTP (Settings → "Also receive from
-  a camera plugged in over USB", `shotseer tether --no-usb`). Nikon Z bodies in MTP/PTP mode are the likely
+  a camera plugged in over USB", `emba tether --no-usb`). Nikon Z bodies in MTP/PTP mode are the likely
   first fit; Sony, Canon and Fujifilm may report shots only to their own software (docs/research/tethering.md).
 - **Lightroom Classic interop.** Flags and basic edits are written into the XMP sidecars Lightroom reads
-  (`xmpDM:pick`, `crs:`), merged byte-for-byte with anything Lightroom wrote. `shotseer xmp <dir> --dry-run`.
+  (`xmpDM:pick`, `crs:`), merged byte-for-byte with anything Lightroom wrote. `emba xmp <dir> --dry-run`.
   ([ADR 0005](docs/adr/0005-lightroom-via-xmp-sidecars.md))
 - **Closed eyes and soft faces** in culling (Windows/Linux): YuNet + MediaPipe Face Mesh on ONNX Runtime, as a
   6 MB "Face models" component. Burst picks favour sharp faces with open eyes.
   ([ADR 0006](docs/adr/0006-face-checks-in-culling.md))
-- **Sensor dust detection.** `shotseer dust` stacks a camera body's photos over smooth areas, in sensor
+- **Sensor dust detection.** `emba dust` stacks a camera body's photos over smooth areas, in sensor
   coordinates, and lists the specks it finds. ([ADR 0007](docs/adr/0007-sensor-dust-from-the-stack.md))
 
 ## [0.1.5] - 2026-11-21
@@ -105,6 +109,6 @@ The first builds, 0.1.0 (2026-11-20) to 0.1.4, together.
 - Velopack installer and self-update; heavy dependencies (ffmpeg, AI runtime, model) downloaded at their latest
   versions and checked against published SHA-256.
 
-[Unreleased]: https://github.com/isaacrowntree/shotseer/compare/v0.1.5...HEAD
-[0.1.5]: https://github.com/isaacrowntree/shotseer/releases/tag/v0.1.5
-[0.1.4]: https://github.com/isaacrowntree/shotseer/releases/tag/v0.1.4
+[Unreleased]: https://github.com/isaacrowntree/emba/compare/v0.1.5...HEAD
+[0.1.5]: https://github.com/isaacrowntree/emba/releases/tag/v0.1.5
+[0.1.4]: https://github.com/isaacrowntree/emba/releases/tag/v0.1.4

@@ -6,8 +6,8 @@
 //! missing library folder is never recreated, overlapping libraries are refused, a stalled
 //! client doesn't block the server.
 
-use shotseer::config::{Keep, Role, Settings};
-use shotseer::sync;
+use emba::config::{Keep, Role, Settings};
+use emba::sync;
 use std::fs;
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
@@ -16,7 +16,7 @@ use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 use std::time::{Duration, Instant};
 
-/// The device id lives beside the settings file `SHOTSEER_CONFIG` names, and is read on every
+/// The device id lives beside the settings file `EMBA_CONFIG` names, and is read on every
 /// call: set it once for the whole process (never while another test reads it), and run the
 /// sync tests one at a time.
 fn serial() -> MutexGuard<'static, ()> {
@@ -26,7 +26,7 @@ fn serial() -> MutexGuard<'static, ()> {
     CONFIG.get_or_init(|| {
         let d = tempfile::tempdir().unwrap();
         // SAFETY: set once, under LOCK, before any test in this binary reads the environment.
-        unsafe { std::env::set_var("SHOTSEER_CONFIG", d.path().join("this-process.json")) };
+        unsafe { std::env::set_var("EMBA_CONFIG", d.path().join("this-process.json")) };
         d
     });
     guard
@@ -75,12 +75,12 @@ fn travel_settings(photos: PathBuf, videos: Option<PathBuf>) -> Settings {
     ts
 }
 
-fn pair(srv: &Served, ts: &mut Settings) -> shotseer::config::Peer {
+fn pair(srv: &Served, ts: &mut Settings) -> emba::config::Peer {
     let code = srv.pair.lock().unwrap().open();
     sync::pair_settings(&srv.addr, &code, ts).unwrap()
 }
 
-fn push(addr: &str, peer: &shotseer::config::Peer, ts: &Settings) -> anyhow::Result<sync::Report> {
+fn push(addr: &str, peer: &emba::config::Peer, ts: &Settings) -> anyhow::Result<sync::Report> {
     sync::push(addr, peer, ts, &mut |_, _, _, _, _| {}, &AtomicBool::new(false))
 }
 
@@ -93,7 +93,7 @@ fn travel_machine_hands_everything_to_the_main_library() {
     let main = t.path().join("main");
     let main_cfg = t.path().join("main.json");
     write(&main.join("Photos/2026/2026-11-21 Wedding/DSC1.ARW"), b"raw one");
-    write(&main.join("Videos/.shotseer/library-id"), b"main-videos");
+    write(&main.join("Videos/.emba/library-id"), b"main-videos");
     main_settings(&main_cfg, Some(main.join("Photos")), Some(main.join("Videos")));
 
     // Travel machine: DSC1 (same bytes), DSC2 + JPEG twin (a flag and an edit), a clip on a new day.
@@ -103,8 +103,8 @@ fn travel_machine_hands_everything_to_the_main_library() {
     write(&trav.join(format!("Photos/{day}/DSC2.ARW")), b"raw two");
     write(&trav.join(format!("Photos/{day}/DSC2.JPG")), b"jpeg two");
     write(&trav.join("Videos/2026/2026-11-22 Surf/C0001.MP4"), &vec![7u8; 3 << 20]);
-    write(&trav.join("Photos/.shotseer/flags.json"), format!(r#"{{"{day}/DSC2.ARW": "pick"}}"#).as_bytes());
-    write(&trav.join("Photos/.shotseer/edits.json"), format!(r#"{{"{day}/DSC2.ARW": {{"exposure": 0.5}}}}"#).as_bytes());
+    write(&trav.join("Photos/.emba/flags.json"), format!(r#"{{"{day}/DSC2.ARW": "pick"}}"#).as_bytes());
+    write(&trav.join("Photos/.emba/edits.json"), format!(r#"{{"{day}/DSC2.ARW": {{"exposure": 0.5}}}}"#).as_bytes());
     let mut ts = travel_settings(trav.join("Photos"), Some(trav.join("Videos")));
 
     let srv = serve(&main_cfg, sync::IDLE_TIMEOUT);
@@ -112,7 +112,7 @@ fn travel_machine_hands_everything_to_the_main_library() {
     let code = srv.pair.lock().unwrap().open();
 
     // An impostor (no pairing secret) gets no signed answer; a made-up secret is refused.
-    let fake = shotseer::config::Peer { id: shotseer::config::device_id(), name: "Main".into(), token: "not-the-token".into(), addr: None };
+    let fake = emba::config::Peer { id: emba::config::device_id(), name: "Main".into(), token: "not-the-token".into(), addr: None };
     assert!(sync::prove(&addr, &fake).is_err(), "unpaired: nothing to prove against");
 
     // Pairing: a wrong code is refused, the shown code works.
@@ -138,8 +138,8 @@ fn travel_machine_hands_everything_to_the_main_library() {
     assert_eq!(m("Photos/2026/2026-11-21 Wedding/DSC2.JPG"), b"jpeg two");
     assert_eq!(m("Videos/2026/2026-11-22 Surf/C0001.MP4"), vec![7u8; 3 << 20], "a new day keeps the travel folder's name");
     assert!(!main.join("Photos/2026/2026-11-21 Wedding/DSC1_1.ARW").exists(), "no duplicate of DSC1");
-    let flags = fs::read_to_string(main.join("Photos/.shotseer/flags.json")).unwrap();
-    let edits = fs::read_to_string(main.join("Photos/.shotseer/edits.json")).unwrap();
+    let flags = fs::read_to_string(main.join("Photos/.emba/flags.json")).unwrap();
+    let edits = fs::read_to_string(main.join("Photos/.emba/edits.json")).unwrap();
     assert!(flags.contains("2026/2026-11-21 Wedding/DSC2.ARW") && flags.contains("pick"), "{flags}");
     assert!(edits.contains("2026/2026-11-21 Wedding/DSC2.ARW") && edits.contains("0.5"), "{edits}");
 
@@ -180,8 +180,8 @@ fn travel_machine_hands_everything_to_the_main_library() {
     fs::remove_file(trav.join(format!("Photos/{day}/DSC2.ARW"))).unwrap();
     assert!(sync::media_files(&trav.join("Photos")).is_empty() && sync::media_files(&trav.join("Videos")).is_empty());
     assert!(!trav.join("Videos/2026").exists(), "emptied day and year folders are removed");
-    assert!(trav.join("Photos/.shotseer").exists(), "library state stays");
-    let tflags = fs::read_to_string(trav.join("Photos/.shotseer/flags.json")).unwrap();
+    assert!(trav.join("Photos/.emba").exists(), "library state stays");
+    let tflags = fs::read_to_string(trav.join("Photos/.emba/flags.json")).unwrap();
     assert!(tflags.contains("DSC2.ARW"), "a kept file keeps its flag: {tflags}");
 
     let ev = srv.events.lock().unwrap();
@@ -256,19 +256,9 @@ fn foreign_names_are_kept_or_made_legal_everywhere() {
     assert_eq!(sync::sanitize_rel("CONIN$/CONOUT$.log").unwrap(), "CONIN$_/CONOUT$_.log");
     assert_eq!(sync::sanitize_rel("console/COM10.jpg").unwrap(), "console/COM10.jpg", "not reserved");
     assert_eq!(sync::sanitize_rel("東京旅行/IMG_1.JPG").unwrap(), "東京旅行/IMG_1.JPG");
-    for bad in [
-        "../x.jpg",
-        "a/../../x",
-        "/etc/x",
-        "\\\\nas\\x",
-        "C:/x.jpg",
-        "c:x.jpg",
-        "a//b.jpg",
-        "./a.jpg",
-        ".shotseer/flags.json",
-        "a/.ShotSeer/x",
-        "",
-    ] {
+    for bad in
+        ["../x.jpg", "a/../../x", "/etc/x", "\\\\nas\\x", "C:/x.jpg", "c:x.jpg", "a//b.jpg", "./a.jpg", ".emba/flags.json", "a/.Emba/x", ""]
+    {
         assert!(sync::sanitize_rel(bad).is_err(), "{bad}");
     }
 
@@ -276,7 +266,7 @@ fn foreign_names_are_kept_or_made_legal_everywhere() {
     // name that Windows forbids.
     let t = tempfile::tempdir().unwrap();
     let main = t.path().join("main/Photos");
-    write(&main.join(".shotseer/library-id"), b"main-photos");
+    write(&main.join(".emba/library-id"), b"main-photos");
     let cfg = t.path().join("main.json");
     main_settings(&cfg, Some(main.clone()), None);
     let trav = t.path().join("travel/Photos");
@@ -321,7 +311,7 @@ fn pairing_closes_after_five_attempts_and_same_storage_is_refused() {
     let _g = serial();
     let t = tempfile::tempdir().unwrap();
     let lib = t.path().join("Photos");
-    fs::create_dir_all(lib.join(".shotseer")).unwrap();
+    fs::create_dir_all(lib.join(".emba")).unwrap();
     write(&lib.join("2026/2026-11-21/DSC1.ARW"), b"raw one");
     let cfg = t.path().join("main.json");
     main_settings(&cfg, Some(lib.clone()), None);
@@ -386,13 +376,13 @@ fn overlapping_libraries_are_refused() {
     let nas = t.path().join("nas/Photos");
     write(&nas.join("2026/2026-11-21/MAIN.JPG"), b"main's");
     write(&nas.join("Laptop/2026/2026-11-21/LAPTOP.JPG"), b"laptop's");
-    write(&nas.join("Laptop/.shotseer/library-id"), b"laptop-photos");
+    write(&nas.join("Laptop/.emba/library-id"), b"laptop-photos");
     let cfg = t.path().join("main.json");
     main_settings(&cfg, Some(nas.clone()), None);
     // The main library's own walks skip the nested one: its files aren't the main library's.
     let mine = sync::media_files(&nas);
     assert_eq!(mine, vec![nas.join("2026/2026-11-21/MAIN.JPG")]);
-    assert_eq!(shotseer::library::Library::open(&nas, &[]).unwrap().file_count(), 1);
+    assert_eq!(emba::library::Library::open(&nas, &[]).unwrap().file_count(), 1);
 
     let srv = serve(&cfg, sync::IDLE_TIMEOUT);
     let mut ts = travel_settings(nas.join("Laptop"), None);
@@ -404,7 +394,7 @@ fn overlapping_libraries_are_refused() {
     let main_id = sync::prove(&srv.addr, &peer).unwrap()["photos"].clone();
     let trav = t.path().join("travel/Photos");
     write(&trav.join("2026/2026-11-22/T.JPG"), b"travel's");
-    write(&trav.join("Backup/Main/.shotseer/library-id"), main_id.as_bytes());
+    write(&trav.join("Backup/Main/.emba/library-id"), main_id.as_bytes());
     let ts = travel_settings(trav.clone(), None);
     let err = push(&srv.addr, &peer, &ts).unwrap_err();
     assert!(format!("{err:#}").contains("overlap"), "main inside travel: {err:#}");
@@ -416,7 +406,7 @@ fn a_stalled_client_doesnt_block_the_server() {
     let _g = serial();
     let t = tempfile::tempdir().unwrap();
     let lib = t.path().join("Photos");
-    write(&lib.join(".shotseer/library-id"), b"main-photos");
+    write(&lib.join(".emba/library-id"), b"main-photos");
     let cfg = t.path().join("main.json");
     main_settings(&cfg, Some(lib), None);
     let srv = serve(&cfg, Duration::from_millis(800));
@@ -450,7 +440,7 @@ fn every_photo_record_travels_and_freeing_never_drops_unconfirmed_metadata() {
     let _g = serial();
     let t = tempfile::tempdir().unwrap();
     let main = t.path().join("main/Photos");
-    write(&main.join(".shotseer/library-id"), b"main-photos");
+    write(&main.join(".emba/library-id"), b"main-photos");
     let cfg = t.path().join("main.json");
     main_settings(&cfg, Some(main.clone()), None);
     let trav = t.path().join("travel/Photos");
@@ -458,16 +448,16 @@ fn every_photo_record_travels_and_freeing_never_drops_unconfirmed_metadata() {
     let (one, two) = (trav.join(format!("{day}/IMG1.JPG")), trav.join(format!("{day}/IMG2.JPG")));
     write(&one, b"jpeg one");
     write(&two, b"jpeg two");
-    fs::create_dir_all(trav.join(".shotseer")).unwrap();
-    use shotseer::library;
+    fs::create_dir_all(trav.join(".emba")).unwrap();
+    use emba::library;
     library::set_keywords(&one, &["Places|Byron".into()]).unwrap();
     library::set_iptc(&one, &library::Iptc { caption: Some("Sunrise swim".into()), ..Default::default() }).unwrap();
     library::set_rating(&one, 4).unwrap();
     library::set_label(&one, Some("Green")).unwrap();
-    let edit: shotseer::develop::Edit =
+    let edit: emba::develop::Edit =
         serde_json::from_str(r#"{"exposure":0.5,"angle":1.5,"crop":[0.1,0.1,0.8,0.8],"lens":"off","spots":[{"x":0.3,"y":0.4,"r":0.01}]}"#)
             .unwrap();
-    shotseer::develop::save_edit(&one, &edit).unwrap();
+    emba::develop::save_edit(&one, &edit).unwrap();
     library::set_flag(&two, Some("pick")).unwrap();
     let mut ts = travel_settings(trav.clone(), None);
     let srv = serve(&cfg, sync::IDLE_TIMEOUT);
@@ -480,7 +470,7 @@ fn every_photo_record_travels_and_freeing_never_drops_unconfirmed_metadata() {
     assert_eq!(library::load_iptc(&main).get(&m1).and_then(|i| i.caption.clone()).as_deref(), Some("Sunrise swim"));
     assert_eq!(library::load_ratings(&main).get(&m1), Some(&4));
     assert_eq!(library::load_labels(&main).get(&m1).map(String::as_str), Some("Green"));
-    assert_eq!(shotseer::develop::load_edits(&main).get(&m1), Some(&edit.sanitize()), "the edit, spots and lens included");
+    assert_eq!(emba::develop::load_edits(&main).get(&m1), Some(&edit.sanitize()), "the edit, spots and lens included");
 
     // A keyword typed on the road after the send: that file stays until it's sent again.
     library::set_keywords(&two, &["Surf".into()]).unwrap();
@@ -510,11 +500,11 @@ fn newest_change_wins_and_removals_travel() {
     let trav = t.path().join("travel/Photos");
     write(&trav.join(format!("{day}/A.JPG")), b"a");
     write(&trav.join(format!("{day}/B.JPG")), b"b");
-    fs::create_dir_all(trav.join(".shotseer")).unwrap();
+    fs::create_dir_all(trav.join(".emba")).unwrap();
     let mut ts = travel_settings(trav.clone(), None);
     let srv = serve(&cfg, sync::IDLE_TIMEOUT);
     let peer = pair(&srv, &mut ts);
-    use shotseer::library::{load_flags, set_flag};
+    use emba::library::{load_flags, set_flag};
     let (ta, tb, ma) = (trav.join(format!("{day}/A.JPG")), trav.join(format!("{day}/B.JPG")), main.join(format!("{day}/A.JPG")));
     set_flag(&tb, Some("pick")).unwrap();
     push(&srv.addr, &peer, &ts).unwrap();
@@ -522,16 +512,16 @@ fn newest_change_wins_and_removals_travel() {
 
     // Times are set explicitly: the test owns the clock.
     set_flag(&ta, Some("pick")).unwrap();
-    shotseer::records::touch_at_for_tests(&trav, &format!("{day}/A.JPG"), "flags.json", 1_000).unwrap();
+    emba::records::touch_at_for_tests(&trav, &format!("{day}/A.JPG"), "flags.json", 1_000).unwrap();
     set_flag(&ma, Some("reject")).unwrap();
-    shotseer::records::touch_at_for_tests(&main, &format!("{day}/A.JPG"), "flags.json", 2_000).unwrap();
+    emba::records::touch_at_for_tests(&main, &format!("{day}/A.JPG"), "flags.json", 2_000).unwrap();
     set_flag(&tb, None).unwrap();
     let rep = push(&srv.addr, &peer, &ts).unwrap();
     let f = load_flags(&main);
     assert_eq!(f.get(&format!("{day}/A.JPG")).map(String::as_str), Some("reject"), "the newer change at home is kept");
     assert_eq!(f.get(&format!("{day}/B.JPG")), None, "unflagging travels");
     assert_eq!(rep.kept_main, vec![(format!("{day}/A.JPG"), "flags.json".to_string())]);
-    let log = fs::read_to_string(main.join(".shotseer/sync-log.tsv")).unwrap();
+    let log = fs::read_to_string(main.join(".emba/sync-log.tsv")).unwrap();
     assert!(log.contains("A.JPG\tflags.json\tkept") && log.contains("\"reject\"\t\"pick\""), "{log}");
     // The main library holds a newer value: that counts as confirmed, so A can be freed.
     assert_eq!(sync::free(&srv.addr, &peer, &rep, Keep::Free, 30).unwrap().files, 2);
@@ -544,7 +534,7 @@ fn a_stopped_send_reports_honestly_and_the_rest_follows() {
     let _g = serial();
     let t = tempfile::tempdir().unwrap();
     let main = t.path().join("main/Photos");
-    write(&main.join(".shotseer/library-id"), b"main-photos");
+    write(&main.join(".emba/library-id"), b"main-photos");
     let cfg = t.path().join("main.json");
     main_settings(&cfg, Some(main.clone()), None);
     let trav = t.path().join("travel/Photos");
@@ -626,7 +616,7 @@ fn received_shots_reach_the_backup_and_an_unplugged_main_drive_is_named() {
     let _g = serial();
     let t = tempfile::tempdir().unwrap();
     let photos = t.path().join("main/Photos");
-    write(&photos.join(".shotseer/library-id"), b"main-photos");
+    write(&photos.join(".emba/library-id"), b"main-photos");
     let backup = t.path().join("backup/Photos");
     write(&backup.join("README"), b"a backup drive");
     let videos = t.path().join("Volumes/Videos"); // not plugged in
@@ -660,7 +650,7 @@ fn an_edited_sidecar_follows_its_photo() {
     let _g = serial();
     let t = tempfile::tempdir().unwrap();
     let main = t.path().join("main/Photos");
-    write(&main.join(".shotseer/library-id"), b"main-photos");
+    write(&main.join(".emba/library-id"), b"main-photos");
     let cfg = t.path().join("main.json");
     main_settings(&cfg, Some(main.clone()), None);
     let trav = t.path().join("travel/Photos");
@@ -684,7 +674,7 @@ fn an_edited_sidecar_follows_its_photo() {
     assert!(!names.iter().any(|n| n.contains("_1")), "no orphan sidecar: {names:?}");
     let now = fs::read_to_string(main.join(format!("{day}/DSC1.xmp"))).unwrap();
     assert!(now.contains(r#"xmp:Rating="5""#), "the newer sidecar is the photo's: {now} {names:?}");
-    let kept = fs::read_dir(main.join(".shotseer/replaced-sidecars").join(day)).unwrap().count();
+    let kept = fs::read_dir(main.join(".emba/replaced-sidecars").join(day)).unwrap().count();
     assert_eq!(kept, 1, "the older one is kept aside");
 }
 
@@ -719,7 +709,7 @@ fn sync_carries_every_registered_store_and_faces_only_when_allowed() {
     for names in [false, true] {
         let t = tempfile::tempdir().unwrap();
         let main = t.path().join("main/Photos");
-        write(&main.join(".shotseer/library-id"), b"main-photos");
+        write(&main.join(".emba/library-id"), b"main-photos");
         let cfg = t.path().join("main.json");
         main_settings(&cfg, Some(main.clone()), None);
         if names {
@@ -731,12 +721,12 @@ fn sync_carries_every_registered_store_and_faces_only_when_allowed() {
         let day = "2026/2026-11-21 Beach";
         let one = trav.join(format!("{day}/IMG1.JPG"));
         write(&one, b"jpeg one, with a face");
-        fs::create_dir_all(trav.join(".shotseer")).unwrap();
-        let mut v = vec![0f32; shotseer::ml::DIM];
+        fs::create_dir_all(trav.join(".emba")).unwrap();
+        let mut v = vec![0f32; emba::ml::DIM];
         v[7] = 1.0;
-        shotseer::ml::Store::open(&trav).unwrap().put(&one, &v).unwrap();
-        let ps = shotseer::people::Store::open(&trav).unwrap();
-        let face = shotseer::people::store::NewFace {
+        emba::ml::Store::open(&trav).unwrap().put(&one, &v).unwrap();
+        let ps = emba::people::Store::open(&trav).unwrap();
+        let face = emba::people::store::NewFace {
             rect: [0.1, 0.1, 0.2, 0.2],
             eye_px: 30.0,
             score: 0.9,
@@ -756,9 +746,9 @@ fn sync_carries_every_registered_store_and_faces_only_when_allowed() {
         let rep = push(&srv.addr, &peer, &ts).unwrap();
         assert!(rep.complete(), "{:?}", rep.failed);
         let m1 = main.join(day).join("IMG1.JPG");
-        assert_eq!(shotseer::ml::Store::open(&main).unwrap().get(&m1), Some(v.clone()), "the AI vector came along");
-        let got = if shotseer::people::Store::path(&main).exists() {
-            shotseer::people::names_in(&shotseer::people::Store::open(&main).unwrap(), &m1).unwrap()
+        assert_eq!(emba::ml::Store::open(&main).unwrap().get(&m1), Some(v.clone()), "the AI vector came along");
+        let got = if emba::people::Store::path(&main).exists() {
+            emba::people::names_in(&emba::people::Store::open(&main).unwrap(), &m1).unwrap()
         } else {
             vec![]
         };
@@ -768,7 +758,7 @@ fn sync_carries_every_registered_store_and_faces_only_when_allowed() {
         sync::free(&srv.addr, &peer, &rep, Keep::Free, 30).unwrap();
         assert!(!one.exists());
         let rel = format!("{day}/IMG1.JPG");
-        assert!(!shotseer::ml::Store::open(&trav).unwrap().rels().unwrap().contains(&rel));
-        assert!(!shotseer::people::Store::open(&trav).unwrap().rels().unwrap().contains(&rel));
+        assert!(!emba::ml::Store::open(&trav).unwrap().rels().unwrap().contains(&rel));
+        assert!(!emba::people::Store::open(&trav).unwrap().rels().unwrap().contains(&rel));
     }
 }

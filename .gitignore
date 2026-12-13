@@ -18,3 +18,4 @@ Thumbs.db
 .claude/settings.local.json
 /target-main
 /app/dist-phone/
+__pycache__/

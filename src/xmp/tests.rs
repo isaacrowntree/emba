@@ -25,29 +25,31 @@ fn a_flag_changes_only_the_flag_and_its_bookkeeping() {
         .replace("xmpDM:pick=\"0\"", "xmpDM:pick=\"1\"")
         .replace(
             "    xmlns:crs=\"http://ns.adobe.com/camera-raw-settings/1.0/\"\n",
-            &format!("    xmlns:crs=\"http://ns.adobe.com/camera-raw-settings/1.0/\"\n    xmlns:shotseer=\"{NS_SIFT}\"\n    xmlns:lc=\"{NS_LC}\"\n"),
+            &format!(
+                "    xmlns:crs=\"http://ns.adobe.com/camera-raw-settings/1.0/\"\n    xmlns:emba=\"{NS_SIFT}\"\n    xmlns:lc=\"{NS_LC}\"\n"
+            ),
         )
         .replace(
             "   crs:RawFileName=\"DSC00611.ARW\">",
-            "   crs:RawFileName=\"DSC00611.ARW\"\n   shotseer:Pick=\"1\"\n   lc:flag=\"pick\"\n   shotseer:LcFlag=\"pick\">",
+            "   crs:RawFileName=\"DSC00611.ARW\"\n   emba:Pick=\"1\"\n   lc:flag=\"pick\"\n   emba:LcFlag=\"pick\">",
         );
     assert_eq!(out, expected, "the flag twice (Lightroom's xmpDM:pick, LightCraft's lc:flag) and its bookkeeping");
-    // Reject, then clearing the flag shotseer wrote.
+    // Reject, then clearing the flag emba wrote.
     let rej = run(Some(&out), &want_flag("reject"), Force::default()).xml.unwrap();
     assert!(rej.contains("xmpDM:pick=\"-1\""));
     let cleared = run(Some(&rej), &Want::default(), Force { flag: true, ..Default::default() }).xml.unwrap();
-    assert!(cleared.contains("xmpDM:pick=\"0\"") && !cleared.contains("shotseer:Pick"));
-    assert!(cleared.contains("lc:flag=\"none\"") && !cleared.contains("shotseer:LcFlag"), "{cleared}");
+    assert!(cleared.contains("xmpDM:pick=\"0\"") && !cleared.contains("emba:Pick"));
+    assert!(cleared.contains("lc:flag=\"none\"") && !cleared.contains("emba:LcFlag"), "{cleared}");
 }
 
 #[test]
-fn lightroom_flag_wins_unless_the_user_just_flagged_in_shotseer() {
+fn lightroom_flag_wins_unless_the_user_just_flagged_in_emba() {
     let lr_pick = LR.replace("xmpDM:pick=\"0\"", "xmpDM:pick=\"1\"");
     let m = run(Some(&lr_pick), &want_flag("reject"), Force::default());
     assert!(m.xml.is_none() && m.kept[0].contains("pick"), "{m:?}");
     let m = run(Some(&lr_pick), &want_flag("reject"), Force { flag: true, ..Default::default() });
     assert!(m.xml.unwrap().contains("xmpDM:pick=\"-1\""));
-    // shotseer wrote pick, Lightroom changed it to reject since: a refresh keeps Lightroom's.
+    // emba wrote pick, Lightroom changed it to reject since: a refresh keeps Lightroom's.
     let ours = run(Some(LR), &want_flag("pick"), Force::default()).xml.unwrap();
     let changed = ours.replace("xmpDM:pick=\"1\"", "xmpDM:pick=\"-1\"");
     assert!(run(Some(&changed), &want_flag("pick"), Force::default()).xml.is_none());
@@ -98,19 +100,19 @@ fn lightroom_develop_settings_win_unless_the_edit_is_newer() {
     let w = Want { edit: edit(), ..Default::default() };
     let m = run(Some(&lr_edited), &w, Force::default());
     assert!(m.kept[0].starts_with("develop"));
-    // Only shotseer's own copy of the edit is written (so it travels); Lightroom's develop stays.
-    assert_eq!(m.changes, vec!["shotseer edit".to_string()]);
+    // Only emba's own copy of the edit is written (so it travels); Lightroom's develop stays.
+    assert_eq!(m.changes, vec!["emba edit".to_string()]);
     assert!(m.xml.unwrap().contains("crs:Exposure2012=\"+0.70\""));
     let forced = run(Some(&lr_edited), &w, Force { develop: true, ..Default::default() }).xml.unwrap();
     assert!(forced.contains("crs:Exposure2012=\"+0.50\""));
-    // What shotseer wrote and Lightroom left alone can be refreshed…
+    // What emba wrote and Lightroom left alone can be refreshed…
     let w2 = Want { edit: Edit { exposure: 1.0, ..edit() }, ..Default::default() };
     let again = run(Some(&forced), &w2, Force::default()).xml.unwrap();
     assert!(again.contains("crs:Exposure2012=\"+1.00\""));
     // …but not once Lightroom changed it.
     let touched = again.replace("crs:Exposure2012=\"+1.00\"", "crs:Exposure2012=\"+1.20\"");
     let m = run(Some(&touched), &w, Force::default());
-    assert_eq!(m.changes, vec!["shotseer edit".to_string()]);
+    assert_eq!(m.changes, vec!["emba edit".to_string()]);
     assert!(m.xml.unwrap().contains("crs:Exposure2012=\"+1.20\""));
 }
 
@@ -160,11 +162,11 @@ fn crops_match_lightrooms_own_numbers() {
 }
 
 #[test]
-fn ai_keywords_live_under_shotseer_and_come_out_again() {
+fn ai_keywords_live_under_emba_and_come_out_again() {
     let w = Want { tags: Tags::Set(vec!["dance".into(), "beach".into()]), ..Default::default() };
     let out = run(Some(LR), &w, Force::default()).xml.unwrap();
     let d = Doc::parse(&out).unwrap();
-    assert_eq!(bag(&d, NS_LR, "hierarchicalSubject"), ["Places|Sydney", "shotseer|dance", "shotseer|beach"]);
+    assert_eq!(bag(&d, NS_LR, "hierarchicalSubject"), ["Places|Sydney", "emba|dance", "emba|beach"]);
     assert_eq!(bag(&d, NS_DC, "subject"), ["Sydney", "beach", "dance"], "the user's own 'beach' isn't doubled");
     let off = run(Some(&out), &Want::default(), Force::default()).xml.unwrap();
     let d = Doc::parse(&off).unwrap();
@@ -177,12 +179,12 @@ fn people_names_live_under_people_beside_ai_keywords() {
     let w = Want { tags: Tags::Set(vec!["dance".into()]), people: Tags::Set(vec!["Maria".into(), "Juan".into()]), ..Default::default() };
     let out = run(Some(LR), &w, Force::default()).xml.unwrap();
     let d = Doc::parse(&out).unwrap();
-    assert_eq!(bag(&d, NS_LR, "hierarchicalSubject"), ["Places|Sydney", "shotseer|dance", "People|Maria", "People|Juan"]);
+    assert_eq!(bag(&d, NS_LR, "hierarchicalSubject"), ["Places|Sydney", "emba|dance", "People|Maria", "People|Juan"]);
     assert!(bag(&d, NS_DC, "subject").contains(&"Maria".to_string()));
-    // Names off: only the people keywords shotseer wrote come out; AI keywords stay.
+    // Names off: only the people keywords emba wrote come out; AI keywords stay.
     let off = run(Some(&out), &Want { tags: Tags::Set(vec!["dance".into()]), ..Default::default() }, Force::default()).xml.unwrap();
     let d = Doc::parse(&off).unwrap();
-    assert_eq!(bag(&d, NS_LR, "hierarchicalSubject"), ["Places|Sydney", "shotseer|dance"]);
+    assert_eq!(bag(&d, NS_LR, "hierarchicalSubject"), ["Places|Sydney", "emba|dance"]);
     assert!(!bag(&d, NS_DC, "subject").contains(&"Maria".to_string()));
     // A name the user edited in Lightroom is left alone.
     let edited = out.replace("People|Juan", "People|Juan Carlos");
@@ -236,7 +238,7 @@ fn writes_are_atomic_and_refuse_a_file_changed_underneath() {
     assert_eq!(names.len(), 1, "no temp files left: {names:?}");
 }
 
-/// Exiftool (if installed) reads what shotseer writes.
+/// Exiftool (if installed) reads what emba writes.
 #[test]
 fn exiftool_reads_our_sidecars() {
     let Ok(o) = std::process::Command::new("exiftool").arg("-ver").output() else { return };
@@ -254,15 +256,15 @@ fn exiftool_reads_our_sidecars() {
         .unwrap();
     let s = String::from_utf8_lossy(&o.stdout);
     assert!(s.contains("Exposure2012                    : 0.5") || s.contains("Exposure2012                    : +0.5"), "{s}");
-    assert!(s.contains("shotseer|dance") && s.contains("GPSLatitude"), "{s}");
+    assert!(s.contains("emba|dance") && s.contains("GPSLatitude"), "{s}");
 }
 
 /// Round-trip real Lightroom sidecars (never committed):
-///   SHOTSEER_TEST_XMP_DIR=/path/to/copies cargo test xmp::tests::real -- --ignored
+///   EMBA_TEST_XMP_DIR=/path/to/copies cargo test xmp::tests::real -- --ignored
 #[test]
 #[ignore]
 fn real_sidecars_round_trip() {
-    let dir = std::env::var("SHOTSEER_TEST_XMP_DIR").expect("SHOTSEER_TEST_XMP_DIR");
+    let dir = std::env::var("EMBA_TEST_XMP_DIR").expect("EMBA_TEST_XMP_DIR");
     for e in std::fs::read_dir(dir).unwrap().flatten() {
         let s = std::fs::read_to_string(e.path()).unwrap();
         assert_eq!(Doc::parse(&s).unwrap().write(), s, "{}", e.path().display());
@@ -275,26 +277,26 @@ fn real_sidecars_round_trip() {
 #[test]
 fn ratings_and_labels_follow_the_flag_rules() {
     let w = |r: Option<u8>, l: Option<&str>| Want { rating: r, label: l.map(Into::into), ..Default::default() };
-    // A new sidecar: stars and label written, with shotseer's bookkeeping.
+    // A new sidecar: stars and label written, with emba's bookkeeping.
     let new = run(None, &w(Some(4), Some("Green")), Force::default());
     let out = new.xml.unwrap();
     assert!(out.contains("xmp:Rating=\"4\"") && out.contains("xmp:Label=\"Green\""), "{out}");
-    assert!(out.contains("shotseer:Rating=\"4\"") && out.contains("shotseer:Label=\"Green\""));
+    assert!(out.contains("emba:Rating=\"4\"") && out.contains("emba:Label=\"Green\""));
     assert_eq!(new.changes, ["rating 4 stars", "label Green"]);
     // Cleared again: Lightroom's "none" (rating 0, no label), bookkeeping gone.
     let cleared = run(Some(&out), &Want::default(), Force::default()).xml.unwrap();
-    assert!(cleared.contains("xmp:Rating=\"0\"") && !cleared.contains("xmp:Label") && !cleared.contains("shotseer:Rating"), "{cleared}");
+    assert!(cleared.contains("xmp:Rating=\"0\"") && !cleared.contains("xmp:Label") && !cleared.contains("emba:Rating"), "{cleared}");
 
     // Lightroom's own 3 stars and red label (the fixture) win on a refresh…
     let m = run(Some(LR), &w(Some(5), Some("Blue")), Force::default());
     assert!(m.xml.is_none(), "{m:?}");
     assert_eq!(m.kept, ["rating: Lightroom's (3 stars)", "label: Lightroom's (Red)"]);
-    // …and clearing in shotseer never removes them.
+    // …and clearing in emba never removes them.
     assert!(run(Some(LR), &Want::default(), Force { rating: true, label: true, ..Default::default() }).xml.is_none());
-    // A change just made in shotseer is newer: it wins, and only that property changes.
+    // A change just made in emba is newer: it wins, and only that property changes.
     let forced = run(Some(LR), &w(Some(5), Some("Blue")), Force { rating: true, ..Default::default() }).xml.unwrap();
     assert!(forced.contains("xmp:Rating=\"5\"") && forced.contains("xmp:Label=\"Red\""), "{forced}");
-    // What shotseer wrote and Lightroom then changed: Lightroom's stays.
+    // What emba wrote and Lightroom then changed: Lightroom's stays.
     let lr_changed = forced.replace("xmp:Rating=\"5\"", "xmp:Rating=\"2\"");
     let m = run(Some(&lr_changed), &w(Some(5), None), Force::default());
     assert!(m.xml.is_none() && m.kept == ["rating: Lightroom's (2 stars)"], "{m:?}");
@@ -371,23 +373,23 @@ fn dust_spots_are_written_once_and_lightrooms_own_spots_are_kept() {
     let m = run(Some(LR), &w, Force::default());
     let out = m.xml.unwrap();
     assert!(m.changes.iter().any(|c| c == "dust spots (1)"), "{:?}", m.changes);
-    assert!(out.contains("<crs:RetouchAreas>") && out.contains("shotseer:Retouch="), "{out}");
+    assert!(out.contains("<crs:RetouchAreas>") && out.contains("emba:Retouch="), "{out}");
     assert!(Doc::parse(&out).is_ok());
     // Same again: nothing to write.
     assert!(run(Some(&out), &w, Force::default()).xml.is_none());
-    // Moved in shotseer: replaced.
+    // Moved in emba: replaced.
     let w2 = Want { edit: Edit { spots: vec![Spot { x: 0.31, ..spots[0] }], ..Default::default() }, ..w.clone() };
     let moved = run(Some(&out), &w2, Force::default()).xml.unwrap();
     assert!(moved.contains("crs:X=\"0.31\"") && moved.matches("<crs:RetouchAreas>").count() == 1);
-    // Edited in Lightroom since: Lightroom's stay, even after a newer change in shotseer.
+    // Edited in Lightroom since: Lightroom's stay, even after a newer change in emba.
     let lr_edit = moved.replace("crs:X=\"0.31\"", "crs:X=\"0.5\"");
     let m = run(Some(&lr_edit), &w, Force { develop: true, ..Default::default() });
     assert!(m.xml.as_deref().is_none_or(|x| x.contains("crs:X=\"0.5\"")), "{m:?}");
     assert!(m.kept.iter().any(|k| k.contains("Lightroom's spot removal")), "{:?}", m.kept);
-    // Spots taken out in shotseer: ours go.
+    // Spots taken out in emba: ours go.
     let cleared = run(Some(&moved), &Want { frame: Some((1.5, 1)), ..Default::default() }, Force { develop: true, ..Default::default() });
     let c = cleared.xml.unwrap();
-    assert!(!c.contains("RetouchAreas") && !c.contains("shotseer:Retouch"), "{c}");
+    assert!(!c.contains("RetouchAreas") && !c.contains("emba:Retouch"), "{c}");
 }
 
 // ---------- Lightroom's spot removal read back as hand spots (J5-11) ----------
@@ -416,7 +418,7 @@ fn ellipse(x: f64, y: f64, size: f64) -> String {
 
 /// Lightroom's heal and clone circles read back as hand spots: the same sensor coordinates, the disc's
 /// radius, the source where Lightroom put it (absolute in the sidecar, an offset of the long edge in
-/// shotseer), whatever the orientation; brush strokes and the Remove tool are said, not carried.
+/// emba), whatever the orientation; brush strokes and the Remove tool are said, not carried.
 #[test]
 fn lightroom_heal_circles_read_back_as_hand_spots() {
     let paint = "        <rdf:li>\n         <rdf:Description crs:What=\"Mask/Paint\" crs:MaskValue=\"1\" crs:Radius=\"0.004\" crs:Flow=\"1\">\n          <crs:Dabs><rdf:Seq><rdf:li>d 0.80 0.33</rdf:li><rdf:li>d 0.81 0.34</rdf:li></rdf:Seq></crs:Dabs>\n         </rdf:Description>\n        </rdf:li>";
@@ -480,7 +482,7 @@ fn lightroom_retouch_info_and_resource_items_read_back() {
     assert!((s[0].heal.unwrap().dx - 0.1).abs() < 1e-6);
 }
 
-/// A hand spot shotseer writes to `crs:RetouchAreas` reads back as the same spot (its disc as
+/// A hand spot emba writes to `crs:RetouchAreas` reads back as the same spot (its disc as
 /// Lightroom's size, its source where it was).
 #[test]
 fn hand_spots_round_trip_through_lightrooms_retouch_areas() {
@@ -527,20 +529,20 @@ fn keywords_are_written_the_way_lightroom_writes_them() {
 }
 
 #[test]
-fn keywords_merge_with_lightroom_and_only_shotseers_go_again() {
+fn keywords_merge_with_lightroom_and_only_embas_go_again() {
     let base = LR.to_string();
-    // Lightroom has Places|Sydney (+ flat Sydney, beach). shotseer adds one, and also wants Lightroom's.
+    // Lightroom has Places|Sydney (+ flat Sydney, beach). emba adds one, and also wants Lightroom's.
     let added = run(Some(&base), &kw(&["Places|Sydney", "Events|Wedding"]), Force::default());
     assert_eq!(added.changes, ["keywords (+Events|Wedding)"]);
     let x = added.xml.unwrap();
     assert_eq!(bags(&x), (sv(&["Places|Sydney", "Events|Wedding"]), sv(&["Sydney", "beach", "Wedding"])));
-    // Removed in shotseer: only what shotseer wrote goes; Lightroom's Places|Sydney stays even when dropped.
+    // Removed in emba: only what emba wrote goes; Lightroom's Places|Sydney stays even when dropped.
     let y = run(Some(&x), &kw(&[]), Force { keywords: true, ..Default::default() }).xml.unwrap();
     assert_eq!(bags(&y), (sv(&["Places|Sydney"]), sv(&["Sydney", "beach"])));
-    // And the sidecar is Lightroom's again, byte for byte, but for the date and shotseer's namespace.
+    // And the sidecar is Lightroom's again, byte for byte, but for the date and emba's namespace.
     let expect = LR.replace("xmp:MetadataDate=\"2026-07-05T22:30:55+10:00\"", &format!("xmp:MetadataDate=\"{NOW}\"")).replace(
         "    xmlns:crs=\"http://ns.adobe.com/camera-raw-settings/1.0/\"\n",
-        &format!("    xmlns:crs=\"http://ns.adobe.com/camera-raw-settings/1.0/\"\n    xmlns:shotseer=\"{NS_SIFT}\"\n"),
+        &format!("    xmlns:crs=\"http://ns.adobe.com/camera-raw-settings/1.0/\"\n    xmlns:emba=\"{NS_SIFT}\"\n"),
     );
     assert_eq!(y, expect);
 }
@@ -616,12 +618,12 @@ fn lightrooms_title_wins_and_other_languages_survive() {
     assert!(m.xml.is_none() && m.kept[0].starts_with("title: Lightroom's"), "{m:?}");
     let out = run(Some(&with_fr), &want, Force { iptc: true, ..Default::default() }).xml.unwrap();
     assert!(out.contains("<rdf:li xml:lang=\"x-default\">Icebergs</rdf:li>\n     <rdf:li xml:lang=\"fr\">Bondi et les bains</rdf:li>"));
-    // Cleared in shotseer: shotseer's value goes, the property with it (Lightroom clears by removing).
+    // Cleared in emba: emba's value goes, the property with it (Lightroom clears by removing).
     let cleared = run(Some(&out), &Want::default(), Force { iptc: true, ..Default::default() }).xml.unwrap();
-    assert!(!cleared.contains("Icebergs") && !cleared.contains("shotseer:Title"));
+    assert!(!cleared.contains("Icebergs") && !cleared.contains("emba:Title"));
 }
 
-// ---------- shotseer's own edit travels in the sidecar (ADR 0020) ----------
+// ---------- emba's own edit travels in the sidecar (ADR 0020) ----------
 
 fn every_field() -> Edit {
     use crate::dust::{Heal, Spot};
@@ -699,7 +701,7 @@ fn every_edit_field_round_trips_through_the_sidecar() {
     let xml = m.xml.unwrap();
     assert!(xml.contains("crs:Exposure2012=\"+1.00\""), "Lightroom's value untouched");
     assert_eq!(carried(&xml).edit, Some(e));
-    // Reset in shotseer: it's taken out again.
+    // Reset in emba: it's taken out again.
     let xml = run(Some(&xml), &Want::default(), Force { develop: true, ..Default::default() }).xml.unwrap();
     assert_eq!(carried(&xml).edit, None);
 }
@@ -750,7 +752,7 @@ mod roundtrip {
     }
 
     proptest! {
-        /// Whatever the edit, the sidecar gives back exactly the edit shotseer keeps (bit for bit).
+        /// Whatever the edit, the sidecar gives back exactly the edit emba keeps (bit for bit).
         #[test]
         fn edits_survive_the_sidecar(e in edit()) {
             let e = e.sanitize();
@@ -764,9 +766,9 @@ mod roundtrip {
 // ---------- Lightroom's develop settings read back (ADR 0019) ----------
 
 #[test]
-fn lightroom_develop_settings_read_back_as_the_edit_shotseer_wrote() {
-    // Lightroom's own sidecar: its basics are neutral (Whites, Blacks, curves aren't Shotseer's tools);
-    // its post-crop vignette (Amount −26, the rest Lightroom's defaults) is Shotseer's Vignette.
+fn lightroom_develop_settings_read_back_as_the_edit_emba_wrote() {
+    // Lightroom's own sidecar: its basics are neutral (Whites, Blacks, curves aren't Emba's tools);
+    // its post-crop vignette (Amount −26, the rest Lightroom's defaults) is Emba's Vignette.
     assert_eq!(lightroom_edit(LR, Some((1.5, 1))).map(|l| l.edit), Some(Edit { vignette: -26.0, ..Default::default() }));
     let lr_plain = LR.replace("PostCropVignetteAmount=\"-26\"", "PostCropVignetteAmount=\"0\"");
     assert_eq!(lightroom_edit(&lr_plain, Some((1.5, 1))), None);
@@ -854,7 +856,7 @@ fn the_develop_panel_starts_from_lightroom_and_writes_nothing() {
     }
     assert_eq!(std::fs::read_to_string(&xmp).unwrap(), sidecar, "reading writes nothing back");
     assert_eq!(state(t.path()), 0, "and records nothing in the library");
-    assert!(crate::develop::edit_for(&raw).is_identity(), "Lightroom's settings aren't Shotseer's edit until the user edits");
+    assert!(crate::develop::edit_for(&raw).is_identity(), "Lightroom's settings aren't Emba's edit until the user edits");
     // A photo without a sidecar has no edit.
     std::fs::remove_file(&xmp).unwrap();
     assert_eq!(crate::develop::initial_edit(&raw).1, crate::develop::EditSource::None);
@@ -862,8 +864,8 @@ fn the_develop_panel_starts_from_lightroom_and_writes_nothing() {
 
 /// `xmp:Rating="-1"` (LightCraft's, Bridge's and older Lightroom's reject) reads as a reject, as a third
 /// half of the flag (ADR 0019 addendum): an editor's stated pick in `xmpDM:pick`/`lc:flag` wins, a reject
-/// beats a stated "no flag", and it beats what Shotseer last wrote. Shotseer never writes -1: an unforced
-/// write keeps it, and a flag set in Shotseer moves the reject into the flag and leaves "no stars".
+/// beats a stated "no flag", and it beats what Emba last wrote. Emba never writes -1: an unforced
+/// write keeps it, and a flag set in Emba moves the reject into the flag and leaves "no stars".
 #[test]
 fn rating_minus_one_reads_as_a_reject() {
     let rated = |xml: &str| xml.replace("xmp:Rating=\"3\"", "xmp:Rating=\"-1\"");
@@ -875,7 +877,7 @@ fn rating_minus_one_reads_as_a_reject() {
     assert_eq!(lightroom_marks(&lr).flag.as_deref(), Some("reject"));
     // An editor's pick in either half wins over it.
     assert_eq!(carried(&lr.replace("xmpDM:pick=\"0\"", "xmpDM:pick=\"1\"")).flag.as_deref(), Some("pick"));
-    // Shotseer wrote a pick; an editor then rated it -1: newer, so a reject.
+    // Emba wrote a pick; an editor then rated it -1: newer, so a reject.
     let ours = run(Some(LR), &want_flag("pick"), Force::default()).xml.unwrap();
     assert_eq!(carried(&ours).flag.as_deref(), Some("pick"));
     let then = rated(&ours);
@@ -884,15 +886,15 @@ fn rating_minus_one_reads_as_a_reject() {
     let m = run(Some(&then), &want_flag("pick"), Force::default());
     assert!(m.xml.is_none(), "{m:?}");
     assert_eq!(m.kept, ["flag: the rating's (xmp:Rating -1) (reject)"]);
-    // Shotseer's own reject (read from the -1) goes into the flag: -1 becomes "no stars".
+    // Emba's own reject (read from the -1) goes into the flag: -1 becomes "no stars".
     let moved = run(Some(&lr), &want_flag("reject"), Force::default()).xml.unwrap();
     assert!(moved.contains("xmpDM:pick=\"-1\"") && moved.contains("lc:flag=\"reject\"") && moved.contains("xmp:Rating=\"0\""), "{moved}");
     assert_eq!(carried(&moved).flag.as_deref(), Some("reject"));
-    // The user clears the flag in Shotseer: no flag, and the -1 doesn't bring the reject back.
+    // The user clears the flag in Emba: no flag, and the -1 doesn't bring the reject back.
     let cleared = run(Some(&lr), &Want::default(), Force { flag: true, ..Default::default() }).xml.unwrap();
     assert!(!cleared.contains("xmp:Rating=\"-1\""), "{cleared}");
     assert_eq!(carried(&cleared).flag, None);
-    // Shotseer never writes -1, whatever it is asked.
+    // Emba never writes -1, whatever it is asked.
     for w in [want_flag("reject"), Want { rating: Some(0), flag: Some("reject".into()), ..Default::default() }] {
         let x = run(None, &w, Force { flag: true, rating: true, ..Default::default() }).xml.unwrap();
         assert!(!x.contains("Rating=\"-1\""), "{x}");
@@ -900,7 +902,7 @@ fn rating_minus_one_reads_as_a_reject() {
 }
 
 /// Stream AIEDIT: process 2's tools reach Lightroom where it has a field (Blacks2012, HSL purple,
-/// magenta and orange); the roll-off and the subject mask live in `shotseer:Edit` only, said as kept.
+/// magenta and orange); the roll-off and the subject mask live in `emba:Edit` only, said as kept.
 #[test]
 fn grading_tools_map_to_lightroom_fields() {
     let e = every_field();
@@ -925,11 +927,11 @@ fn grading_tools_map_to_lightroom_fields() {
     let whole = Edit { pop: 35.0, sheen: 40.0, ..Default::default() };
     let xml = run(None, &Want { edit: whole, ..Default::default() }, Force::default()).xml.unwrap();
     assert!(xml.contains("crs:Clarity2012=\"+35\"") && xml.contains("crs:Texture=\"+40\""), "{xml}");
-    // Mist has no Lightroom field: shotseer:Edit only, and the write says so.
+    // Mist has no Lightroom field: emba:Edit only, and the write says so.
     let misted = run(None, &Want { edit: Edit { mist: 40.0, ..Default::default() }, ..Default::default() }, Force::default());
     assert!(misted.kept.iter().any(|k| k.contains("Mist")), "{:?}", misted.kept);
-    assert!(misted.xml.unwrap().contains("shotseer"), "the whole edit travels in shotseer:Edit");
-    // Nor the Face retouch (ADR 0032): it travels in shotseer:Edit, said as kept.
+    assert!(misted.xml.unwrap().contains("emba"), "the whole edit travels in emba:Edit");
+    // Nor the Face retouch (ADR 0032): it travels in emba:Edit, said as kept.
     let smooth =
         run(None, &Want { edit: Edit { retouch: 35.0, retouch_eyes: 50.0, ..Default::default() }, ..Default::default() }, Force::default());
     assert!(smooth.kept.iter().any(|k| k.contains("Face retouch")), "{:?}", smooth.kept);

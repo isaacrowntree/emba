@@ -1,10 +1,10 @@
-//! `shotseer lightroom import`: a Lightroom Classic catalog's work into a Shotseer library
-//! (`shotseer::lightroom::import`; the catalog is only read).
+//! `emba lightroom import`: a Lightroom Classic catalog's work into a Emba library
+//! (`emba::lightroom::import`; the catalog is only read).
 
 use crate::*;
+use emba::lightroom::import as lr;
 use schemars::JsonSchema;
 use serde::Serialize;
-use shotseer::lightroom::import as lr;
 
 #[derive(Serialize, JsonSchema)]
 pub struct ImportOut {
@@ -21,13 +21,13 @@ pub struct ImportOut {
     /// Each catalog folder and the library folder its photos were found in (null: none found).
     pub folders: Vec<FolderOut>,
     /// Values taken from Lightroom (or that would be): photo (library-relative), kind (flag, stars,
-    /// label, keywords, iptc), Shotseer's value before, Lightroom's.
+    /// label, keywords, iptc), Emba's value before, Lightroom's.
     pub changes: Vec<ChangeOut>,
-    /// Values Shotseer changed after Lightroom last touched the photo: kept as they are.
+    /// Values Emba changed after Lightroom last touched the photo: kept as they are.
     pub kept: Vec<ChangeOut>,
     pub collections: Vec<CollectionOut>,
     pub virtual_copies: usize,
-    /// Lightroom label names Shotseer doesn't use (a custom label set): left out.
+    /// Lightroom label names Emba doesn't use (a custom label set): left out.
     pub unknown_labels: Vec<String>,
     /// Parts of the catalog that couldn't be read (left out, the rest imported).
     pub notes: Vec<String>,
@@ -45,7 +45,7 @@ pub struct ChangeOut {
     pub photo: String,
     pub kind: String,
     #[schemars(with = "serde_json::Value")]
-    pub shotseer: serde_json::Value,
+    pub emba: serde_json::Value,
     #[schemars(with = "serde_json::Value")]
     pub lightroom: serde_json::Value,
 }
@@ -63,7 +63,7 @@ pub struct CollectionOut {
 }
 
 fn change(c: &lr::Change) -> ChangeOut {
-    ChangeOut { photo: c.photo.clone(), kind: c.kind.clone(), shotseer: c.shotseer.clone(), lightroom: c.lightroom.clone() }
+    ChangeOut { photo: c.photo.clone(), kind: c.kind.clone(), emba: c.emba.clone(), lightroom: c.lightroom.clone() }
 }
 
 fn short(v: &serde_json::Value) -> String {
@@ -137,12 +137,12 @@ pub fn import(catalog: &std::path::Path, into: Option<PathBuf>, dry_run: bool, y
             }
         );
         for c in o.changes.iter().take(if dry_run { 40 } else { 0 }) {
-            println!("  {} {}: {} → {}", c.photo, c.kind, short(&c.shotseer), short(&c.lightroom));
+            println!("  {} {}: {} → {}", c.photo, c.kind, short(&c.emba), short(&c.lightroom));
         }
         if !o.kept.is_empty() {
-            println!("Kept Shotseer's ({} values changed here after Lightroom's last change):", o.kept.len());
+            println!("Kept Emba's ({} values changed here after Lightroom's last change):", o.kept.len());
             for c in o.kept.iter().take(20) {
-                println!("  {} {}: kept {} (Lightroom: {})", c.photo, c.kind, short(&c.shotseer), short(&c.lightroom));
+                println!("  {} {}: kept {} (Lightroom: {})", c.photo, c.kind, short(&c.emba), short(&c.lightroom));
             }
         }
         for c in &o.collections {
@@ -162,10 +162,10 @@ pub fn import(catalog: &std::path::Path, into: Option<PathBuf>, dry_run: bool, y
             );
         }
         if o.virtual_copies > 0 {
-            println!("{} virtual copies left out (Shotseer has no virtual copies).", o.virtual_copies);
+            println!("{} virtual copies left out (Emba has no virtual copies).", o.virtual_copies);
         }
         if !o.unknown_labels.is_empty() {
-            println!("Label names Shotseer doesn't use, left out: {}", o.unknown_labels.join(", "));
+            println!("Label names Emba doesn't use, left out: {}", o.unknown_labels.join(", "));
         }
         for n in &o.notes {
             println!("note: {n}");

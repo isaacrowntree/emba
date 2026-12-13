@@ -33,12 +33,12 @@ pub struct TagsOut {
 }
 
 pub fn index(library: PathBuf, exports: Option<PathBuf>, limit: Option<usize>, tag: Vec<PathBuf>) -> Result<()> {
-    use shotseer::ml;
+    use emba::ml;
     if !ml::available() {
         return Err(fail_hint(
             Code::NoModels,
             format!("The local AI models are not installed (looked in {}).", ml::models_dir().display()),
-            "shotseer components --install",
+            "emba components --install",
         ));
     }
     let t = std::time::Instant::now();
@@ -82,9 +82,9 @@ pub fn index(library: PathBuf, exports: Option<PathBuf>, limit: Option<usize>, t
         }
     }
     if let Some(ex) = exports {
-        let idx = shotseer::picks::index_originals(&library);
+        let idx = emba::picks::index_originals(&library);
         let picked: std::collections::HashSet<PathBuf> =
-            shotseer::picks::match_exports(&ex, &idx).into_iter().filter_map(|p| p.original).collect();
+            emba::picks::match_exports(&ex, &idx).into_iter().filter_map(|p| p.original).collect();
         let (m, prec, base) = ml::train_taste(&library, &picked)?;
         say!(
             "Taste model: {} shots, {} picks. Held-out days: {:.0}% of its top suggestions were your picks (random {:.0}%).",
@@ -132,9 +132,9 @@ pub struct ShootPicks {
 
 pub fn picks(library: PathBuf, exports: PathBuf, file: Option<PathBuf>, dry_run: bool) -> Result<()> {
     let t = std::time::Instant::now();
-    let idx = shotseer::picks::index_originals(&library);
+    let idx = emba::picks::index_originals(&library);
     say!("Indexed {} originals in {:.0}s", idx.values().map(Vec::len).sum::<usize>(), t.elapsed().as_secs_f32());
-    let picks = shotseer::picks::match_exports(&exports, &idx);
+    let picks = emba::picks::match_exports(&exports, &idx);
     let matched = picks.iter().filter(|p| p.original.is_some()).count();
     say!("{} exports, {} traced to an original ({:.0}%)", picks.len(), matched, 100.0 * matched as f32 / picks.len().max(1) as f32);
     let mut per: std::collections::BTreeMap<String, (usize, usize, std::collections::BTreeSet<String>)> = Default::default();
@@ -165,9 +165,9 @@ pub fn picks(library: PathBuf, exports: PathBuf, file: Option<PathBuf>, dry_run:
         say!("Dry run: the export record wasn't saved.");
         None
     } else {
-        shotseer::picks::save_record(&library, &picks)?;
-        say!("Saved the export record to {}", shotseer::picks::record_path(&library).display());
-        Some(shotseer::picks::record_path(&library))
+        emba::picks::save_record(&library, &picks)?;
+        say!("Saved the export record to {}", emba::picks::record_path(&library).display());
+        Some(emba::picks::record_path(&library))
     };
     if out::json() {
         out::emit(

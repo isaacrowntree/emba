@@ -44,7 +44,7 @@
     onall: () => void;
   } = $props();
 
-  const COLS = "shotseer.cols";
+  const COLS = "emba.cols";
   function loadCols(): number {
     try {
       return clampCols(Number(localStorage.getItem(COLS)) || DEFAULT_COLS);
@@ -286,7 +286,7 @@
 
 {#if index && !index.total}
   <p class="wait">
-    {#if picks}No picks yet. Pick photos in Shotseer on the computer, or <button class="link" onclick={onall}>show all photos</button>.
+    {#if picks}No picks yet. Pick photos in Emba on the computer, or <button class="link" onclick={onall}>show all photos</button>.
     {:else}No photos in the library yet.{/if}
   </p>
 {:else if !index}

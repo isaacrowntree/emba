@@ -1,0 +1,20 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH emba-segment 1  "segment " 
+.SH NAME
+emba\-segment \- A day\*(Aqs segments: numbered sub\-folders ("01 Ceremony", "02") started while tethered, named now or later
+.SH SYNOPSIS
+\fBemba segment\fR [\fB\-h\fR|\fB\-\-help\fR] <\fIsubcommands\fR>
+.SH DESCRIPTION
+A day\*(Aqs segments: numbered sub\-folders ("01 Ceremony", "02") started while tethered, named now or later
+.SH OPTIONS
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help
+.SH SUBCOMMANDS
+.TP
+emba\-segment\-list(1)
+List a day\*(Aqs segments
+.TP
+emba\-segment\-rename(1)
+Name (or rename) segment NUMBER of a day: "02" → "02 Portraits \- Botanic Garden". Lightroom is kept in sync

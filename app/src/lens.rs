@@ -1,4 +1,4 @@
-//! Lens detection and correction for the UI (`shotseer::lens`, ADR 0016).
+//! Lens detection and correction for the UI (`emba::lens`, ADR 0016).
 
 use crate::prelude::*;
 
@@ -16,11 +16,11 @@ macro_rules! lens_commands {
 }
 pub(crate) use lens_commands;
 
-/// The photo's lens and what shotseer does about it: the info panel's lens line.
+/// The photo's lens and what emba does about it: the info panel's lens line.
 #[tauri::command]
 #[specta::specta]
-pub(crate) async fn lens_report(path: String) -> Option<shotseer::lens::Report> {
-    tauri::async_runtime::spawn_blocking(move || local_path(&path).and_then(|p| shotseer::lens::report(&p))).await.ok().flatten()
+pub(crate) async fn lens_report(path: String) -> Option<emba::lens::Report> {
+    tauri::async_runtime::spawn_blocking(move || local_path(&path).and_then(|p| emba::lens::report(&p))).await.ok().flatten()
 }
 
 /// The correction table for the WebGL preview (`lib/glens.ts`), laid out on the picture the
@@ -31,15 +31,13 @@ pub(crate) async fn lens_correction(
     path: String,
     width: u32,
     height: u32,
-    profile: Option<shotseer::develop::Profile>,
-) -> Option<shotseer::lens::model::Correction> {
+    profile: Option<emba::develop::Profile>,
+) -> Option<emba::lens::model::Correction> {
     tauri::async_runtime::spawn_blocking(move || {
         let p = local_path(&path)?;
         // "Camera JPEG" (ADR 0028) shows the camera's picture, corrected as one.
-        let developed = shotseer::rawdev::develops(&p) && profile != Some(shotseer::develop::Profile::CameraJpeg);
-        (width > 0 && height > 0)
-            .then(|| shotseer::lens::correction(&p, width as f64 / height as f64, width.max(height), developed))
-            .flatten()
+        let developed = emba::rawdev::develops(&p) && profile != Some(emba::develop::Profile::CameraJpeg);
+        (width > 0 && height > 0).then(|| emba::lens::correction(&p, width as f64 / height as f64, width.max(height), developed)).flatten()
     })
     .await
     .ok()
@@ -49,8 +47,8 @@ pub(crate) async fn lens_correction(
 /// Every lens a library (or folder) was shot with, most used first.
 #[tauri::command]
 #[specta::specta]
-pub(crate) async fn library_lenses(root: String) -> Vec<shotseer::lens::LensUse> {
-    tauri::async_runtime::spawn_blocking(move || local_path(&root).map(|p| shotseer::lens::library_lenses(&p)).unwrap_or_default())
+pub(crate) async fn library_lenses(root: String) -> Vec<emba::lens::LensUse> {
+    tauri::async_runtime::spawn_blocking(move || local_path(&root).map(|p| emba::lens::library_lenses(&p)).unwrap_or_default())
         .await
         .unwrap_or_default()
 }
@@ -60,11 +58,8 @@ pub(crate) async fn library_lenses(root: String) -> Vec<shotseer::lens::LensUse>
 /// `Mask::people`, stream AUTOFIX; empty: everyone); null where Vision doesn't run or finds no one.
 #[tauri::command]
 #[specta::specta]
-pub(crate) async fn person_matte(
-    path: String,
-    people: Vec<shotseer::develop::people::PersonRole>,
-) -> Option<shotseer::develop::matte::Wire> {
-    tauri::async_runtime::spawn_blocking(move || local_path(&path).and_then(|p| shotseer::develop::matte::wire(&p, &people)))
+pub(crate) async fn person_matte(path: String, people: Vec<emba::develop::people::PersonRole>) -> Option<emba::develop::matte::Wire> {
+    tauri::async_runtime::spawn_blocking(move || local_path(&path).and_then(|p| emba::develop::matte::wire(&p, &people)))
         .await
         .ok()
         .flatten()
@@ -74,6 +69,6 @@ pub(crate) async fn person_matte(
 /// null where no face engine runs or no face is found (the retouch then does nothing, as in exports).
 #[tauri::command]
 #[specta::specta]
-pub(crate) async fn skin_mask(path: String) -> Option<shotseer::develop::skin::SkinWire> {
-    tauri::async_runtime::spawn_blocking(move || local_path(&path).and_then(|p| shotseer::develop::skin::wire(&p))).await.ok().flatten()
+pub(crate) async fn skin_mask(path: String) -> Option<emba::develop::skin::SkinWire> {
+    tauri::async_runtime::spawn_blocking(move || local_path(&path).and_then(|p| emba::develop::skin::wire(&p))).await.ok().flatten()
 }

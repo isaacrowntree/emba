@@ -1,9 +1,9 @@
-# The shotseer CLI's JSON contract
+# The emba CLI's JSON contract
 
-<!-- Generated from src/cli/contract.rs and src/cli/out.rs by `cargo test --bin shotseer cli_docs` (`cargo xtask gen`). Don't edit. -->
+<!-- Generated from src/cli/contract.rs and src/cli/out.rs by `cargo test --bin emba cli_docs` (`cargo xtask gen`). Don't edit. -->
 
-A good CLI instead of an MCP server (ADR 0019): every action is a `shotseer` command, and every command speaks this
-contract, so scripts and agents can drive Shotseer without scraping text. The full JSON Schema of every command's
+A good CLI instead of an MCP server (ADR 0019): every action is a `emba` command, and every command speaks this
+contract, so scripts and agents can drive Emba without scraping text. The full JSON Schema of every command's
 output is in [json-schema.json](json-schema.json); the tables below list each one's top-level fields.
 
 - **`--json` on every command.** stdout is then exactly one JSON object, `{"schema": 1, "command": "…", …}`, or for
@@ -19,7 +19,7 @@ output is in [json-schema.json](json-schema.json); the tables below list each on
 - **`--dry-run` on every command that changes files, records or settings** (`-n`): the same JSON with
   `"dry_run": true`, nothing changed. Commands that change something without one say why below.
 - **Settings are never changed as a side effect.** `import --photos/--videos` apply to that run only (`--save`
-  keeps them); `SHOTSEER_CONFIG=<file>` gives a script its own settings file.
+  keeps them); `EMBA_CONFIG=<file>` gives a script its own settings file.
 - **Progress** is redrawn only on a terminal, on stderr; logs and pipes get none.
 - **Secrets are never printed**: `config` hides passwords and keys, `tether` shows the camera's FTP password
   only on a terminal (or with `--show-password`) and never in JSON (nor a phone pairing code: `phone pair` and `mobile pair` are the
@@ -43,15 +43,15 @@ The tool contract (docs/tools/contract.md) uses the same 0, 1, 2, 3 and 130.
 | code | exit | meaning |
 |---|---|---|
 | `usage` | 2 | The arguments don't parse or don't make sense together (see --help). |
-| `no_library` | 2 | No library was given and none is set: pass --library/--photos, or choose one in Shotseer ▸ Settings. |
-| `not_a_library` | 2 | The folder isn't a Shotseer library (no .shotseer folder), or isn't plugged in. |
+| `no_library` | 2 | No library was given and none is set: pass --library/--photos, or choose one in Emba ▸ Settings. |
+| `not_a_library` | 2 | The folder isn't a Emba library (no .emba folder), or isn't plugged in. |
 | `not_found` | 2 | A file, collection, person, tool or job named in the arguments doesn't exist. |
 | `no_card` | 3 | No camera card is inserted (or several are, and none was named). |
 | `no_space` | 3 | Not enough free space on the destination. |
 | `no_hardware` | 3 | A tool can't run on this machine (missing hardware or model; the message says which). |
-| `no_models` | 3 | The local AI models (or another component the command needs) aren't installed: shotseer components --install. |
+| `no_models` | 3 | The local AI models (or another component the command needs) aren't installed: emba components --install. |
 | `catalog_open` | 3 | Lightroom has the catalog open (a .lrcat.lock beside it) and the command would change it: quit Lightroom, then run it again. |
-| `not_installed` | 3 | The app the command hands photos to (Lightroom Classic, LightCraft) isn't installed here: shotseer editors lists what is. |
+| `not_installed` | 3 | The app the command hands photos to (Lightroom Classic, LightCraft) isn't installed here: emba editors lists what is. |
 | `not_signed_in` | 3 | Not signed in to the site, or the site refused the sign-in. |
 | `unreachable` | 3 | A computer or site the command needs isn't reachable. |
 | `needs_confirmation` | 4 | The command would ask before changing things and can't (no terminal, or --json): pass --yes. |
@@ -73,118 +73,118 @@ The error object, `error`:
 
 | command | output | writes |
 |---|---|---|
-| [`shotseer import`](#import) | one object | yes, `--dry-run` |
-| [`shotseer organize`](#organize) | one object | yes, `--dry-run` |
-| [`shotseer merge`](#merge) | one object | yes, `--dry-run` |
-| [`shotseer cull`](#cull) | one object | no |
-| [`shotseer coverage`](#coverage) | one object | yes, `--dry-run` |
-| [`shotseer stack`](#stack) | one object | yes, `--dry-run` |
-| [`shotseer unstack`](#unstack) | one object | yes, `--dry-run` |
-| [`shotseer clocks list`](#clocks-list) | one object | no |
-| [`shotseer clocks match`](#clocks-match) | one object | yes, `--dry-run` |
-| [`shotseer clocks reset`](#clocks-reset) | one object | yes, `--dry-run` |
-| [`shotseer profile show`](#profile-show) | one object | no |
-| [`shotseer profile reset`](#profile-reset) | one object | yes, `--dry-run` |
-| [`shotseer profile export`](#profile-export) | one object | yes, `--dry-run` |
-| [`shotseer profile import`](#profile-import) | one object | yes, `--dry-run` |
-| [`shotseer profile learn`](#profile-learn) | one object | yes, `--dry-run` |
-| [`shotseer dust`](#dust) | one object | yes, `--dry-run` |
-| [`shotseer picks`](#picks) | one object | yes, `--dry-run` |
-| [`shotseer search`](#search) | one object | no |
-| [`shotseer similar`](#similar) | one object | no |
-| [`shotseer collections list`](#collections-list) | one object | no |
-| [`shotseer collections add`](#collections-add) | one object | yes, `--dry-run` |
-| [`shotseer collections show`](#collections-show) | one object | no |
-| [`shotseer collections remove`](#collections-remove) | one object | yes, `--dry-run` |
-| [`shotseer duplicates`](#duplicates) | one object | no |
-| [`shotseer stats`](#stats) | one object | no |
-| [`shotseer catalog`](#catalog) | one object | yes, no dry run: refreshes the catalog kept off the drive and re-attaches photos moved outside Shotseer, as the app does by itself; `reattach --dry-run` previews that part |
-| [`shotseer reattach`](#reattach) | one object | yes, `--dry-run` |
-| [`shotseer keywords`](#keywords) | one object | yes, `--dry-run` |
-| [`shotseer mark`](#mark) | one object | yes, `--dry-run` |
-| [`shotseer completions`](#completions) | one object | no |
-| [`shotseer index`](#index) | one object | yes, no dry run: rebuilds derived data only (the AI index and taste model, faces found): safe to run again any time |
-| [`shotseer exports-reorg`](#exports-reorg) | one object | yes, `--dry-run` |
-| [`shotseer watch`](#watch) | JSON lines | yes, no dry run: imports each card as `import` does: run `import --dry-run` on the card to preview |
-| [`shotseer tether`](#tether) | JSON lines | yes, no dry run: receives and files the camera's shots while it runs: that's the job |
-| [`shotseer phone status`](#phone-status) | one object | no |
-| [`shotseer phone pair`](#phone-pair) | one object | yes, `--dry-run` |
-| [`shotseer phone forget`](#phone-forget) | one object | yes, `--dry-run` |
-| [`shotseer mobile status`](#mobile-status) | one object | no |
-| [`shotseer mobile on`](#mobile-on) | one object | yes, `--dry-run` |
-| [`shotseer mobile off`](#mobile-off) | one object | yes, `--dry-run` |
-| [`shotseer mobile pair`](#mobile-pair) | one object | yes, `--dry-run` |
-| [`shotseer mobile qr`](#mobile-qr) | one object | no |
-| [`shotseer mobile revoke`](#mobile-revoke) | one object | yes, `--dry-run` |
-| [`shotseer mobile forget`](#mobile-forget) | one object | yes, `--dry-run` |
-| [`shotseer watermark list`](#watermark-list) | one object | no |
-| [`shotseer export`](#export) | one object | yes, `--dry-run` |
-| [`shotseer watermark add`](#watermark-add) | one object | yes, `--dry-run` |
-| [`shotseer watermark set`](#watermark-set) | one object | yes, `--dry-run` |
-| [`shotseer watermark remove`](#watermark-remove) | one object | yes, `--dry-run` |
-| [`shotseer watermark clear`](#watermark-clear) | one object | yes, `--dry-run` |
-| [`shotseer segment list`](#segment-list) | one object | no |
-| [`shotseer segment rename`](#segment-rename) | one object | yes, `--dry-run` |
-| [`shotseer config`](#config) | one object | no |
-| [`shotseer sync status`](#sync-status) | one object | no |
-| [`shotseer sync role`](#sync-role) | one object | yes, `--dry-run` |
-| [`shotseer sync serve`](#sync-serve) | JSON lines | yes, no dry run: receives travel machines' photos while it runs: that's the job |
-| [`shotseer sync pair`](#sync-pair) | one object | yes, no dry run: pairing is the change asked for (it needs the code the main library shows) |
-| [`shotseer sync push`](#sync-push) | one object | yes, no dry run: only sends copies; this machine's files go only with --then (or a yes on a terminal) |
-| [`shotseer components`](#components) | one object | yes, no dry run: without --install it changes nothing: that's the preview |
-| [`shotseer info`](#info) | one object | no |
-| [`shotseer lens add-profile`](#lens-add-profile) | one object | yes, `--dry-run` |
-| [`shotseer lens profiles`](#lens-profiles) | one object | no |
-| [`shotseer lens remove-profile`](#lens-remove-profile) | one object | yes, `--dry-run` |
-| [`shotseer tools list`](#tools-list) | one object | no |
-| [`shotseer tools describe`](#tools-describe) | one object | no |
-| [`shotseer tools install`](#tools-install) | JSON lines | yes, no dry run: installs into Shotseer's own components folder only |
-| [`shotseer tools run`](#tools-run) | JSON lines | yes, no dry run: only writes new files next to its inputs (never changes them); --preview makes a small one in a temporary folder |
-| [`shotseer tools check`](#tools-check) | one object | no |
-| [`shotseer publish nexxara signin`](#publish-nexxara-signin) | JSON lines | yes, no dry run: the sign-in, kept in the keychain, is the change asked for |
-| [`shotseer publish nexxara signout`](#publish-nexxara-signout) | one object | yes, no dry run: forgetting the sign-in is the change asked for |
-| [`shotseer publish nexxara status`](#publish-nexxara-status) | one object | no |
-| [`shotseer publish nexxara destinations`](#publish-nexxara-destinations) | one object | no |
-| [`shotseer publish nexxara create-edition`](#publish-nexxara-create-edition) | one object | yes, `--dry-run` |
-| [`shotseer publish nexxara edition-watermark`](#publish-nexxara-edition-watermark) | one object | yes, `--dry-run` |
-| [`shotseer publish nexxara upload`](#publish-nexxara-upload) | JSON lines | yes, `--dry-run` |
-| [`shotseer publish nexxara match`](#publish-nexxara-match) | one object | yes, `--dry-run` |
-| [`shotseer publish nexxara jobs`](#publish-nexxara-jobs) | one object | no |
-| [`shotseer publish nexxara live`](#publish-nexxara-live) | JSON lines | yes, `--dry-run` |
-| [`shotseer places status`](#places-status) | one object | no |
-| [`shotseer places lookup`](#places-lookup) | one object | no |
-| [`shotseer places find`](#places-find) | one object | no |
-| [`shotseer places list`](#places-list) | one object | yes, no dry run: refreshes the catalog kept off the drive, as `catalog` does; nothing in the library changes |
-| [`shotseer places tag`](#places-tag) | one object | yes, `--dry-run` |
-| [`shotseer people setup`](#people-setup) | one object | yes, `--dry-run` |
-| [`shotseer people index`](#people-index) | one object | yes, no dry run: rebuilds derived data only (the AI index and taste model, faces found): safe to run again any time |
-| [`shotseer people list`](#people-list) | one object | no |
-| [`shotseer people name`](#people-name) | one object | yes, `--dry-run` |
-| [`shotseer people merge`](#people-merge) | one object | yes, `--dry-run` |
-| [`shotseer people forget`](#people-forget) | one object | yes, `--dry-run` |
-| [`shotseer xmp`](#xmp) | one object | yes, `--dry-run` |
-| [`shotseer lightroom import`](#lightroom-import) | one object | yes, `--dry-run` |
-| [`shotseer edit`](#edit) | one object | no |
-| [`shotseer editors`](#editors) | one object | no |
-| [`shotseer look`](#look) | one object | yes, no dry run: writes only small previews into a new temporary folder (or --out); the library isn't changed |
-| [`shotseer suggest-edit`](#suggest-edit) | one object | yes, `--dry-run` |
-| [`shotseer looks list`](#looks-list) | one object | no |
-| [`shotseer looks apply`](#looks-apply) | one object | yes, `--dry-run` |
-| [`shotseer looks save`](#looks-save) | one object | yes, `--dry-run` |
-| [`shotseer looks rename`](#looks-rename) | one object | yes, `--dry-run` |
-| [`shotseer looks delete`](#looks-delete) | one object | yes, `--dry-run` |
-| [`shotseer looks favourite`](#looks-favourite) | one object | yes, `--dry-run` |
-| [`shotseer render`](#render) | one object | yes, no dry run: writes only the JPEG named by --out; the library isn't changed |
-| [`shotseer migrate-keepouts`](#migrate-keepouts) | one object | yes, `--dry-run` |
-| [`shotseer suggestions`](#suggestions) | one object | no |
-| [`shotseer apply-suggestion`](#apply-suggestion) | one object | yes, `--dry-run` |
-| [`shotseer dismiss-suggestion`](#dismiss-suggestion) | one object | yes, `--dry-run` |
-| [`shotseer subjects`](#subjects) | one object | yes, `--dry-run` |
-| [`shotseer open-in`](#open-in) | one object | yes, no dry run: starts the editor with the photos; Shotseer changes nothing (the editor may, once you work there) |
+| [`emba import`](#import) | one object | yes, `--dry-run` |
+| [`emba organize`](#organize) | one object | yes, `--dry-run` |
+| [`emba merge`](#merge) | one object | yes, `--dry-run` |
+| [`emba cull`](#cull) | one object | no |
+| [`emba coverage`](#coverage) | one object | yes, `--dry-run` |
+| [`emba stack`](#stack) | one object | yes, `--dry-run` |
+| [`emba unstack`](#unstack) | one object | yes, `--dry-run` |
+| [`emba clocks list`](#clocks-list) | one object | no |
+| [`emba clocks match`](#clocks-match) | one object | yes, `--dry-run` |
+| [`emba clocks reset`](#clocks-reset) | one object | yes, `--dry-run` |
+| [`emba profile show`](#profile-show) | one object | no |
+| [`emba profile reset`](#profile-reset) | one object | yes, `--dry-run` |
+| [`emba profile export`](#profile-export) | one object | yes, `--dry-run` |
+| [`emba profile import`](#profile-import) | one object | yes, `--dry-run` |
+| [`emba profile learn`](#profile-learn) | one object | yes, `--dry-run` |
+| [`emba dust`](#dust) | one object | yes, `--dry-run` |
+| [`emba picks`](#picks) | one object | yes, `--dry-run` |
+| [`emba search`](#search) | one object | no |
+| [`emba similar`](#similar) | one object | no |
+| [`emba collections list`](#collections-list) | one object | no |
+| [`emba collections add`](#collections-add) | one object | yes, `--dry-run` |
+| [`emba collections show`](#collections-show) | one object | no |
+| [`emba collections remove`](#collections-remove) | one object | yes, `--dry-run` |
+| [`emba duplicates`](#duplicates) | one object | no |
+| [`emba stats`](#stats) | one object | no |
+| [`emba catalog`](#catalog) | one object | yes, no dry run: refreshes the catalog kept off the drive and re-attaches photos moved outside Emba, as the app does by itself; `reattach --dry-run` previews that part |
+| [`emba reattach`](#reattach) | one object | yes, `--dry-run` |
+| [`emba keywords`](#keywords) | one object | yes, `--dry-run` |
+| [`emba mark`](#mark) | one object | yes, `--dry-run` |
+| [`emba completions`](#completions) | one object | no |
+| [`emba index`](#index) | one object | yes, no dry run: rebuilds derived data only (the AI index and taste model, faces found): safe to run again any time |
+| [`emba exports-reorg`](#exports-reorg) | one object | yes, `--dry-run` |
+| [`emba watch`](#watch) | JSON lines | yes, no dry run: imports each card as `import` does: run `import --dry-run` on the card to preview |
+| [`emba tether`](#tether) | JSON lines | yes, no dry run: receives and files the camera's shots while it runs: that's the job |
+| [`emba phone status`](#phone-status) | one object | no |
+| [`emba phone pair`](#phone-pair) | one object | yes, `--dry-run` |
+| [`emba phone forget`](#phone-forget) | one object | yes, `--dry-run` |
+| [`emba mobile status`](#mobile-status) | one object | no |
+| [`emba mobile on`](#mobile-on) | one object | yes, `--dry-run` |
+| [`emba mobile off`](#mobile-off) | one object | yes, `--dry-run` |
+| [`emba mobile pair`](#mobile-pair) | one object | yes, `--dry-run` |
+| [`emba mobile qr`](#mobile-qr) | one object | no |
+| [`emba mobile revoke`](#mobile-revoke) | one object | yes, `--dry-run` |
+| [`emba mobile forget`](#mobile-forget) | one object | yes, `--dry-run` |
+| [`emba watermark list`](#watermark-list) | one object | no |
+| [`emba export`](#export) | one object | yes, `--dry-run` |
+| [`emba watermark add`](#watermark-add) | one object | yes, `--dry-run` |
+| [`emba watermark set`](#watermark-set) | one object | yes, `--dry-run` |
+| [`emba watermark remove`](#watermark-remove) | one object | yes, `--dry-run` |
+| [`emba watermark clear`](#watermark-clear) | one object | yes, `--dry-run` |
+| [`emba segment list`](#segment-list) | one object | no |
+| [`emba segment rename`](#segment-rename) | one object | yes, `--dry-run` |
+| [`emba config`](#config) | one object | no |
+| [`emba sync status`](#sync-status) | one object | no |
+| [`emba sync role`](#sync-role) | one object | yes, `--dry-run` |
+| [`emba sync serve`](#sync-serve) | JSON lines | yes, no dry run: receives travel machines' photos while it runs: that's the job |
+| [`emba sync pair`](#sync-pair) | one object | yes, no dry run: pairing is the change asked for (it needs the code the main library shows) |
+| [`emba sync push`](#sync-push) | one object | yes, no dry run: only sends copies; this machine's files go only with --then (or a yes on a terminal) |
+| [`emba components`](#components) | one object | yes, no dry run: without --install it changes nothing: that's the preview |
+| [`emba info`](#info) | one object | no |
+| [`emba lens add-profile`](#lens-add-profile) | one object | yes, `--dry-run` |
+| [`emba lens profiles`](#lens-profiles) | one object | no |
+| [`emba lens remove-profile`](#lens-remove-profile) | one object | yes, `--dry-run` |
+| [`emba tools list`](#tools-list) | one object | no |
+| [`emba tools describe`](#tools-describe) | one object | no |
+| [`emba tools install`](#tools-install) | JSON lines | yes, no dry run: installs into Emba's own components folder only |
+| [`emba tools run`](#tools-run) | JSON lines | yes, no dry run: only writes new files next to its inputs (never changes them); --preview makes a small one in a temporary folder |
+| [`emba tools check`](#tools-check) | one object | no |
+| [`emba publish nexxara signin`](#publish-nexxara-signin) | JSON lines | yes, no dry run: the sign-in, kept in the keychain, is the change asked for |
+| [`emba publish nexxara signout`](#publish-nexxara-signout) | one object | yes, no dry run: forgetting the sign-in is the change asked for |
+| [`emba publish nexxara status`](#publish-nexxara-status) | one object | no |
+| [`emba publish nexxara destinations`](#publish-nexxara-destinations) | one object | no |
+| [`emba publish nexxara create-edition`](#publish-nexxara-create-edition) | one object | yes, `--dry-run` |
+| [`emba publish nexxara edition-watermark`](#publish-nexxara-edition-watermark) | one object | yes, `--dry-run` |
+| [`emba publish nexxara upload`](#publish-nexxara-upload) | JSON lines | yes, `--dry-run` |
+| [`emba publish nexxara match`](#publish-nexxara-match) | one object | yes, `--dry-run` |
+| [`emba publish nexxara jobs`](#publish-nexxara-jobs) | one object | no |
+| [`emba publish nexxara live`](#publish-nexxara-live) | JSON lines | yes, `--dry-run` |
+| [`emba places status`](#places-status) | one object | no |
+| [`emba places lookup`](#places-lookup) | one object | no |
+| [`emba places find`](#places-find) | one object | no |
+| [`emba places list`](#places-list) | one object | yes, no dry run: refreshes the catalog kept off the drive, as `catalog` does; nothing in the library changes |
+| [`emba places tag`](#places-tag) | one object | yes, `--dry-run` |
+| [`emba people setup`](#people-setup) | one object | yes, `--dry-run` |
+| [`emba people index`](#people-index) | one object | yes, no dry run: rebuilds derived data only (the AI index and taste model, faces found): safe to run again any time |
+| [`emba people list`](#people-list) | one object | no |
+| [`emba people name`](#people-name) | one object | yes, `--dry-run` |
+| [`emba people merge`](#people-merge) | one object | yes, `--dry-run` |
+| [`emba people forget`](#people-forget) | one object | yes, `--dry-run` |
+| [`emba xmp`](#xmp) | one object | yes, `--dry-run` |
+| [`emba lightroom import`](#lightroom-import) | one object | yes, `--dry-run` |
+| [`emba edit`](#edit) | one object | no |
+| [`emba editors`](#editors) | one object | no |
+| [`emba look`](#look) | one object | yes, no dry run: writes only small previews into a new temporary folder (or --out); the library isn't changed |
+| [`emba suggest-edit`](#suggest-edit) | one object | yes, `--dry-run` |
+| [`emba looks list`](#looks-list) | one object | no |
+| [`emba looks apply`](#looks-apply) | one object | yes, `--dry-run` |
+| [`emba looks save`](#looks-save) | one object | yes, `--dry-run` |
+| [`emba looks rename`](#looks-rename) | one object | yes, `--dry-run` |
+| [`emba looks delete`](#looks-delete) | one object | yes, `--dry-run` |
+| [`emba looks favourite`](#looks-favourite) | one object | yes, `--dry-run` |
+| [`emba render`](#render) | one object | yes, no dry run: writes only the JPEG named by --out; the library isn't changed |
+| [`emba migrate-keepouts`](#migrate-keepouts) | one object | yes, `--dry-run` |
+| [`emba suggestions`](#suggestions) | one object | no |
+| [`emba apply-suggestion`](#apply-suggestion) | one object | yes, `--dry-run` |
+| [`emba dismiss-suggestion`](#dismiss-suggestion) | one object | yes, `--dry-run` |
+| [`emba subjects`](#subjects) | one object | yes, `--dry-run` |
+| [`emba open-in`](#open-in) | one object | yes, no dry run: starts the editor with the photos; Emba changes nothing (the editor may, once you work there) |
 
 ### import
 
-`shotseer import --json`: one object. `import` / `organize` under `--json`: the plan, and (unless a dry run) what happened.
+`emba import --json`: one object. `import` / `organize` under `--json`: the plan, and (unless a dry run) what happened.
 
 Besides `schema` and `command`:
 
@@ -202,7 +202,7 @@ Besides `schema` and `command`:
 
 ### organize
 
-`shotseer organize --json`: one object. `import` / `organize` under `--json`: the plan, and (unless a dry run) what happened.
+`emba organize --json`: one object. `import` / `organize` under `--json`: the plan, and (unless a dry run) what happened.
 
 Besides `schema` and `command`:
 
@@ -220,7 +220,7 @@ Besides `schema` and `command`:
 
 ### merge
 
-`shotseer merge --json`: one object. `merge --json`: the plan (every move), and after a real run what happened; `undo` for --undo.
+`emba merge --json`: one object. `merge --json`: the plan (every move), and after a real run what happened; `undo` for --undo.
 
 Besides `schema` and `command`:
 
@@ -246,7 +246,7 @@ Besides `schema` and `command`:
 
 ### cull
 
-`shotseer cull --json`: one object. `cull --json`: the cull's suggestions in the app's words (Suggested, never "Pick"), beside the
+`emba cull --json`: one object. `cull --json`: the cull's suggestions in the app's words (Suggested, never "Pick"), beside the
 marks you set yourself.
 
 Besides `schema` and `command`:
@@ -259,7 +259,7 @@ Besides `schema` and `command`:
 
 ### coverage
 
-`shotseer coverage --json`: one object. `coverage --json`: who's covered on a day.
+`emba coverage --json`: one object. `coverage --json`: who's covered on a day.
 
 Besides `schema` and `command`:
 
@@ -273,7 +273,7 @@ Besides `schema` and `command`:
 
 ### stack
 
-`shotseer stack --json`: one object. `stack --json`.
+`emba stack --json`: one object. `stack --json`.
 
 Besides `schema` and `command`:
 
@@ -287,7 +287,7 @@ Besides `schema` and `command`:
 
 ### unstack
 
-`shotseer unstack --json`: one object. `unstack --json`.
+`emba unstack --json`: one object. `unstack --json`.
 
 Besides `schema` and `command`:
 
@@ -299,7 +299,7 @@ Besides `schema` and `command`:
 
 ### clocks-list
 
-`shotseer clocks list --json`: one object. `clocks list --json`: each body's offset.
+`emba clocks list --json`: one object. `clocks list --json`: each body's offset.
 
 Besides `schema` and `command`:
 
@@ -311,7 +311,7 @@ Besides `schema` and `command`:
 
 ### clocks-match
 
-`shotseer clocks match --json`: one object. `clocks match --json`: the body moved and its offset now.
+`emba clocks match --json`: one object. `clocks match --json`: the body moved and its offset now.
 
 Besides `schema` and `command`:
 
@@ -327,7 +327,7 @@ Besides `schema` and `command`:
 
 ### clocks-reset
 
-`shotseer clocks reset --json`: one object. `clocks reset --json`.
+`emba clocks reset --json`: one object. `clocks reset --json`.
 
 Besides `schema` and `command`:
 
@@ -340,7 +340,7 @@ Besides `schema` and `command`:
 
 ### profile-show
 
-`shotseer profile show --json`: one object. What the profile is, as Settings and the CLI show it.
+`emba profile show --json`: one object. What the profile is, as Settings and the CLI show it.
 
 Besides `schema` and `command`:
 
@@ -358,7 +358,7 @@ Besides `schema` and `command`:
 
 ### profile-reset
 
-`shotseer profile reset --json`: one object. `profile reset|export|import|learn --json`: what changed, and the profile after it.
+`emba profile reset --json`: one object. `profile reset|export|import|learn --json`: what changed, and the profile after it.
 
 Besides `schema` and `command`:
 
@@ -378,7 +378,7 @@ Besides `schema` and `command`:
 
 ### profile-export
 
-`shotseer profile export --json`: one object. `profile reset|export|import|learn --json`: what changed, and the profile after it.
+`emba profile export --json`: one object. `profile reset|export|import|learn --json`: what changed, and the profile after it.
 
 Besides `schema` and `command`:
 
@@ -398,7 +398,7 @@ Besides `schema` and `command`:
 
 ### profile-import
 
-`shotseer profile import --json`: one object. `profile reset|export|import|learn --json`: what changed, and the profile after it.
+`emba profile import --json`: one object. `profile reset|export|import|learn --json`: what changed, and the profile after it.
 
 Besides `schema` and `command`:
 
@@ -418,7 +418,7 @@ Besides `schema` and `command`:
 
 ### profile-learn
 
-`shotseer profile learn --json`: one object. `profile reset|export|import|learn --json`: what changed, and the profile after it.
+`emba profile learn --json`: one object. `profile reset|export|import|learn --json`: what changed, and the profile after it.
 
 Besides `schema` and `command`:
 
@@ -438,7 +438,7 @@ Besides `schema` and `command`:
 
 ### dust
 
-`shotseer dust --json`: one object. 
+`emba dust --json`: one object. 
 
 Besides `schema` and `command`:
 
@@ -451,7 +451,7 @@ Besides `schema` and `command`:
 
 ### picks
 
-`shotseer picks --json`: one object. 
+`emba picks --json`: one object. 
 
 Besides `schema` and `command`:
 
@@ -466,7 +466,7 @@ Besides `schema` and `command`:
 
 ### search
 
-`shotseer search --json`: one object. 
+`emba search --json`: one object. 
 
 Besides `schema` and `command`:
 
@@ -483,7 +483,7 @@ Besides `schema` and `command`:
 
 ### similar
 
-`shotseer similar --json`: one object. 
+`emba similar --json`: one object. 
 
 Besides `schema` and `command`:
 
@@ -496,7 +496,7 @@ Besides `schema` and `command`:
 
 ### collections-list
 
-`shotseer collections list --json`: one object. 
+`emba collections list --json`: one object. 
 
 Besides `schema` and `command`:
 
@@ -507,7 +507,7 @@ Besides `schema` and `command`:
 
 ### collections-add
 
-`shotseer collections add --json`: one object. 
+`emba collections add --json`: one object. 
 
 Besides `schema` and `command`:
 
@@ -519,7 +519,7 @@ Besides `schema` and `command`:
 
 ### collections-show
 
-`shotseer collections show --json`: one object. 
+`emba collections show --json`: one object. 
 
 Besides `schema` and `command`:
 
@@ -532,7 +532,7 @@ Besides `schema` and `command`:
 
 ### collections-remove
 
-`shotseer collections remove --json`: one object. 
+`emba collections remove --json`: one object. 
 
 Besides `schema` and `command`:
 
@@ -544,7 +544,7 @@ Besides `schema` and `command`:
 
 ### duplicates
 
-`shotseer duplicates --json`: one object. 
+`emba duplicates --json`: one object. 
 
 Besides `schema` and `command`:
 
@@ -557,7 +557,7 @@ Besides `schema` and `command`:
 
 ### stats
 
-`shotseer stats --json`: one object. 
+`emba stats --json`: one object. 
 
 Besides `schema` and `command`:
 
@@ -577,7 +577,7 @@ Besides `schema` and `command`:
 
 ### catalog
 
-`shotseer catalog --json`: one object. 
+`emba catalog --json`: one object. 
 
 Besides `schema` and `command`:
 
@@ -592,7 +592,7 @@ Besides `schema` and `command`:
 
 ### reattach
 
-`shotseer reattach --json`: one object. 
+`emba reattach --json`: one object. 
 
 Besides `schema` and `command`:
 
@@ -608,7 +608,7 @@ Besides `schema` and `command`:
 
 ### keywords
 
-`shotseer keywords --json`: one object. 
+`emba keywords --json`: one object. 
 
 Besides `schema` and `command`:
 
@@ -620,7 +620,7 @@ Besides `schema` and `command`:
 
 ### mark
 
-`shotseer mark --json`: one object. 
+`emba mark --json`: one object. 
 
 Besides `schema` and `command`:
 
@@ -632,7 +632,7 @@ Besides `schema` and `command`:
 
 ### completions
 
-`shotseer completions --json`: one object. 
+`emba completions --json`: one object. 
 
 Besides `schema` and `command`:
 
@@ -644,7 +644,7 @@ Besides `schema` and `command`:
 
 ### index
 
-`shotseer index --json`: one object. 
+`emba index --json`: one object. 
 
 Besides `schema` and `command`:
 
@@ -660,7 +660,7 @@ Besides `schema` and `command`:
 
 ### exports-reorg
 
-`shotseer exports-reorg --json`: one object. 
+`emba exports-reorg --json`: one object. 
 
 Besides `schema` and `command`:
 
@@ -679,7 +679,7 @@ Besides `schema` and `command`:
 
 ### watch
 
-`shotseer watch --json`: one object per line. One line of `watch --json`.
+`emba watch --json`: one object per line. One line of `watch --json`.
 
 Besides `schema` and `event`:
 
@@ -693,7 +693,7 @@ Besides `schema` and `event`:
 
 ### tether
 
-`shotseer tether --json`: one object per line. One line of `tether --json`: "ready" (where the camera or phone connects, `message` the source:
+`emba tether --json`: one object per line. One line of `tether --json`: "ready" (where the camera or phone connects, `message` the source:
 "ftp", "usb", "phone"; never the password or pairing code), "received", "filed", "segment", "usb",
 "phone" (pairings, refusals, stalled shots), "error".
 
@@ -713,7 +713,7 @@ Besides `schema` and `event`:
 
 ### phone-status
 
-`shotseer phone status --json`: one object. `phone status`.
+`emba phone status --json`: one object. `phone status`.
 
 Besides `schema` and `command`:
 
@@ -728,7 +728,7 @@ Besides `schema` and `command`:
 
 ### phone-pair
 
-`shotseer phone pair --json`: one object. `phone pair`.
+`emba phone pair --json`: one object. `phone pair`.
 
 Besides `schema` and `command`:
 
@@ -736,13 +736,13 @@ Besides `schema` and `command`:
 |---|---|---|
 | `code` | string or null (may be absent) | The 6-digit code to type in Shutterdrop (null in a dry run). |
 | `dry_run` | boolean |  |
-| `receiver_on` | boolean | The receiver taking it: Phone is the source and tethering is on (else run `shotseer tether --source phone`). |
+| `receiver_on` | boolean | The receiver taking it: Phone is the source and tethering is on (else run `emba tether --source phone`). |
 | `until_ms` | number or null (may be absent) | It works until then (milliseconds since 1970), once. |
 
 
 ### phone-forget
 
-`shotseer phone forget --json`: one object. `phone forget`.
+`emba phone forget --json`: one object. `phone forget`.
 
 Besides `schema` and `command`:
 
@@ -754,7 +754,7 @@ Besides `schema` and `command`:
 
 ### mobile-status
 
-`shotseer mobile status --json`: one object. Settings › Phone and `shotseer mobile status`.
+`emba mobile status --json`: one object. Settings › Phone and `emba mobile status`.
 
 Besides `schema` and `command`:
 
@@ -764,20 +764,20 @@ Besides `schema` and `command`:
 | `devices` | array of MobileDevice |  |
 | `forget_pending` | array of MobileForgetPending | Computers forgotten here whose Cloudflare cleanup (tunnel, names) hasn't gone through yet: retried when the app starts and every 10 minutes while it runs. Empty almost always. |
 | `host` | string or null (may be absent) | The host of `url` (None until the install id is made, when first switched on or paired). |
-| `lan_url` | string or null (may be absent) | This network's address `https://<install-id>.shotseer.<zone>:<port>`. |
+| `lan_url` | string or null (may be absent) | This network's address `https://<install-id>.emba.<zone>:<port>`. |
 | `on` | boolean |  |
 | `pairing` | MobilePairingShown or null (may be absent) |  |
 | `port` | integer |  |
 | `reach` | Reach | On this network, anywhere, or both. |
 | `runtime` | MobileRuntime or null (may be absent) | The app's own state (None: the app isn't running it, CLI only). |
 | `staging` | boolean |  |
-| `tunnel_url` | string or null (may be absent) | The tunnel's address `https://shotseer-<install-id>.<zone>`. |
+| `tunnel_url` | string or null (may be absent) | The tunnel's address `https://emba-<install-id>.<zone>`. |
 | `url` | string or null (may be absent) | What phones are given (the QR code): the tunnel's address in tunnel mode, and in Automatic unless only this network's is serving. |
 
 
 ### mobile-on
 
-`shotseer mobile on --json`: one object. 
+`emba mobile on --json`: one object. 
 
 Besides `schema` and `command`:
 
@@ -793,7 +793,7 @@ Besides `schema` and `command`:
 
 ### mobile-off
 
-`shotseer mobile off --json`: one object. 
+`emba mobile off --json`: one object. 
 
 Besides `schema` and `command`:
 
@@ -809,7 +809,7 @@ Besides `schema` and `command`:
 
 ### mobile-pair
 
-`shotseer mobile pair --json`: one object. 
+`emba mobile pair --json`: one object. 
 
 Besides `schema` and `command`:
 
@@ -823,7 +823,7 @@ Besides `schema` and `command`:
 
 ### mobile-qr
 
-`shotseer mobile qr --json`: one object. 
+`emba mobile qr --json`: one object. 
 
 Besides `schema` and `command`:
 
@@ -835,7 +835,7 @@ Besides `schema` and `command`:
 
 ### mobile-revoke
 
-`shotseer mobile revoke --json`: one object. 
+`emba mobile revoke --json`: one object. 
 
 Besides `schema` and `command`:
 
@@ -847,7 +847,7 @@ Besides `schema` and `command`:
 
 ### mobile-forget
 
-`shotseer mobile forget --json`: one object. 
+`emba mobile forget --json`: one object. 
 
 Besides `schema` and `command`:
 
@@ -862,19 +862,19 @@ Besides `schema` and `command`:
 
 ### watermark-list
 
-`shotseer watermark list --json`: one object. `watermark list`.
+`emba watermark list --json`: one object. `watermark list`.
 
 Besides `schema` and `command`:
 
 | field | type | |
 |---|---|---|
-| `folder` | string | Where Shotseer keeps its copies of watermark pictures. |
+| `folder` | string | Where Emba keeps its copies of watermark pictures. |
 | `watermarks` | array of SavedWatermark | In order (numbered from 1 by `list`, `set`, `remove`); later ones are drawn over earlier ones. |
 
 
 ### export
 
-`shotseer export --json`: one object. `export`.
+`emba export --json`: one object. `export`.
 
 Besides `schema` and `command`:
 
@@ -891,7 +891,7 @@ Besides `schema` and `command`:
 
 ### watermark-add
 
-`shotseer watermark add --json`: one object. `watermark add`, `watermark set`.
+`emba watermark add --json`: one object. `watermark add`, `watermark set`.
 
 Besides `schema` and `command`:
 
@@ -905,7 +905,7 @@ Besides `schema` and `command`:
 
 ### watermark-set
 
-`shotseer watermark set --json`: one object. `watermark add`, `watermark set`.
+`emba watermark set --json`: one object. `watermark add`, `watermark set`.
 
 Besides `schema` and `command`:
 
@@ -919,7 +919,7 @@ Besides `schema` and `command`:
 
 ### watermark-remove
 
-`shotseer watermark remove --json`: one object. `watermark remove`, `watermark clear`.
+`emba watermark remove --json`: one object. `watermark remove`, `watermark clear`.
 
 Besides `schema` and `command`:
 
@@ -932,7 +932,7 @@ Besides `schema` and `command`:
 
 ### watermark-clear
 
-`shotseer watermark clear --json`: one object. `watermark remove`, `watermark clear`.
+`emba watermark clear --json`: one object. `watermark remove`, `watermark clear`.
 
 Besides `schema` and `command`:
 
@@ -945,7 +945,7 @@ Besides `schema` and `command`:
 
 ### segment-list
 
-`shotseer segment list --json`: one object. 
+`emba segment list --json`: one object. 
 
 Besides `schema` and `command`:
 
@@ -957,7 +957,7 @@ Besides `schema` and `command`:
 
 ### segment-rename
 
-`shotseer segment rename --json`: one object. 
+`emba segment rename --json`: one object. 
 
 Besides `schema` and `command`:
 
@@ -970,7 +970,7 @@ Besides `schema` and `command`:
 
 ### config
 
-`shotseer config --json`: one object. `config`: the settings file and its contents, with secrets left out (J14-12).
+`emba config --json`: one object. `config`: the settings file and its contents, with secrets left out (J14-12).
 
 Besides `schema` and `command`:
 
@@ -982,7 +982,7 @@ Besides `schema` and `command`:
 
 ### sync-status
 
-`shotseer sync status --json`: one object. 
+`emba sync status --json`: one object. 
 
 Besides `schema` and `command`:
 
@@ -997,7 +997,7 @@ Besides `schema` and `command`:
 
 ### sync-role
 
-`shotseer sync role --json`: one object. 
+`emba sync role --json`: one object. 
 
 Besides `schema` and `command`:
 
@@ -1011,7 +1011,7 @@ Besides `schema` and `command`:
 
 ### sync-serve
 
-`shotseer sync serve --json`: one object per line. `sync serve --json`, one per line: "listening" (with the pairing code), then the server's events.
+`emba sync serve --json`: one object per line. `sync serve --json`, one per line: "listening" (with the pairing code), then the server's events.
 
 Besides `schema` and `event`:
 
@@ -1025,7 +1025,7 @@ Besides `schema` and `event`:
 
 ### sync-pair
 
-`shotseer sync pair --json`: one object. 
+`emba sync pair --json`: one object. 
 
 Besides `schema` and `command`:
 
@@ -1037,7 +1037,7 @@ Besides `schema` and `command`:
 
 ### sync-push
 
-`shotseer sync push --json`: one object. 
+`emba sync push --json`: one object. 
 
 Besides `schema` and `command`:
 
@@ -1058,7 +1058,7 @@ Besides `schema` and `command`:
 
 ### components
 
-`shotseer components --json`: one object. 
+`emba components --json`: one object. 
 
 Besides `schema` and `command`:
 
@@ -1071,7 +1071,7 @@ Besides `schema` and `command`:
 
 ### info
 
-`shotseer info --json`: one object. 
+`emba info --json`: one object. 
 
 Besides `schema` and `command`:
 
@@ -1083,7 +1083,7 @@ Besides `schema` and `command`:
 
 ### lens-add-profile
 
-`shotseer lens add-profile --json`: one object. `lens add-profile`.
+`emba lens add-profile --json`: one object. `lens add-profile`.
 
 Besides `schema` and `command`:
 
@@ -1096,19 +1096,19 @@ Besides `schema` and `command`:
 
 ### lens-profiles
 
-`shotseer lens profiles --json`: one object. `lens profiles`.
+`emba lens profiles --json`: one object. `lens profiles`.
 
 Besides `schema` and `command`:
 
 | field | type | |
 |---|---|---|
 | `files` | array of ProfileFileOut | In order (numbered from 1 by `profiles` and `remove-profile`). |
-| `folder` | string | Where Shotseer keeps them. |
+| `folder` | string | Where Emba keeps them. |
 
 
 ### lens-remove-profile
 
-`shotseer lens remove-profile --json`: one object. `lens remove-profile`.
+`emba lens remove-profile --json`: one object. `lens remove-profile`.
 
 Besides `schema` and `command`:
 
@@ -1121,18 +1121,18 @@ Besides `schema` and `command`:
 
 ### tools-list
 
-`shotseer tools list --json`: one object. `tools list --json`.
+`emba tools list --json`: one object. `tools list --json`.
 
 Besides `schema` and `command`:
 
 | field | type | |
 |---|---|---|
-| `tools` | array of any | Each tool: id, source (null: not installed), command, name, version, hardware, cant_run_here; or for tools Shotseer can install: id, name, installed false, summary. |
+| `tools` | array of any | Each tool: id, source (null: not installed), command, name, version, hardware, cant_run_here; or for tools Emba can install: id, name, installed false, summary. |
 
 
 ### tools-describe
 
-`shotseer tools describe --json`: one object. `tools describe --json`: the tool's own describe document (docs/tools/contract.md §1) under `describe`.
+`emba tools describe --json`: one object. `tools describe --json`: the tool's own describe document (docs/tools/contract.md §1) under `describe`.
 
 Besides `schema` and `command`:
 
@@ -1143,7 +1143,7 @@ Besides `schema` and `command`:
 
 ### tools-install
 
-`shotseer tools install --json`: one object per line. One line of `tools install --json`: "progress" (stage, message, or the models' download), then "end".
+`emba tools install --json`: one object per line. One line of `tools install --json`: "progress" (stage, message, or the models' download), then "end".
 
 Besides `schema` and `event`:
 
@@ -1159,7 +1159,7 @@ Besides `schema` and `event`:
 
 ### tools-run
 
-`shotseer tools run --json`: one object per line. `tools run` lines: the tool contract's own events, passed through as the tool prints them
+`emba tools run --json`: one object per line. `tools run` lines: the tool contract's own events, passed through as the tool prints them
 (docs/tools/contract.md §2: `start`, `progress`, `result`, `error`, `end`).
 
 Besides `schema` and `event`:
@@ -1171,7 +1171,7 @@ Besides `schema` and `event`:
 
 ### tools-check
 
-`shotseer tools check --json`: one object. `tools check --json`: the conformance report.
+`emba tools check --json`: one object. `tools check --json`: the conformance report.
 
 Besides `schema` and `command`:
 
@@ -1182,7 +1182,7 @@ Besides `schema` and `command`:
 
 ### publish-nexxara-signin
 
-`shotseer publish nexxara signin --json`: one object per line. `publish nexxara signin` lines: `code` (`userCode`, `verificationUri`, `verificationUriComplete`,
+`emba publish nexxara signin --json`: one object per line. `publish nexxara signin` lines: `code` (`userCode`, `verificationUri`, `verificationUriComplete`,
 `expiresIn`), then `signed_in` (`account`).
 
 Besides `schema` and `event`:
@@ -1197,7 +1197,7 @@ Besides `schema` and `event`:
 
 ### publish-nexxara-signout
 
-`shotseer publish nexxara signout --json`: one object. `publish nexxara signout`.
+`emba publish nexxara signout --json`: one object. `publish nexxara signout`.
 
 Besides `schema` and `command`:
 
@@ -1209,7 +1209,7 @@ Besides `schema` and `command`:
 
 ### publish-nexxara-status
 
-`shotseer publish nexxara status --json`: one object. `publish nexxara status`: the server and the account signed in (null: not signed in).
+`emba publish nexxara status --json`: one object. `publish nexxara status`: the server and the account signed in (null: not signed in).
 
 Besides `schema` and `command`:
 
@@ -1221,7 +1221,7 @@ Besides `schema` and `command`:
 
 ### publish-nexxara-destinations
 
-`shotseer publish nexxara destinations --json`: one object. `publish nexxara destinations`: the galleries you may upload to, and the companies you may
+`emba publish nexxara destinations --json`: one object. `publish nexxara destinations`: the galleries you may upload to, and the companies you may
 create galleries in (`create-edition --company`).
 
 Besides `schema` and `command`:
@@ -1234,7 +1234,7 @@ Besides `schema` and `command`:
 
 ### publish-nexxara-create-edition
 
-`shotseer publish nexxara create-edition --json`: one object. `publish nexxara create-edition --json`: the gallery (created, or the existing one with the same
+`emba publish nexxara create-edition --json`: one object. `publish nexxara create-edition --json`: the gallery (created, or the existing one with the same
 company, event and gallery names), or with `--dry-run` what would be asked for and whether it
 already exists.
 
@@ -1253,7 +1253,7 @@ Besides `schema` and `command`:
 
 ### publish-nexxara-edition-watermark
 
-`shotseer publish nexxara edition-watermark --json`: one object. `publish nexxara edition-watermark --json`: what was sent (an SVG goes as a PNG drawn from it)
+`emba publish nexxara edition-watermark --json`: one object. `publish nexxara edition-watermark --json`: what was sent (an SVG goes as a PNG drawn from it)
 and, unless `--dry-run`, the watermark as Nexxara stored it.
 
 Besides `schema` and `command`:
@@ -1274,7 +1274,7 @@ Besides `schema` and `command`:
 
 ### publish-nexxara-upload
 
-`shotseer publish nexxara upload --json`: one object per line. `publish nexxara upload` lines: `plan` (with `--replace` or `--dry-run`: `plan`, the gallery's
+`emba publish nexxara upload --json`: one object per line. `publish nexxara upload` lines: `plan` (with `--replace` or `--dry-run`: `plan`, the gallery's
 photos matched to yours, each new, replace or skip, and their counts; with `--dry-run` the only
 line), `progress` (`progress`: done, total, failed, stage…) then `end` (`report`: sent,
 replaced, duplicates, failed, results per photo, job id, url).
@@ -1291,7 +1291,7 @@ Besides `schema` and `event`:
 
 ### publish-nexxara-match
 
-`shotseer publish nexxara match --json`: one object. Your photos matched to a gallery's (contract v1.2): each one new, replace (its file changed
+`emba publish nexxara match --json`: one object. Your photos matched to a gallery's (contract v1.2): each one new, replace (its file changed
 since it went: a new edit) or skip (that file is there already), how it was matched, and the
 counts. `upload --replace|--dry-run`'s `plan` line, and `publish nexxara match`'s answer.
 
@@ -1311,7 +1311,7 @@ Besides `schema` and `command`:
 
 ### publish-nexxara-jobs
 
-`shotseer publish nexxara jobs --json`: one object. `publish nexxara jobs`: uploads that didn't finish.
+`emba publish nexxara jobs --json`: one object. `publish nexxara jobs`: uploads that didn't finish.
 
 Besides `schema` and `command`:
 
@@ -1322,7 +1322,7 @@ Besides `schema` and `command`:
 
 ### publish-nexxara-live
 
-`shotseer publish nexxara live --json`: one object per line. One line of `publish nexxara live --json`, besides `tether`'s own lines (`ready`, `received`,
+`emba publish nexxara live --json`: one object per line. One line of `publish nexxara live --json`, besides `tether`'s own lines (`ready`, `received`,
 `filed`…): `plan` (the gallery, what's sent and shared; with `--dry-run` the only line),
 `frame` (a frame's state changed: waiting, held, queued, sending, sent, failed, with why), `problem`
 (sending stopped: signed out, no access, storage full), `stopped` (the job id to `upload --resume`).
@@ -1341,7 +1341,7 @@ Besides `schema` and `event`:
 
 ### places-status
 
-`shotseer places status --json`: one object. `places status --json`.
+`emba places status --json`: one object. `places status --json`.
 
 Besides `schema` and `command`:
 
@@ -1355,7 +1355,7 @@ Besides `schema` and `command`:
 
 ### places-lookup
 
-`shotseer places lookup --json`: one object. `places lookup --json` and `places find --json`: the place, or null when there's none.
+`emba places lookup --json`: one object. `places lookup --json` and `places find --json`: the place, or null when there's none.
 
 Besides `schema` and `command`:
 
@@ -1366,7 +1366,7 @@ Besides `schema` and `command`:
 
 ### places-find
 
-`shotseer places find --json`: one object. `places lookup --json` and `places find --json`: the place, or null when there's none.
+`emba places find --json`: one object. `places lookup --json` and `places find --json`: the place, or null when there's none.
 
 Besides `schema` and `command`:
 
@@ -1377,7 +1377,7 @@ Besides `schema` and `command`:
 
 ### places-list
 
-`shotseer places list --json`: one object. `places list --json`.
+`emba places list --json`: one object. `places list --json`.
 
 Besides `schema` and `command`:
 
@@ -1391,7 +1391,7 @@ Besides `schema` and `command`:
 
 ### places-tag
 
-`shotseer places tag --json`: one object. `places tag --json`.
+`emba places tag --json`: one object. `places tag --json`.
 
 Besides `schema` and `command`:
 
@@ -1407,7 +1407,7 @@ Besides `schema` and `command`:
 
 ### people-setup
 
-`shotseer people setup --json`: one object. 
+`emba people setup --json`: one object. 
 
 Besides `schema` and `command`:
 
@@ -1421,7 +1421,7 @@ Besides `schema` and `command`:
 
 ### people-index
 
-`shotseer people index --json`: one object. 
+`emba people index --json`: one object. 
 
 Besides `schema` and `command`:
 
@@ -1438,7 +1438,7 @@ Besides `schema` and `command`:
 
 ### people-list
 
-`shotseer people list --json`: one object. 
+`emba people list --json`: one object. 
 
 Besides `schema` and `command`:
 
@@ -1449,7 +1449,7 @@ Besides `schema` and `command`:
 
 ### people-name
 
-`shotseer people name --json`: one object. `name`, `merge`, `forget`: who changed (or would).
+`emba people name --json`: one object. `name`, `merge`, `forget`: who changed (or would).
 
 Besides `schema` and `command`:
 
@@ -1465,7 +1465,7 @@ Besides `schema` and `command`:
 
 ### people-merge
 
-`shotseer people merge --json`: one object. `name`, `merge`, `forget`: who changed (or would).
+`emba people merge --json`: one object. `name`, `merge`, `forget`: who changed (or would).
 
 Besides `schema` and `command`:
 
@@ -1481,7 +1481,7 @@ Besides `schema` and `command`:
 
 ### people-forget
 
-`shotseer people forget --json`: one object. `name`, `merge`, `forget`: who changed (or would).
+`emba people forget --json`: one object. `name`, `merge`, `forget`: who changed (or would).
 
 Besides `schema` and `command`:
 
@@ -1497,7 +1497,7 @@ Besides `schema` and `command`:
 
 ### xmp
 
-`shotseer xmp --json`: one object. 
+`emba xmp --json`: one object. 
 
 Besides `schema` and `command`:
 
@@ -1514,31 +1514,31 @@ Besides `schema` and `command`:
 
 ### lightroom-import
 
-`shotseer lightroom import --json`: one object. 
+`emba lightroom import --json`: one object. 
 
 Besides `schema` and `command`:
 
 | field | type | |
 |---|---|---|
 | `catalog` | string |  |
-| `changes` | array of ChangeOut | Values taken from Lightroom (or that would be): photo (library-relative), kind (flag, stars, label, keywords, iptc), Shotseer's value before, Lightroom's. |
+| `changes` | array of ChangeOut | Values taken from Lightroom (or that would be): photo (library-relative), kind (flag, stars, label, keywords, iptc), Emba's value before, Lightroom's. |
 | `collections` | array of CollectionOut |  |
 | `dry_run` | boolean |  |
 | `folders` | array of FolderOut | Each catalog folder and the library folder its photos were found in (null: none found). |
-| `kept` | array of ChangeOut | Values Shotseer changed after Lightroom last touched the photo: kept as they are. |
+| `kept` | array of ChangeOut | Values Emba changed after Lightroom last touched the photo: kept as they are. |
 | `library` | string |  |
 | `matched` | integer |  |
 | `not_in_library` | array of string | Catalog photos the library doesn't have (Lightroom's paths). Nothing is copied: import them first. |
 | `notes` | array of string | Parts of the catalog that couldn't be read (left out, the rest imported). |
 | `photos` | integer | Photos in the catalog (virtual copies aside), and of those found in the library. |
 | `read_a_copy` | boolean | Lightroom had the catalog open, so a private copy was read. |
-| `unknown_labels` | array of string | Lightroom label names Shotseer doesn't use (a custom label set): left out. |
+| `unknown_labels` | array of string | Lightroom label names Emba doesn't use (a custom label set): left out. |
 | `virtual_copies` | integer |  |
 
 
 ### edit
 
-`shotseer edit --json`: one object. `edit --json`: each photo's starting develop settings.
+`emba edit --json`: one object. `edit --json`: each photo's starting develop settings.
 
 Besides `schema` and `command`:
 
@@ -1549,7 +1549,7 @@ Besides `schema` and `command`:
 
 ### editors
 
-`shotseer editors --json`: one object. `editors --json`: the editors installed here.
+`emba editors --json`: one object. `editors --json`: the editors installed here.
 
 Besides `schema` and `command`:
 
@@ -1560,7 +1560,7 @@ Besides `schema` and `command`:
 
 ### look
 
-`shotseer look --json`: one object. `look --json`: each frame as it looks now.
+`emba look --json`: one object. `look --json`: each frame as it looks now.
 
 Besides `schema` and `command`:
 
@@ -1573,7 +1573,7 @@ Besides `schema` and `command`:
 
 ### suggest-edit
 
-`shotseer suggest-edit --json`: one object. `suggest-edit --json`.
+`emba suggest-edit --json`: one object. `suggest-edit --json`.
 
 Besides `schema` and `command`:
 
@@ -1592,7 +1592,7 @@ Besides `schema` and `command`:
 
 ### looks-list
 
-`shotseer looks list --json`: one object. `looks list --json`.
+`emba looks list --json`: one object. `looks list --json`.
 
 Besides `schema` and `command`:
 
@@ -1604,7 +1604,7 @@ Besides `schema` and `command`:
 
 ### looks-apply
 
-`shotseer looks apply --json`: one object. `looks apply --json`.
+`emba looks apply --json`: one object. `looks apply --json`.
 
 Besides `schema` and `command`:
 
@@ -1620,7 +1620,7 @@ Besides `schema` and `command`:
 
 ### looks-save
 
-`shotseer looks save --json`: one object. `looks save|rename|delete|favourite --json`.
+`emba looks save --json`: one object. `looks save|rename|delete|favourite --json`.
 
 Besides `schema` and `command`:
 
@@ -1633,7 +1633,7 @@ Besides `schema` and `command`:
 
 ### looks-rename
 
-`shotseer looks rename --json`: one object. `looks save|rename|delete|favourite --json`.
+`emba looks rename --json`: one object. `looks save|rename|delete|favourite --json`.
 
 Besides `schema` and `command`:
 
@@ -1646,7 +1646,7 @@ Besides `schema` and `command`:
 
 ### looks-delete
 
-`shotseer looks delete --json`: one object. `looks save|rename|delete|favourite --json`.
+`emba looks delete --json`: one object. `looks save|rename|delete|favourite --json`.
 
 Besides `schema` and `command`:
 
@@ -1659,7 +1659,7 @@ Besides `schema` and `command`:
 
 ### looks-favourite
 
-`shotseer looks favourite --json`: one object. `looks save|rename|delete|favourite --json`.
+`emba looks favourite --json`: one object. `looks save|rename|delete|favourite --json`.
 
 Besides `schema` and `command`:
 
@@ -1672,7 +1672,7 @@ Besides `schema` and `command`:
 
 ### render
 
-`shotseer render --json`: one object. `render --json`.
+`emba render --json`: one object. `render --json`.
 
 Besides `schema` and `command`:
 
@@ -1691,7 +1691,7 @@ Besides `schema` and `command`:
 
 ### migrate-keepouts
 
-`shotseer migrate-keepouts --json`: one object. `migrate-keepouts --json`.
+`emba migrate-keepouts --json`: one object. `migrate-keepouts --json`.
 
 Besides `schema` and `command`:
 
@@ -1703,7 +1703,7 @@ Besides `schema` and `command`:
 
 ### suggestions
 
-`shotseer suggestions --json`: one object. `suggestions --json`.
+`emba suggestions --json`: one object. `suggestions --json`.
 
 Besides `schema` and `command`:
 
@@ -1714,7 +1714,7 @@ Besides `schema` and `command`:
 
 ### apply-suggestion
 
-`shotseer apply-suggestion --json`: one object. `apply-suggestion --json` and `dismiss-suggestion --json`.
+`emba apply-suggestion --json`: one object. `apply-suggestion --json` and `dismiss-suggestion --json`.
 
 Besides `schema` and `command`:
 
@@ -1727,7 +1727,7 @@ Besides `schema` and `command`:
 
 ### dismiss-suggestion
 
-`shotseer dismiss-suggestion --json`: one object. `apply-suggestion --json` and `dismiss-suggestion --json`.
+`emba dismiss-suggestion --json`: one object. `apply-suggestion --json` and `dismiss-suggestion --json`.
 
 Besides `schema` and `command`:
 
@@ -1740,7 +1740,7 @@ Besides `schema` and `command`:
 
 ### subjects
 
-`shotseer subjects --json`: one object. `subjects --json`.
+`emba subjects --json`: one object. `subjects --json`.
 
 Besides `schema` and `command`:
 
@@ -1754,7 +1754,7 @@ Besides `schema` and `command`:
 
 ### open-in
 
-`shotseer open-in --json`: one object. `open-in --json`.
+`emba open-in --json`: one object. `open-in --json`.
 
 Besides `schema` and `command`:
 

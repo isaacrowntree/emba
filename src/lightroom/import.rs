@@ -1,18 +1,18 @@
-//! Bring a Lightroom Classic catalog's work into a Shotseer library (`shotseer lightroom import`,
+//! Bring a Lightroom Classic catalog's work into a Emba library (`emba lightroom import`,
 //! ADR 0019 "Lightroom catalog import, CLI/agent driven"): flags, stars, colour labels, keywords
 //! (with their hierarchy), captions and IPTC places, and static collections (as hand-picked
-//! Shotseer collections), for the photos the library has. Nothing is moved or copied.
+//! Emba collections), for the photos the library has. Nothing is moved or copied.
 //!
 //! **The catalog is only ever read.** It's opened read-only and immutable; while Lightroom has it
 //! open (a `.lrcat.lock`, or a `-journal`/`-wal` beside it) a private copy is read instead, so a
 //! half-written transaction is never seen and Lightroom's file is never touched.
 //!
-//! **Shotseer's newer work wins.** Each kind (flag, stars, label, keywords, IPTC) goes through the
+//! **Emba's newer work wins.** Each kind (flag, stars, label, keywords, IPTC) goes through the
 //! same rule as sync ([`crate::records::Records::merge`]): Lightroom's value, timed by the photo's
-//! `Adobe_images.touchTime`, replaces Shotseer's only when Shotseer's last change of that kind is
-//! older; otherwise Shotseer's is kept and reported. Lightroom never clears a Shotseer mark (an
-//! unflagged photo in Lightroom leaves Shotseer's flag alone), keywords are added to Shotseer's,
-//! and IPTC fields Lightroom has are laid over Shotseer's.
+//! `Adobe_images.touchTime`, replaces Emba's only when Emba's last change of that kind is
+//! older; otherwise Emba's is kept and reported. Lightroom never clears a Emba mark (an
+//! unflagged photo in Lightroom leaves Emba's flag alone), keywords are added to Emba's,
+//! and IPTC fields Lightroom has are laid over Emba's.
 //!
 //! Schema (the tables and columns read): `AgLibraryRootFolder(absolutePath)`,
 //! `AgLibraryFolder(pathFromRoot, rootFolder)`, `AgLibraryFile(idx_filename, folder)`,
@@ -99,7 +99,7 @@ pub fn open(catalog: &Path) -> Result<Opened> {
         bail!("{} isn't there", catalog.display());
     }
     if in_use(catalog) {
-        let dir = std::env::temp_dir().join(format!("shotseer-lrcat-{}-{}", std::process::id(), crate::records::now_ms()));
+        let dir = std::env::temp_dir().join(format!("emba-lrcat-{}-{}", std::process::id(), crate::records::now_ms()));
         std::fs::create_dir_all(&dir)?;
         let name = catalog.file_name().context("no file name")?;
         let copy = dir.join(name);
@@ -130,7 +130,7 @@ pub struct LrPhoto {
     /// "pick", "reject" or none.
     pub flag: Option<String>,
     pub stars: Option<u8>,
-    /// Lightroom's label name as it is (mapped to Shotseer's later).
+    /// Lightroom's label name as it is (mapped to Emba's later).
     pub label: Option<String>,
     pub keywords: Vec<String>,
     pub iptc: Iptc,
@@ -193,7 +193,7 @@ fn read_conn(conn: &Connection) -> Result<Catalog> {
                 "SELECT i.id_local, r.absolutePath || fo.pathFromRoot || f.idx_filename, i.pick, i.rating, NULL, NULL, i.masterImage {FROM}"
             );
             let v = rows(conn, &basic, get).context("this doesn't look like a Lightroom Classic catalog (no photos table)")?;
-            c.notes.push(format!("colour labels and change times not read ({e}): every Lightroom value counts as older than Shotseer's"));
+            c.notes.push(format!("colour labels and change times not read ({e}): every Lightroom value counts as older than Emba's"));
             v
         }
     };
@@ -362,7 +362,7 @@ pub struct FolderMap {
 pub struct Change {
     pub photo: String,
     pub kind: String,
-    pub shotseer: Value,
+    pub emba: Value,
     pub lightroom: Value,
 }
 
@@ -370,13 +370,13 @@ pub struct Change {
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct CollectionPlan {
     pub name: String,
-    /// The Shotseer collection's id (the same on every import of this catalog).
+    /// The Emba collection's id (the same on every import of this catalog).
     pub id: String,
     /// Photos it holds that the library has, and those it doesn't.
     pub photos: usize,
     pub missing: usize,
     /// "new", "updated", "same", or "skipped" (smart collections: their rules aren't translated;
-    /// a Shotseer collection of the same name that isn't this one: kept).
+    /// a Emba collection of the same name that isn't this one: kept).
     pub action: String,
     pub note: Option<String>,
     #[serde(skip)]
@@ -392,11 +392,11 @@ pub struct Plan {
     pub folders: Vec<FolderMap>,
     /// Values taken from Lightroom.
     pub changes: Vec<Change>,
-    /// Values Shotseer changed after Lightroom last touched the photo: kept as they are.
+    /// Values Emba changed after Lightroom last touched the photo: kept as they are.
     pub kept: Vec<Change>,
     pub collections: Vec<CollectionPlan>,
     pub virtual_copies: usize,
-    /// Lightroom colour labels with names Shotseer doesn't use (custom label sets), left out.
+    /// Lightroom colour labels with names Emba doesn't use (custom label sets), left out.
     pub unknown_labels: Vec<String>,
     pub notes: Vec<String>,
     #[serde(skip)]
@@ -475,7 +475,7 @@ pub fn plan(cat: &Catalog, library: &Path, catalog_id: &str) -> Result<Plan> {
             }
         }
         if !ph.keywords.is_empty() {
-            // Added to what Shotseer has, never instead of it.
+            // Added to what Emba has, never instead of it.
             let mut k: Vec<String> =
                 current.values.get("keywords.json").and_then(|v| serde_json::from_value(v.clone()).ok()).unwrap_or_default();
             for x in &ph.keywords {
@@ -506,7 +506,7 @@ pub fn plan(cat: &Catalog, library: &Path, catalog_id: &str) -> Result<Plan> {
             put("iptc.json", serde_json::to_value(i)?);
         }
         if ph.touched_ms.is_none() {
-            // No change time from Lightroom: Shotseer's own value stays (said so).
+            // No change time from Lightroom: Emba's own value stays (said so).
             let keep: Vec<String> = theirs
                 .values
                 .iter()
@@ -517,14 +517,14 @@ pub fn plan(cat: &Catalog, library: &Path, catalog_id: &str) -> Result<Plan> {
                 let lr = theirs.values.remove(&k).unwrap_or_default();
                 theirs.changed.remove(&k);
                 let mine = current.values.get(&k).cloned().unwrap_or_default();
-                p.kept.push(Change { photo: rel.clone(), kind: kind_word(&k).into(), shotseer: mine, lightroom: lr });
+                p.kept.push(Change { photo: rel.clone(), kind: kind_word(&k).into(), emba: mine, lightroom: lr });
             }
         }
         if theirs.values.is_empty() {
             continue;
         }
         for (kind, outcome, mine, lr) in records.merge(&rel, &theirs)? {
-            let c = Change { photo: rel.clone(), kind: kind_word(&kind).into(), shotseer: mine, lightroom: lr };
+            let c = Change { photo: rel.clone(), kind: kind_word(&kind).into(), emba: mine, lightroom: lr };
             match outcome {
                 Outcome::Applied => p.changes.push(c),
                 Outcome::KeptMine => p.kept.push(c),
@@ -547,10 +547,10 @@ pub fn plan(cat: &Catalog, library: &Path, catalog_id: &str) -> Result<Plan> {
             CollectionPlan { name: c.name.clone(), id: id.clone(), photos: rels.len(), missing, action: String::new(), note: None, rels };
         if c.smart {
             cp.action = "skipped".into();
-            cp.note = Some("a smart collection: its rules aren't translated (make it again with `shotseer collections add`)".into());
+            cp.note = Some("a smart collection: its rules aren't translated (make it again with `emba collections add`)".into());
         } else if existing.iter().any(|x| x.id != id && x.name.eq_ignore_ascii_case(&c.name)) {
             cp.action = "skipped".into();
-            cp.note = Some("Shotseer already has a collection with this name: kept yours".into());
+            cp.note = Some("Emba already has a collection with this name: kept yours".into());
         } else if existing.iter().any(|x| x.id == id) {
             let same = lists.get(&id).is_some_and(|l| *l == cp.rels);
             cp.action = if same { "same" } else { "updated" }.into();

@@ -59,7 +59,7 @@ fn main() {
     };
 
     // Whole shots, in card order, up to the size cap.
-    let items = shotseer::card::scan(&card);
+    let items = emba::card::scan(&card);
     let mut groups: BTreeMap<String, u64> = BTreeMap::new();
     for i in &items {
         *groups.entry(i.group.clone()).or_default() += i.size;
@@ -92,8 +92,8 @@ fn main() {
         }
         std::fs::create_dir_all(&dest).unwrap();
         std::fs::write(dest.join(".ingest"), "").unwrap();
-        let opts = shotseer::plan::PlanOptions {
-            photos: Some(shotseer::plan::StreamOptions {
+        let opts = emba::plan::PlanOptions {
+            photos: Some(emba::plan::StreamOptions {
                 dest: dest.join("photos"),
                 layout: "{year}/{date}".into(),
                 keep_companions: true,
@@ -101,15 +101,15 @@ fn main() {
             }),
             videos: None,
             day_starts_at_hour: 5,
-            mode: shotseer::plan::Mode::Copy,
+            mode: emba::plan::Mode::Copy,
             only_groups: None,
             day_names: Default::default(),
             video_names: Default::default(),
             segment: None,
             verify: mode != "copy",
         };
-        let plan = shotseer::plan::build_from_items(&card, items, &opts).expect("plan");
-        let out = shotseer::plan::execute(plan, &shotseer::plan::Progress::default());
+        let plan = emba::plan::build_from_items(&card, items, &opts).expect("plan");
+        let out = emba::plan::execute(plan, &emba::plan::Progress::default());
         (out.bytes, out.verified, out.errors.len())
     };
     let secs = t.elapsed().as_secs_f64();

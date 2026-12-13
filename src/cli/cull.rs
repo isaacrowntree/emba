@@ -63,11 +63,11 @@ pub struct StackOut {
 struct Marks;
 impl Marks {
     fn of(paths: &[PathBuf]) -> Vec<MarksOut> {
-        let Some(root) = paths.first().and_then(|p| shotseer::library::root_of(&std::path::absolute(p).unwrap_or(p.clone()))) else {
+        let Some(root) = paths.first().and_then(|p| emba::library::root_of(&std::path::absolute(p).unwrap_or(p.clone()))) else {
             return vec![MarksOut::default(); paths.len()];
         };
         let (flags, stars, labels) =
-            (shotseer::library::load_flags(&root), shotseer::library::load_ratings(&root), shotseer::library::load_labels(&root));
+            (emba::library::load_flags(&root), emba::library::load_ratings(&root), emba::library::load_labels(&root));
         paths
             .iter()
             .map(|p| {
@@ -80,9 +80,9 @@ impl Marks {
 }
 
 pub fn run_cull(dir: &std::path::Path, faces: bool) -> Result<()> {
-    use shotseer::cull;
-    let items = shotseer::browse::day_items(dir);
-    let mut groups: std::collections::BTreeMap<String, Vec<&shotseer::media::Item>> = Default::default();
+    use emba::cull;
+    let items = emba::browse::day_items(dir);
+    let mut groups: std::collections::BTreeMap<String, Vec<&emba::media::Item>> = Default::default();
     for i in items.iter().filter(|i| !i.kind.is_video()) {
         groups.entry(i.group.clone()).or_default().push(i);
     }
@@ -90,14 +90,14 @@ pub fn run_cull(dir: &std::path::Path, faces: bool) -> Result<()> {
         .values()
         .filter_map(|f| cull::primary(f).map(|p| (p.file_stem().unwrap_or_default().to_string_lossy().into_owned(), p)))
         .collect();
-    shots.sort_by_key(|(_, p)| shotseer::media::Item::from_path(p).map(|i| i.taken));
+    shots.sort_by_key(|(_, p)| emba::media::Item::from_path(p).map(|i| i.taken));
     let started = std::time::Instant::now();
     let mut cache = cull::Cache::load();
     let paths: Vec<PathBuf> = shots.iter().map(|(_, p)| p.clone()).collect();
     // Face checks when the face engine is there (macOS: built in; elsewhere the face-models component).
-    let engine = if faces { shotseer::faces::Engine::load() } else { None };
+    let engine = if faces { emba::faces::Engine::load() } else { None };
     if faces && engine.is_none() {
-        eprintln!("Face checks are off: install the face models with `shotseer components --install`.");
+        eprintln!("Face checks are off: install the face models with `emba components --install`.");
     }
     let signals = cull::measure_all_with(&paths, &mut cache, engine.as_ref());
     cache.save();
@@ -176,10 +176,10 @@ pub fn run_cull(dir: &std::path::Path, faces: bool) -> Result<()> {
 }
 
 /// The cull's measurements of `paths` (cached; faces when the face engine is there).
-fn signals_of(paths: &[PathBuf]) -> Vec<Option<shotseer::cull::Signals>> {
-    let mut cache = shotseer::cull::Cache::load();
-    let engine = shotseer::faces::Engine::load();
-    let s = shotseer::cull::measure_all_with(paths, &mut cache, engine.as_ref());
+fn signals_of(paths: &[PathBuf]) -> Vec<Option<emba::cull::Signals>> {
+    let mut cache = emba::cull::Cache::load();
+    let engine = emba::faces::Engine::load();
+    let s = emba::cull::measure_all_with(paths, &mut cache, engine.as_ref());
     cache.save();
     s
 }
@@ -192,7 +192,7 @@ pub struct CoverageOut {
     pub saved: bool,
     pub dry_run: bool,
     /// Each name on the list, in its order (empty: the day has no list).
-    pub people: Vec<shotseer::coverage::Covered>,
+    pub people: Vec<emba::coverage::Covered>,
 }
 
 /// The library a day folder belongs to.
@@ -201,13 +201,12 @@ fn library_of_day(day: &std::path::Path) -> Result<PathBuf> {
         return Err(fail(Code::NotFound, format!("{} isn't a folder", day.display())));
     }
     let abs = std::path::absolute(day)?;
-    shotseer::library::root_of(&abs.join("x"))
-        .ok_or_else(|| fail(Code::NotALibrary, format!("{} isn't in a shotseer library", day.display())))
+    emba::library::root_of(&abs.join("x")).ok_or_else(|| fail(Code::NotALibrary, format!("{} isn't in a emba library", day.display())))
 }
 
-/// `shotseer coverage DAY [--names …] [--save] [--dry-run]` (E-A2).
+/// `emba coverage DAY [--names …] [--save] [--dry-run]` (E-A2).
 pub fn coverage(day: &std::path::Path, names: Option<String>, save: bool, dry_run: bool) -> Result<()> {
-    use shotseer::coverage;
+    use emba::coverage;
     let lib = library_of_day(day)?;
     let names = names.map(|n| coverage::parse_names(&n));
     let saved = match (&names, save) {
@@ -248,8 +247,7 @@ fn photos_in_library(files: &[PathBuf]) -> Result<(PathBuf, Vec<PathBuf>)> {
             return Err(fail(Code::NotFound, format!("{} isn't there", f.display())));
         }
         let a = std::path::absolute(f)?;
-        let root = shotseer::library::root_of(&a)
-            .ok_or_else(|| fail(Code::NotALibrary, format!("{} isn't in a shotseer library", f.display())))?;
+        let root = emba::library::root_of(&a).ok_or_else(|| fail(Code::NotALibrary, format!("{} isn't in a emba library", f.display())))?;
         match &lib {
             Some(l) if *l != root => return Err(fail(Code::Usage, "the photos are in different libraries")),
             Some(_) => {}
@@ -280,7 +278,7 @@ pub struct UnstackOut {
     pub photos: Vec<PathBuf>,
 }
 
-/// `shotseer stack FILES… [--top FILE] [--dry-run]`.
+/// `emba stack FILES… [--top FILE] [--dry-run]`.
 pub fn stack(files: &[PathBuf], top: Option<&std::path::Path>, dry_run: bool) -> Result<()> {
     let (lib, photos) = photos_in_library(files)?;
     let top = match top {
@@ -293,7 +291,7 @@ pub fn stack(files: &[PathBuf], top: Option<&std::path::Path>, dry_run: bool) ->
         }
         None => photos[0].clone(),
     };
-    let id = if dry_run { None } else { Some(shotseer::stacks::stack(&lib, &photos, Some(&top))?) };
+    let id = if dry_run { None } else { Some(emba::stacks::stack(&lib, &photos, Some(&top))?) };
     say!(
         "{} {} photos{}.",
         if dry_run { "Would stack" } else { "Stacked" },
@@ -306,11 +304,11 @@ pub fn stack(files: &[PathBuf], top: Option<&std::path::Path>, dry_run: bool) ->
     Ok(())
 }
 
-/// `shotseer unstack FILES… [--dry-run]`.
+/// `emba unstack FILES… [--dry-run]`.
 pub fn unstack(files: &[PathBuf], dry_run: bool) -> Result<()> {
     let (lib, photos) = photos_in_library(files)?;
     if !dry_run {
-        shotseer::stacks::unstack(&lib, &photos)?;
+        emba::stacks::unstack(&lib, &photos)?;
     }
     let n = photos.len();
     say!(
@@ -338,7 +336,7 @@ pub fn unstack(files: &[PathBuf], dry_run: bool) -> Result<()> {
 pub struct ClocksOut {
     pub library: PathBuf,
     /// Body (make, model, #serial) → milliseconds added to its times.
-    pub offsets: shotseer::timeline::Offsets,
+    pub offsets: emba::timeline::Offsets,
 }
 
 /// `clocks match --json`: the body moved and its offset now.
@@ -347,7 +345,7 @@ pub struct ClockMatchOut {
     pub library: PathBuf,
     pub dry_run: bool,
     #[serde(flatten)]
-    pub lined_up: shotseer::timeline::LinedUp,
+    pub lined_up: emba::timeline::LinedUp,
 }
 
 /// `clocks reset --json`.
@@ -356,13 +354,13 @@ pub struct ClockResetOut {
     pub library: PathBuf,
     pub dry_run: bool,
     /// The offsets forgotten (or, on a dry run, that would be).
-    pub forgotten: shotseer::timeline::Offsets,
+    pub forgotten: emba::timeline::Offsets,
 }
 
-/// `shotseer clocks list|match A B|reset [--library L]` (E-A7).
+/// `emba clocks list|match A B|reset [--library L]` (E-A7).
 pub fn clocks(cmd: crate::ClocksCmd, library: Option<PathBuf>) -> Result<()> {
     use crate::ClocksCmd;
-    use shotseer::timeline;
+    use emba::timeline;
     let lib = match (library, &cmd) {
         (Some(l), _) => crate::cli::find::library_or_default(Some(l))?,
         (None, ClocksCmd::Match { reference, .. }) => photos_in_library(std::slice::from_ref(reference))?.0,
@@ -419,10 +417,10 @@ pub struct ProfileChangeOut {
     pub done: String,
     /// The profile as it is now (unchanged on a dry run).
     #[serde(flatten)]
-    pub profile: shotseer::ml::profile::ProfileInfo,
+    pub profile: emba::ml::profile::ProfileInfo,
 }
 
-fn say_profile(i: &shotseer::ml::profile::ProfileInfo) {
+fn say_profile(i: &emba::ml::profile::ProfileInfo) {
     say!("{}", i.path);
     if i.learned {
         say!("Learned from {} picks ({} photos){}", i.picks, i.trained_on, i.from.as_ref().map(|f| format!(", {f}")).unwrap_or_default());
@@ -436,10 +434,10 @@ fn say_profile(i: &shotseer::ml::profile::ProfileInfo) {
     );
 }
 
-/// `shotseer profile show|reset|export F|import F|learn on|off [--library L]` (E-A5).
+/// `emba profile show|reset|export F|import F|learn on|off [--library L]` (E-A5).
 pub fn profile(cmd: crate::ProfileCmd, library: Option<PathBuf>) -> Result<()> {
     use crate::ProfileCmd;
-    use shotseer::ml::profile;
+    use emba::ml::profile;
     let lib = crate::cli::find::library_or_default(library)?;
     let (command, dry_run, done) = match cmd {
         ProfileCmd::Show => {

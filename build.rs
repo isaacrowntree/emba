@@ -1,5 +1,5 @@
 //! Windows gives a program's main thread 1 MB of stack; building the CLI's whole clap tree (every command
-//! and flag) needs more, so `shotseer` overflowed on start. 16 MB, as the main thread has on macOS
+//! and flag) needs more, so `emba` overflowed on start. 16 MB, as the main thread has on macOS
 //! (8 MB) and Linux (8 MB) with room to spare. The main thread itself must stay: the Mac's USB tether runs
 //! its event loop there, so the CLI can't move to a spawned thread instead.
 fn main() {

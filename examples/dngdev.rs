@@ -7,13 +7,13 @@ fn main() {
     for (i, f) in a[3..].iter().enumerate() {
         let p = std::path::Path::new(f);
         let t = std::time::Instant::now();
-        let img = shotseer::dng::develop(p, max);
+        let img = emba::dng::develop(p, max);
         println!("{f}: {:?} {:?}", img.as_ref().map(|i| i.dimensions()), t.elapsed());
         if let Some(img) = img {
             img.save(out.join(format!("{i:03}_dev.png"))).unwrap();
         }
-        if let Some(shotseer::preview::Preview::Rgb { width, height, data }) =
-            shotseer::preview::embedded(p, 0).filter(|x| matches!(x, shotseer::preview::Preview::Rgb { .. }))
+        if let Some(emba::preview::Preview::Rgb { width, height, data }) =
+            emba::preview::embedded(p, 0).filter(|x| matches!(x, emba::preview::Preview::Rgb { .. }))
         {
             image::RgbImage::from_raw(width, height, data).unwrap().save(out.join(format!("{i:03}_adobe.png"))).unwrap();
         }

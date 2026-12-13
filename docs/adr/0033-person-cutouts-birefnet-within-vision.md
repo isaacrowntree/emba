@@ -42,7 +42,7 @@ an MLX port would be weeks of work.
   Without it: Vision's person cut-out, as before.
 - **One worker per session**: started on first use, kept loaded, stopped after 10 minutes idle; a crash
   fails that picture and the next starts a new worker; a model that won't load is not retried for 10
-  minutes. Cut-outs are cached by picture content (`<cache>/shotseer/masks`).
+  minutes. Cut-outs are cached by picture content (`<cache>/emba/masks`).
 - **In the app the cut-out is made in the background**: until it lands Vision's mask stands in, held in
   memory only (never written to the matte/people caches), and when it lands (or fails for good) the photo's
   entries are dropped and `matte-ready` tells the Edit view to fetch its matte again. The CLI waits for it.
@@ -56,5 +56,5 @@ an MLX port would be weeks of work.
   isn't redrawn when the cut-out lands (until the edit changes or the cache is cleared).
 - An export started before a photo's cut-out lands uses Vision's stand-in.
 - A 1.1 GB download, ~1.6 GB on disk (weights, PyTorch in `site/`, uv's Python); about a second per photo on the GPU once the worker is loaded (~15 s for the first after a start: PyTorch import, model load, Metal kernels).
-- Tests use a fake worker (`shotseer tools fake-masks`, `SHOTSEER_TEST_MASK_WORKER`): no model in CI.
+- Tests use a fake worker (`emba tools fake-masks`, `EMBA_TEST_MASK_WORKER`): no model in CI.
 - If SAM 3 opens up (or a smaller model does better), it becomes another `Source`; nothing else changes.

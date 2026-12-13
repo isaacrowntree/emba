@@ -1,11 +1,11 @@
-//! One registry of everything shotseer keeps about a photo, keyed by its path in the library
-//! (ADR 0020). Every store under `<library>/.shotseer/` that is keyed by photo path implements
+//! One registry of everything emba keeps about a photo, keyed by its path in the library
+//! (ADR 0020). Every store under `<library>/.emba/` that is keyed by photo path implements
 //! [`PhotoStore`] and is listed in [`registry`]; everything else there is declared in
 //! [`NOT_PER_PHOTO`] with the reason it needn't follow a photo. `tests::every_state_file_is_registered`
 //! fails on a store that is neither.
 //!
 //! Movers never touch a store directly: a folder rename, Tidy, re-attaching photos moved outside
-//! Shotseer ([`reattach`]) re-key through [`rekey`]; sync freeing a copy goes through [`forget`];
+//! Emba ([`reattach`]) re-key through [`rekey`]; sync freeing a copy goes through [`forget`];
 //! copying into another library, sync and arrival go through [`export`] / [`import`] (what may
 //! travel where is each store's [`Travels`], narrowed by the caller's [`Carry`]).
 
@@ -115,9 +115,9 @@ pub type Bundle = BTreeMap<String, Value>;
 pub trait PhotoStore: Sync {
     /// Short name (also the key in a [`Bundle`]).
     fn name(&self) -> &'static str;
-    /// Entries in `.shotseer` this store owns: file names, `dir/` for a folder, `*` as a wildcard.
+    /// Entries in `.emba` this store owns: file names, `dir/` for a folder, `*` as a wildcard.
     fn entries(&self) -> &'static [&'static str];
-    /// The user's own work (marks, edits, names): a photo with state here "has shotseer state", so
+    /// The user's own work (marks, edits, names): a photo with state here "has emba state", so
     /// re-attaching never moves another photo's state onto it.
     fn user_state(&self) -> bool;
     fn travels(&self) -> Travels;
@@ -161,7 +161,7 @@ pub fn registry() -> &'static [&'static dyn PhotoStore] {
     ]
 }
 
-/// Everything else in `.shotseer`, and why it needn't follow a photo.
+/// Everything else in `.emba`, and why it needn't follow a photo.
 pub const NOT_PER_PHOTO: &[(&str, &str)] = &[
     ("library-id", "the library's identity, not a photo's"),
     ("name-migration-pending", "a marker: sidecars still to move to the new XMP namespace (old_name)"),
@@ -184,7 +184,7 @@ pub const NOT_PER_PHOTO: &[(&str, &str)] = &[
     ("*.tmp", "a write in progress"),
 ];
 
-/// Does `name` (a `.shotseer` entry; folders end in `/`) match `pattern` (one `*` at most)?
+/// Does `name` (a `.emba` entry; folders end in `/`) match `pattern` (one `*` at most)?
 pub fn entry_matches(pattern: &str, name: &str) -> bool {
     match pattern.split_once('*') {
         None => pattern == name,
@@ -192,7 +192,7 @@ pub fn entry_matches(pattern: &str, name: &str) -> bool {
     }
 }
 
-/// Is this `.shotseer` entry a registered store's or declared as not per-photo?
+/// Is this `.emba` entry a registered store's or declared as not per-photo?
 pub fn accounted_for(name: &str) -> bool {
     registry().iter().flat_map(|s| s.entries().iter()).chain(NOT_PER_PHOTO.iter().map(|(p, _)| p)).any(|p| entry_matches(p, name))
 }
@@ -306,8 +306,8 @@ pub(crate) mod b64 {
 }
 
 /// Photos that just arrived in this library (imported, tidied in, found by a scan) and have no
-/// shotseer state here: take their marks and edit from their sidecar (`xmp::carried`: what
-/// Lightroom or another library's shotseer wrote there). Photos with any record are left alone.
+/// emba state here: take their marks and edit from their sidecar (`xmp::carried`: what
+/// Lightroom or another library's emba wrote there). Photos with any record are left alone.
 /// Returns how many photos gained something.
 pub fn arrive(lib: &Path, photos: &[RelPath]) -> Result<usize> {
     let recs = crate::records::Records::load(lib);

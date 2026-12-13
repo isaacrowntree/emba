@@ -1,11 +1,11 @@
-// Performance marks (docs/research/perf, `cargo xtask perf`). The app sets `window.__SHOTSEER_PERF__` only
-// when SHOTSEER_PERF is set (app/src/perf.rs); otherwise every function here returns at once and the
+// Performance marks (docs/research/perf, `cargo xtask perf`). The app sets `window.__EMBA_PERF__` only
+// when EMBA_PERF is set (app/src/perf.rs); otherwise every function here returns at once and the
 // scenario driver (./perfscript) is never loaded.
 import { commands } from "./bindings";
 import { problemOf } from "./messages.svelte";
 
 type Cfg = { script: string | null; args: Record<string, unknown> };
-const cfg: Cfg | undefined = (window as unknown as { __SHOTSEER_PERF__?: Cfg }).__SHOTSEER_PERF__;
+const cfg: Cfg | undefined = (window as unknown as { __EMBA_PERF__?: Cfg }).__EMBA_PERF__;
 /** Tracing this run? */
 export const perfOn = !!cfg;
 

@@ -1,4 +1,4 @@
-"""Shotseer's person cut-out worker (`shotseer::masks::worker`): BiRefNet-portrait kept loaded, one
+"""Emba's person cut-out worker (`emba::masks::worker`): BiRefNet-portrait kept loaded, one
 picture at a time over JSON lines.
 
 Run as `python -I birefnet_worker.py --weights <birefnet-portrait.safetensors>` with the component's

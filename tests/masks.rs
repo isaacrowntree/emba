@@ -1,10 +1,10 @@
-//! The person cut-out worker (ADR 0033) against the fake one (`shotseer tools fake-masks`): no
+//! The person cut-out worker (ADR 0033) against the fake one (`emba tools fake-masks`): no
 //! model, no download. One test, in steps: the worker, the cache and the background queue are one
 //! per process, and so are the environment variables that pick them.
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "test")]
 
+use emba::masks::{self, Concept, cutout};
 use image::{GrayImage, Rgb, RgbImage};
-use shotseer::masks::{self, Concept, cutout};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -35,9 +35,9 @@ fn set(name: &str, v: impl AsRef<std::ffi::OsStr>) {
 #[test]
 fn the_worker_stays_loaded_queues_and_degrades() {
     let tmp = tempfile::tempdir().unwrap();
-    set("SHOTSEER_MASKS_CACHE", tmp.path().join("cache"));
-    set("SHOTSEER_COMPONENTS", tmp.path().join("components")); // nothing installed
-    let worker = serde_json::to_string(&[env!("CARGO_BIN_EXE_shotseer"), "tools", "fake-masks"]).unwrap();
+    set("EMBA_MASKS_CACHE", tmp.path().join("cache"));
+    set("EMBA_COMPONENTS", tmp.path().join("components")); // nothing installed
+    let worker = serde_json::to_string(&[env!("CARGO_BIN_EXE_emba"), "tools", "fake-masks"]).unwrap();
 
     // Not installed: no cut-out, and the subject concept has no other source.
     assert!(matches!(cutout::get(&picture(10, 30, 1), None), cutout::Cut::No));
@@ -45,7 +45,7 @@ fn the_worker_stays_loaded_queues_and_degrades() {
     assert_eq!(masks::person_tag(), "cutout=none");
 
     // Made on the spot (the CLI's way), by one worker for every picture.
-    set("SHOTSEER_TEST_MASK_WORKER", &worker);
+    set("EMBA_TEST_MASK_WORKER", &worker);
     assert_eq!(masks::person_tag(), "cutout=test");
     let a = picture(10, 30, 2);
     let cutout::Cut::Ready(m) = cutout::get(&a, None) else { panic!("a cut-out") };
@@ -84,7 +84,7 @@ fn the_worker_stays_loaded_queues_and_degrades() {
     // A worker that dies mid-session: that picture fails (Vision's stands in, not kept), the next
     // one starts a new worker.
     cutout::stop();
-    set("SHOTSEER_FAKE_MASKS", "die-after=1");
+    set("EMBA_FAKE_MASKS", "die-after=1");
     assert!(matches!(cutout::get(&picture(1, 9, 5), None), cutout::Cut::Ready(_)));
     let first = cutout::worker_pid();
     assert!(matches!(cutout::get(&picture(1, 9, 6), None), cutout::Cut::Failed));
@@ -97,7 +97,7 @@ fn the_worker_stays_loaded_queues_and_degrades() {
     // (The worker exits on its next picture, so asking it again would show as a new worker.)
     for (flag, seed) in [("garbage", 20u8), ("bad-size", 21)] {
         cutout::stop();
-        set("SHOTSEER_FAKE_MASKS", format!("{flag},die-after=1"));
+        set("EMBA_FAKE_MASKS", format!("{flag},die-after=1"));
         let p = picture(3, 12, seed);
         assert!(matches!(cutout::get(&p, None), cutout::Cut::Failed), "{flag}");
         let pid = cutout::worker_pid();
@@ -109,22 +109,22 @@ fn the_worker_stays_loaded_queues_and_degrades() {
     // A worker that hangs: the picture fails after the answer timeout, the worker is killed and
     // reaped, and the next picture gets a new one at once instead of waiting it out too.
     cutout::stop();
-    set("SHOTSEER_TEST_MASK_ANSWER_MS", "500");
-    set("SHOTSEER_FAKE_MASKS", "hang");
+    set("EMBA_TEST_MASK_ANSWER_MS", "500");
+    set("EMBA_FAKE_MASKS", "hang");
     let t = Instant::now();
     assert!(matches!(cutout::get(&picture(4, 14, 30), None), cutout::Cut::Failed));
     let hung = cutout::worker_pid();
     assert!(t.elapsed() < Duration::from_secs(10), "within the timeout");
     assert_eq!(hung, None, "the hung worker is gone");
-    set("SHOTSEER_FAKE_MASKS", "");
+    set("EMBA_FAKE_MASKS", "");
     let t = Instant::now();
     assert!(matches!(cutout::get(&picture(4, 14, 31), None), cutout::Cut::Ready(_)), "a new worker");
     assert!(t.elapsed() < Duration::from_secs(10));
-    set("SHOTSEER_TEST_MASK_ANSWER_MS", "120000");
+    set("EMBA_TEST_MASK_ANSWER_MS", "120000");
 
     // A model that won't load: every picture fails, quickly (not retried for a while).
     cutout::stop();
-    set("SHOTSEER_FAKE_MASKS", "no-model");
+    set("EMBA_FAKE_MASKS", "no-model");
     assert!(matches!(cutout::get(&picture(2, 8, 8), None), cutout::Cut::Failed));
     let t = Instant::now();
     assert!(matches!(cutout::get(&picture(2, 8, 9), None), cutout::Cut::Failed));

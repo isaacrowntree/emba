@@ -24,7 +24,7 @@ of its burst") show as a hollow dot labelled Suggested, never ★, never counted
 **D4. Keys** (ADR 0011; Lightroom Classic defaults unless listed):
 - Tab is never a shortcut (keyboard navigation). Side panels: F7 (left: sidebar) and F8 (right: inspector/develop),
   as in Lightroom.
-- Backspace/Delete do nothing (Lightroom deletes; shotseer never deletes from a shortcut). Back = Alt+← (Windows),
+- Backspace/Delete do nothing (Lightroom deletes; emba never deletes from a shortcut). Back = Alt+← (Windows),
   ⌘[ (Mac); Forward = Alt+→ / ⌘]. The one exception (stream DUST2, J5-11): in Edit's Spot tool they remove the
   selected hand spot, as in Lightroom (an undoable edit; never a file).
 - G grid, E loupe, D develop (no toggling), R crop, Z zoom, F full screen, `\` before.
@@ -58,7 +58,7 @@ of `global.css` and checks every pair the UI draws against WCAG 2.2 AA in both t
 check moved `--faint` to L 0.68 (dark) / 0.48 (light), the light `--danger`/`--ok`/`--accent-text` a little darker,
 and added `--warn` (orange, for "one copy only": amber stays the pick's), `--stage-*` (dark in both themes; inside
 `.on-stage` the chrome's tokens are the stage's) and `--scrim` for chips over photos.
-Rebrand (Shotseer, direction C "Burst"): the accent is ultraviolet instead of amber: `--accent` oklch(0.76 0.125 292)
+Rebrand (Emba, direction C "Burst"): the accent is ultraviolet instead of amber: `--accent` oklch(0.76 0.125 292)
 dark / oklch(0.56 0.15 290) light (white ink), `--accent-text` the dark value / oklch(0.50 0.155 290). The light
 fill is too dark for the stage, so `--stage-accent` (+ `-ink`, `-soft`) carries the dark theme's violet there and
 over photos (`.on-stage` maps `--accent` to it, as it does `--focus`). Apart from `--suggest` by ΔE(OKLab) 10.7 dark /

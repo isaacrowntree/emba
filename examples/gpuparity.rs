@@ -8,17 +8,17 @@
 //! a mask and a people matte, Pop and Sheen with keep-outs, Mist and Halation, the vignette, the Face
 //! retouch through a facial-skin map.
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "a benchmark or check run by hand: a panic is its error report")]
+use emba::develop::grade::{Ellipse, Mask, SubjectShape};
+use emba::develop::matte::{Matte, OutputMap, Placed};
+use emba::develop::people::{LiftRole, PersonRole};
+use emba::develop::skin::{self, SkinMap};
+use emba::develop::{Edit, geometry, keepout, spots, tone};
+use emba::dust::remove::find_heal;
+use emba::dust::synth::{Truth, scene};
+use emba::dust::{Spot, to_upright};
+use emba::lens::model::Correction;
+use emba::preview::{Layer, orient, turn};
 use image::{Rgb, RgbImage};
-use shotseer::develop::grade::{Ellipse, Mask, SubjectShape};
-use shotseer::develop::matte::{Matte, OutputMap, Placed};
-use shotseer::develop::people::{LiftRole, PersonRole};
-use shotseer::develop::skin::{self, SkinMap};
-use shotseer::develop::{Edit, geometry, keepout, spots, tone};
-use shotseer::dust::remove::find_heal;
-use shotseer::dust::synth::{Truth, scene};
-use shotseer::dust::{Spot, to_upright};
-use shotseer::lens::model::Correction;
-use shotseer::preview::{Layer, orient, turn};
 use std::sync::Arc;
 
 /// A colourful scene over the dusty one: skin, purple, saturated patches, dark hair strands against a
@@ -357,7 +357,7 @@ fn main() {
         let mut r = keepout::resolve(&e, upright);
         let m = c.matte.then(|| Arc::new(matte(upright)));
         let (map, exposure, knee) =
-            (OutputMap::new(r.quarter, &r.geometry_of(), upright), r.exposure, shotseer::develop::process(r.sanitize().process).knee);
+            (OutputMap::new(r.quarter, &r.geometry_of(), upright), r.exposure, emba::develop::process(r.sanitize().process).knee);
         if let (Some(m), Some(mask)) = (&m, r.mask.as_mut()) {
             mask.matte = Some(Arc::new(Placed { matte: m.clone(), map, exposure, knee }));
         }
@@ -370,7 +370,7 @@ fn main() {
         spots(&mut img, &e, o);
         let lc = lens();
         if c.lens {
-            img = shotseer::lens::correct(&img, &lc, Layer::Light);
+            img = emba::lens::correct(&img, &lc, Layer::Light);
         }
         let mut out = geometry(&img, &e);
         tone(&mut out, &r);

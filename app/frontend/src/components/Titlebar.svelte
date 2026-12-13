@@ -22,8 +22,8 @@
       { label: "Settings…", keys: kbd("settings"), run: () => (app.settingsOpen = "normal") },
       "sep",
       { label: "Close window", keys: "Alt+F4", run: () => getCurrentWindow().close() },
-      // stream ONBOARD (J1-07): closing leaves Shotseer running; this is the way out.
-      { label: "Quit Shotseer", run: () => commands.firstCloseAnswer(true).catch(() => {}) },
+      // stream ONBOARD (J1-07): closing leaves Emba running; this is the way out.
+      { label: "Quit Emba", run: () => commands.firstCloseAnswer(true).catch(() => {}) },
     ],
     // Stream DUST (ADR 0007): the photo in Edit's sensor dust (its Spots & dust section has the same).
     Photo: () => [
@@ -48,7 +48,7 @@
       { label: "Report a problem…", run: () => (app.reportOpen = true) },
       { label: "Show logs", run: () => commands.showLogs().catch((e) => say.fail("show the logs", e)) },
       "sep",
-      { label: `Shotseer ${app.info?.version ?? ""}`, run: () => {}, disabled: true },
+      { label: `Emba ${app.info?.version ?? ""}`, run: () => {}, disabled: true },
     ],
   };
   function run(i: Item) {
@@ -65,7 +65,7 @@
   <header class="titlebar chrome" class:mac={platform === "mac"} data-tauri-drag-region>
     {#if platform !== "mac"}
       <img src="/logo.svg" alt="" width="16" height="16" data-tauri-drag-region />
-      <span class="name" data-tauri-drag-region>Shotseer</span>
+      <span class="name" data-tauri-drag-region>Emba</span>
     {/if}
     <nav class="menus" aria-label="Menu">
       {#each Object.keys(menus) as m (m)}

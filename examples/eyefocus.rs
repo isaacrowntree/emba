@@ -5,9 +5,9 @@
 //! now; each shot whose eye verdict (focus missed the eyes, eyes closed) is set either way is listed
 //! with its main faces' numbers, and its largest main face's head is saved to the crops folder to look
 //! at. Reads the photos only;
-//! `SHOTSEER_LOG=debug` adds each face's sunglasses and eye-focus numbers. Nothing is cached.
+//! `EMBA_LOG=debug` adds each face's sunglasses and eye-focus numbers. Nothing is cached.
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "a check run by hand: a panic is its error report")]
-use shotseer::cull;
+use emba::cull;
 use std::path::PathBuf;
 
 fn main() {
@@ -15,17 +15,17 @@ fn main() {
     let dir = PathBuf::from(&a[1]);
     let old = cull::Cache::load_from(std::path::Path::new(&a[2]));
     let crops = a.get(3).map(PathBuf::from);
-    if std::env::var("SHOTSEER_LOG").as_deref() == Ok("debug") {
+    if std::env::var("EMBA_LOG").as_deref() == Ok("debug") {
         tracing_subscriber::fmt().with_max_level(tracing::Level::DEBUG).with_writer(std::io::stderr).without_time().init();
     }
-    let items = shotseer::browse::day_items(&dir);
-    let mut groups: std::collections::BTreeMap<String, Vec<&shotseer::media::Item>> = Default::default();
+    let items = emba::browse::day_items(&dir);
+    let mut groups: std::collections::BTreeMap<String, Vec<&emba::media::Item>> = Default::default();
     for i in items.iter().filter(|i| !i.kind.is_video()) {
         groups.entry(i.group.clone()).or_default().push(i);
     }
     let mut paths: Vec<PathBuf> = groups.values().filter_map(|f| cull::primary(f)).collect();
-    paths.sort_by_key(|p| shotseer::media::Item::from_path(p).map(|i| i.taken));
-    let engine = shotseer::faces::Engine::load().expect("a face engine");
+    paths.sort_by_key(|p| emba::media::Item::from_path(p).map(|i| i.taken));
+    let engine = emba::faces::Engine::load().expect("a face engine");
     let keys: Vec<String> = paths.iter().map(|p| cull::key_of(p)).collect();
     let before: Vec<Option<cull::Signals>> = old.lookup(&keys);
     let after: Vec<Option<cull::Signals>> = paths
@@ -79,7 +79,7 @@ fn main() {
         println!("{name}\tbefore {b:?}\tafter {f:?}\n\t  before: {}\n\t  after:  {}", faces(&before[i]), faces(&after[i]));
         if let (Some(c), Some(m)) = (&crops, after[i].as_ref().and_then(|s| cull::subjects(s, &o))) {
             let Some(f) = m.faces.iter().max_by(|a, b| a.h.total_cmp(&b.h)) else { continue };
-            let Some(img) = shotseer::preview::decode_at_least(p, 1024) else { continue };
+            let Some(img) = emba::preview::decode_at_least(p, 1024) else { continue };
             let (w, h) = (img.width() as f32, img.height() as f32);
             let (x0, y0) = (((f.x - f.w * 0.25) * w).max(0.0), ((f.y - f.h * 0.1) * h).max(0.0));
             let (cw, ch) = ((f.w * 1.5 * w).min(w - x0), (f.h * 1.2 * h).min(h - y0));

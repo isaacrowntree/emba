@@ -1,6 +1,6 @@
 //! Third-party notices: `THIRD_PARTY_NOTICES.md` (every licence text the shipped binaries owe) and
 //! `site/licenses.html` (the same inventory for people), generated from `cargo metadata` and the frontend's
-//! `node_modules`, plus the components Shotseer downloads (listed by hand in [`COMPONENTS`]).
+//! `node_modules`, plus the components Emba downloads (listed by hand in [`COMPONENTS`]).
 //! `cargo xtask notices` writes them; `cargo xtask check` fails when they're stale, and runs cargo-deny
 //! (deny.toml) when it's installed. No tools beyond cargo and an installed frontend are needed.
 
@@ -14,32 +14,32 @@ const NOTICES: &str = "THIRD_PARTY_NOTICES.md";
 const PAGE: &str = "site/licenses.html";
 /// The platforms whose binaries we ship (the Windows app may be built with either toolchain).
 const TARGETS: &[&str] = &["aarch64-apple-darwin", "x86_64-pc-windows-msvc", "x86_64-pc-windows-gnu"];
-/// The workspace crates that end up in the binaries (the CLI is the `shotseer` package's bin).
-const SHIPPED: &[&str] = &["shotseer", "shotseer-app"];
+/// The workspace crates that end up in the binaries (the CLI is the `emba` package's bin).
+const SHIPPED: &[&str] = &["emba", "emba-app"];
 /// Frontend packages bundled into the app besides `dependencies`: Svelte's runtime is compiled in.
 const BUNDLED_DEV: &[&str] = &["svelte"];
-const REPO: &str = "https://github.com/isaacrowntree/shotseer";
+const REPO: &str = "https://github.com/isaacrowntree/emba";
 
-/// What Shotseer downloads on request, or builds in from outside Cargo and npm: (name, where from, licence, note).
+/// What Emba downloads on request, or builds in from outside Cargo and npm: (name, where from, licence, note).
 const COMPONENTS: &[(&str, &str, &str, &str)] = &[
     (
         "ffmpeg, ffprobe (Windows)",
         "BtbN/FFmpeg-Builds, LGPL variant (GitHub)",
         "LGPL-2.1-or-later",
-        "Downloaded on request and run as separate programs; never linked or redistributed by Shotseer. Source: ffmpeg.org and the build scripts at github.com/BtbN/FFmpeg-Builds.",
+        "Downloaded on request and run as separate programs; never linked or redistributed by Emba. Source: ffmpeg.org and the build scripts at github.com/BtbN/FFmpeg-Builds.",
     ),
     (
         "ffmpeg, ffprobe (macOS)",
         "osxexperts.net (Apple Silicon build)",
         "GPL-3.0-or-later (built with --enable-gpl, libx264, libx265)",
-        "Downloaded on request and run as separate programs; never linked or redistributed by Shotseer.",
+        "Downloaded on request and run as separate programs; never linked or redistributed by Emba.",
     ),
     ("ONNX Runtime (Windows)", "PyPI onnxruntime-gpu / onnxruntime-directml", "MIT", "Downloaded on request; loaded at run time."),
     (
         "NVIDIA CUDA, cuDNN, cuBLAS … (Windows, NVIDIA GPUs only)",
         "PyPI nvidia-* packages",
         "NVIDIA proprietary licence (NVIDIA Software License Agreement and the CUDA EULA)",
-        "Downloaded on request from NVIDIA's PyPI packages under NVIDIA's terms; not redistributed by Shotseer.",
+        "Downloaded on request from NVIDIA's PyPI packages under NVIDIA's terms; not redistributed by Emba.",
     ),
     (
         "SigLIP 2 image and text encoders, Gemma tokenizer",
@@ -51,26 +51,26 @@ const COMPONENTS: &[(&str, &str, &str, &str)] = &[
         "cloudflared (phone library tunnel connector)",
         "cloudflare/cloudflared GitHub releases",
         "Apache-2.0",
-        "Downloaded on request, only once a tunnel mode is chosen for the phone library, checked against GitHub's published SHA-256, and run as a separate program; never linked or redistributed by Shotseer. Source: github.com/cloudflare/cloudflared.",
+        "Downloaded on request, only once a tunnel mode is chosen for the phone library, checked against GitHub's published SHA-256, and run as a separate program; never linked or redistributed by Emba. Source: github.com/cloudflare/cloudflared.",
     ),
     (
         "BiRefNet-portrait (better person cut-outs, macOS)",
         "ZhengPeng7/BiRefNet-portrait on Hugging Face (weights), github.com/ZhengPeng7/BiRefNet (model code, vendored in assets/masks)",
         "MIT",
-        "The model code is a trimmed copy of BiRefNet's (MIT, Copyright (c) 2024 ZhengPeng), shipped in the app as assets/masks/birefnet_torch.py; the weights are downloaded on request at a pinned revision and checked against their SHA-256. It runs with PyTorch, torchvision, NumPy and Pillow (BSD-3-Clause, BSD-3-Clause, BSD-3-Clause, MIT-CMU) and their own dependencies (SymPy, mpmath, NetworkX, Jinja2, MarkupSafe, fsspec: BSD-3-Clause; filelock: Unlicense; typing-extensions: PSF-2.0; setuptools: MIT; on Linux also Triton: MIT, and NVIDIA's CUDA libraries (nvidia-*, cuda-*) under NVIDIA's own licence terms), installed from PyPI by uv with hash-checked pins into the component's folder; those packages are never linked or redistributed by Shotseer.",
+        "The model code is a trimmed copy of BiRefNet's (MIT, Copyright (c) 2024 ZhengPeng), shipped in the app as assets/masks/birefnet_torch.py; the weights are downloaded on request at a pinned revision and checked against their SHA-256. It runs with PyTorch, torchvision, NumPy and Pillow (BSD-3-Clause, BSD-3-Clause, BSD-3-Clause, MIT-CMU) and their own dependencies (SymPy, mpmath, NetworkX, Jinja2, MarkupSafe, fsspec: BSD-3-Clause; filelock: Unlicense; typing-extensions: PSF-2.0; setuptools: MIT; on Linux also Triton: MIT, and NVIDIA's CUDA libraries (nvidia-*, cuda-*) under NVIDIA's own licence terms), installed from PyPI by uv with hash-checked pins into the component's folder; those packages are never linked or redistributed by Emba.",
     ),
     ("YuNet face detector", "opencv/opencv_zoo face_detection_yunet", "MIT", "Downloaded on request (Windows)."),
     (
         "SFace face recognition (People)",
         "opencv/opencv_zoo face_recognition_sface (Hugging Face opencv/face_recognition_sface)",
         "Apache-2.0",
-        "Downloaded on request when People is switched on; the model for anyone who uses Shotseer commercially, and the fallback.",
+        "Downloaded on request when People is switched on; the model for anyone who uses Emba commercially, and the fallback.",
     ),
     (
         "ArcFace face recognition (People; buffalo_l w600k_r50)",
         "deepinsight/insightface GitHub release v0.7 buffalo_l.zip",
         "InsightFace model licence: non-commercial research use only",
-        "Not shipped, bundled, hosted or mirrored by Shotseer. Downloaded by the user from InsightFace's own release, checksum-verified, only after they answer that they don't use Shotseer commercially and accept those terms (People settings; ADR 0018).",
+        "Not shipped, bundled, hosted or mirrored by Emba. Downloaded by the user from InsightFace's own release, checksum-verified, only after they answer that they don't use Emba commercially and accept those terms (People settings; ADR 0018).",
     ),
     (
         "MediaPipe Face Mesh V2 and Blendshape V2",
@@ -95,7 +95,7 @@ const COMPONENTS: &[(&str, &str, &str, &str)] = &[
         "LightCraft XMP handoff (tests only)",
         "storytold/lightcraft 4d83814 (sidecar rules, copied into tests/lightcraft/) and storytold/craft-libs b2d2a1e9 (craft-metadata, a dev-dependency)",
         "MIT OR Apache-2.0",
-        "Copyright (c) 2026 ArtCraft Team and the LightCraft / craft-libs contributors. Used only by Shotseer's round-trip test (ADR 0019); not part of the binaries.",
+        "Copyright (c) 2026 ArtCraft Team and the LightCraft / craft-libs contributors. Used only by Emba's round-trip test (ADR 0019); not part of the binaries.",
     ),
     (
         "Place names (GeoNames cities1000, admin1 codes, country info)",
@@ -107,7 +107,7 @@ const COMPONENTS: &[(&str, &str, &str, &str)] = &[
         "Map tiles (OpenStreetMap standard layer)",
         "tile.openstreetmap.org, fetched for what is on screen and cached locally",
         "Data: ODbL 1.0, © OpenStreetMap contributors; tiles: CC BY-SA 2.0",
-        "Fetched under the OSMF tile usage policy (ADR 0022) while Settings › Map tiles is on; the map shows \"© OpenStreetMap contributors\", linked to openstreetmap.org/copyright. Not redistributed by Shotseer.",
+        "Fetched under the OSMF tile usage policy (ADR 0022) while Settings › Map tiles is on; the map shows \"© OpenStreetMap contributors\", linked to openstreetmap.org/copyright. Not redistributed by Emba.",
     ),
     (
         "Land outlines (built in)",
@@ -371,10 +371,10 @@ fn markdown(pkgs: &[Pkg]) -> Result<String> {
     md += "# Third-party notices\n\n";
     md += "<!-- Generated by `cargo xtask notices` from Cargo.lock and app/frontend's installed packages\n";
     md += "     (xtask/src/oss.rs). Don't edit: `cargo xtask check` fails when it's stale. -->\n\n";
-    md += "Shotseer is dual-licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE). Its app and command line tool are built from the open-source\n";
+    md += "Emba is dual-licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE). Its app and command line tool are built from the open-source\n";
     md += "Rust crates and JavaScript packages listed below, whose licences ask that these notices travel with the\n";
-    md += "binaries. The components Shotseer downloads when you ask for them are not part of Shotseer; they keep their\n";
-    md += "own licences, listed first. A readable list is on the website: <https://isaacrowntree.com/shotseer/licenses.html>.\n\n";
+    md += "binaries. The components Emba downloads when you ask for them are not part of Emba; they keep their\n";
+    md += "own licences, listed first. A readable list is on the website: <https://isaacrowntree.com/emba/licenses.html>.\n\n";
     md += "## Components\n\n| Component | From | Licence | Notes |\n|---|---|---|---|\n";
     for (name, from, lic, note) in COMPONENTS {
         md += &format!("| {name} | {from} | {lic} | {note} |\n");
@@ -430,8 +430,8 @@ fn page(pkgs: &[Pkg]) -> Result<String> {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- Generated by `cargo xtask notices` (xtask/src/oss.rs) with THIRD_PARTY_NOTICES.md. Don't edit. -->
-<title>Shotseer — open-source licences</title>
-<meta name="description" content="The open-source software inside Shotseer and the components it downloads, with their licences.">
+<title>Emba — open-source licences</title>
+<meta name="description" content="The open-source software inside Emba and the components it downloads, with their licences.">
 <meta name="theme-color" content="#0b0b0d">
 <link rel="icon" href="img/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -442,7 +442,7 @@ fn page(pkgs: &[Pkg]) -> Result<String> {
 <body>
 
 <header class="nav">
-  <a class="brand" href="index.html"><img src="img/icon.png" alt="" width="28" height="28">Shotseer</a>
+  <a class="brand" href="index.html"><img src="img/icon.png" alt="" width="28" height="28">Emba</a>
   <nav>
     <a href="index.html#import">Import</a>
     <a href="index.html#cull">Cull</a>
@@ -460,7 +460,7 @@ fn page(pkgs: &[Pkg]) -> Result<String> {
 "##,
     );
     h += &format!(
-        "    <p class=\"lede\">Shotseer is licensed under MIT or Apache-2.0 and built on the work of the projects below. The full licence texts are in \
+        "    <p class=\"lede\">Emba is licensed under MIT or Apache-2.0 and built on the work of the projects below. The full licence texts are in \
 <a href=\"{REPO}/blob/main/{NOTICES}\"><code>{NOTICES}</code></a>, which also ships with the app.</p>\n  </section>\n"
     );
     h += "  <section>\n";
@@ -468,7 +468,7 @@ fn page(pkgs: &[Pkg]) -> Result<String> {
     let list: Value = serde_json::from_slice(&std::fs::read(root().join(super::site::LIST))?)
         .with_context(|| format!("reading {}", super::site::LIST))?;
     h += "  <article class=\"cmd\" id=\"photographs\">\n    <h2>Photographs on this website</h2>\n";
-    h += "    <p>The screenshots on the home page show these photographs from Wikimedia Commons, used under their licences; the screenshots that show them are shared under the same licence. They aren't part of Shotseer.</p>\n    <dl>\n";
+    h += "    <p>The screenshots on the home page show these photographs from Wikimedia Commons, used under their licences; the screenshots that show them are shared under the same licence. They aren't part of Emba.</p>\n    <dl>\n";
     for p in list["photos"].as_array().context("no photos in the list")? {
         let f = |k: &str| esc(p[k].as_str().unwrap_or_default());
         h += &format!(
@@ -483,7 +483,7 @@ fn page(pkgs: &[Pkg]) -> Result<String> {
     }
     h += "    </dl>\n  </article>\n";
     h += "  <article class=\"cmd\" id=\"films\">\n    <h2>Films on this website</h2>\n";
-    h += "    <p>The clips in the screenshots are a few seconds from each of these films, in the public domain, from Wikimedia Commons. They aren't part of Shotseer.</p>\n    <dl>\n";
+    h += "    <p>The clips in the screenshots are a few seconds from each of these films, in the public domain, from Wikimedia Commons. They aren't part of Emba.</p>\n    <dl>\n";
     for c in list["clips"].as_array().context("no clips in the list")? {
         let f = |k: &str| esc(c[k].as_str().unwrap_or_default());
         h += &format!(
@@ -522,7 +522,7 @@ fn page(pkgs: &[Pkg]) -> Result<String> {
 </main>
 
 <footer class="foot">
-  <div><img src="img/icon.png" alt="" width="20" height="20"> Shotseer · MIT or Apache-2.0 · by <a href="https://isaacrowntree.com">Isaac Rowntree</a></div>
+  <div><img src="img/icon.png" alt="" width="20" height="20"> Emba · MIT or Apache-2.0 · by <a href="https://isaacrowntree.com">Isaac Rowntree</a></div>
   <div class="muted"><a href="index.html">Home</a> · <a href="cli.html">Command line reference</a> · <a href="licenses.html">Licences</a></div>
 </footer>
 

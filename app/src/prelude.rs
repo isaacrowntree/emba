@@ -2,11 +2,11 @@
 //! items (the app is one namespace split into files by feature).
 #![allow(unused_imports)]
 
+pub(crate) use emba::card;
+pub(crate) use emba::config::Settings;
+pub(crate) use emba::media::{Item, Kind};
+pub(crate) use emba::plan::{self, Mode, Plan, PlanOptions, Progress, Skip, Stream};
 pub(crate) use serde::Serialize;
-pub(crate) use shotseer::card;
-pub(crate) use shotseer::config::Settings;
-pub(crate) use shotseer::media::{Item, Kind};
-pub(crate) use shotseer::plan::{self, Mode, Plan, PlanOptions, Progress, Skip, Stream};
 pub(crate) use std::collections::{BTreeMap, HashMap};
 pub(crate) use std::path::{Path, PathBuf};
 pub(crate) use std::sync::atomic::Ordering;
@@ -25,5 +25,5 @@ pub(crate) use crate::{
     ai::*, cull::*, develop::*, events::*, import::*, lens::*, library::*, open::*, platform::*, settings::*, sync::*, tidy::*, tray::*,
     updates::*,
 };
-pub(crate) use shotseer::api::*;
-pub(crate) use shotseer::browse::*;
+pub(crate) use emba::api::*;
+pub(crate) use emba::browse::*;

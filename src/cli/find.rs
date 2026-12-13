@@ -2,17 +2,17 @@
 //! `catalog`, `reattach`, `keywords`).
 
 use crate::*;
+use emba::{catalog, collections, ml};
 use schemars::JsonSchema;
 use serde::Serialize;
-use shotseer::{catalog, collections, ml};
 
 /// The library to work on: the one given, else the photo library in Settings.
 pub fn library_or_default(library: Option<PathBuf>) -> Result<PathBuf> {
     let l = library
         .or(Settings::load().photos.dest)
-        .ok_or_else(|| fail_hint(Code::NoLibrary, "No library.", "Pass --library DIR, or set the photo library in Shotseer ▸ Settings."))?;
-    if !l.join(shotseer::library::STATE_DIR).is_dir() {
-        return Err(fail(Code::NotALibrary, format!("{} isn't a shotseer library (or isn't plugged in)", l.display())));
+        .ok_or_else(|| fail_hint(Code::NoLibrary, "No library.", "Pass --library DIR, or set the photo library in Emba ▸ Settings."))?;
+    if !l.join(emba::library::STATE_DIR).is_dir() {
+        return Err(fail(Code::NotALibrary, format!("{} isn't a emba library (or isn't plugged in)", l.display())));
     }
     Ok(l)
 }
@@ -70,14 +70,14 @@ pub fn search(phrase: Vec<String>, library: Option<PathBuf>, n: usize) -> Result
     let cat = catalog::Catalog::refresh_in(&catalog::default_dir(), &library)?;
     let lib = library.clone();
     let text = move |t: &str| collections::text_files(&lib, t, 2000);
-    let mut a = shotseer::find::search(&library, &cat, &input, chrono::Local::now().date_naive(), &text)?;
+    let mut a = emba::find::search(&library, &cat, &input, chrono::Local::now().date_naive(), &text)?;
     // G-X5: clips in the video library too, when it's a library of its own.
-    if let Some(v) = Settings::load().videos.dest.filter(|v| *v != library && v.join(shotseer::library::STATE_DIR).is_dir())
+    if let Some(v) = Settings::load().videos.dest.filter(|v| *v != library && v.join(emba::library::STATE_DIR).is_dir())
         && let Ok(vcat) = catalog::Catalog::refresh_in(&catalog::default_dir(), &v)
     {
         let vl = v.clone();
         let vtext = move |t: &str| collections::text_files(&vl, t, 2000);
-        shotseer::find::also_in(&mut a, &v, &vcat, &vtext)?;
+        emba::find::also_in(&mut a, &v, &vcat, &vtext)?;
     }
     if out::json() {
         return out::emit(
@@ -180,8 +180,8 @@ pub fn similar(file: Option<PathBuf>, n: usize, duplicates: bool, library: Optio
     }
     let file = file.ok_or_else(|| fail(Code::Usage, "name a photo, or pass --duplicates"))?;
     let file = std::fs::canonicalize(&file).map_err(|_| fail(Code::NotFound, format!("{} isn't there", file.display())))?;
-    let root = shotseer::library::root_of(&file)
-        .ok_or_else(|| fail(Code::NotALibrary, format!("{} is not in a shotseer library", file.display())))?;
+    let root =
+        emba::library::root_of(&file).ok_or_else(|| fail(Code::NotALibrary, format!("{} is not in a emba library", file.display())))?;
     let rel = file.strip_prefix(&root)?.to_string_lossy().replace('\\', "/");
     let store = ml::Store::open(&root)?;
     let hits = ml::similar(&store, &rel, n)?;
@@ -292,14 +292,14 @@ impl QueryArgs {
             vec![]
         } else {
             // J14-10: a person must be someone People knows, never a silent "matches nothing".
-            let none = || fail_hint(Code::NotFound, "No people in this library yet.", "shotseer people index");
-            if !shotseer::people::Store::path(library).is_file() {
+            let none = || fail_hint(Code::NotFound, "No people in this library yet.", "emba people index");
+            if !emba::people::Store::path(library).is_file() {
                 return Err(none());
             }
-            let st = shotseer::people::Store::open(library).map_err(|_| none())?;
+            let st = emba::people::Store::open(library).map_err(|_| none())?;
             self.people
                 .iter()
-                .map(|p| shotseer::people::find_person(&st, p).map(|id| id.to_string()).map_err(|e| fail(Code::NotFound, format!("{e:#}"))))
+                .map(|p| emba::people::find_person(&st, p).map(|id| id.to_string()).map_err(|e| fail(Code::NotFound, format!("{e:#}"))))
                 .collect::<Result<Vec<_>>>()?
         };
         let flag = |f: &FlagArg| match f {
@@ -367,7 +367,7 @@ pub struct ShowOut {
 pub fn collections(cmd: CollectionsCmd, library: Option<PathBuf>) -> Result<()> {
     let library = library_or_default(library)?;
     let find = |name: &str| collections::load(&library).into_iter().find(|c| c.id == name || c.name.eq_ignore_ascii_case(name));
-    let missing = |name: &str| fail_hint(Code::NotFound, format!("No collection {name:?}."), "shotseer collections list");
+    let missing = |name: &str| fail_hint(Code::NotFound, format!("No collection {name:?}."), "emba collections list");
     match cmd {
         CollectionsCmd::List => {
             let all = collections::load(&library);
@@ -405,8 +405,8 @@ pub fn collections(cmd: CollectionsCmd, library: Option<PathBuf>) -> Result<()> 
             let cat = catalog::Catalog::refresh_in(&catalog::default_dir(), &library)?;
             let lib = library.clone();
             let text = move |t: &str| collections::text_files(&lib, t, 2000);
-            let people = shotseer::find::Directory::load(&library);
-            let shots = shotseer::find::run(&library, &cat, &query, &text, &people)?;
+            let people = emba::find::Directory::load(&library);
+            let shots = emba::find::run(&library, &cat, &query, &text, &people)?;
             if out::json() {
                 return out::emit(
                     "collections show",
@@ -443,15 +443,15 @@ pub struct DuplicatesOut {
     /// Where it looked.
     pub places: Vec<PathBuf>,
     /// Exact copies by content, the suggested keeper first.
-    pub exact: Vec<shotseer::duplicates::ExactGroup>,
+    pub exact: Vec<emba::duplicates::ExactGroup>,
     /// With --near: look-alikes taken close together.
     pub near: Vec<NearGroup>,
 }
 
 pub fn duplicates(places: Vec<PathBuf>, library: Option<PathBuf>, near_too: bool) -> Result<()> {
     let library = library_or_default(library)?;
-    let places = shotseer::duplicates::default_places(&library, &places);
-    let exact = shotseer::duplicates::exact(&places, &|| false)?;
+    let places = emba::duplicates::default_places(&library, &places);
+    let exact = emba::duplicates::exact(&places, &|| false)?;
     let groups = if near_too {
         let cat = catalog::Catalog::refresh_in(&catalog::default_dir(), &library)?;
         ml::library_near_duplicates(&library, &cat, ml::DupOptions::default())?
@@ -482,7 +482,7 @@ pub fn duplicates(places: Vec<PathBuf>, library: Option<PathBuf>, near_too: bool
 pub fn stats(library: Option<PathBuf>) -> Result<()> {
     let library = library_or_default(library)?;
     let cat = catalog::Catalog::refresh_in(&catalog::default_dir(), &library)?;
-    let s = shotseer::stats::of(&cat, &collections::Marks::load(&library));
+    let s = emba::stats::of(&cat, &collections::Marks::load(&library));
     if out::json() {
         return out::emit("stats", &s);
     }
@@ -554,8 +554,8 @@ pub fn catalog(library: Option<PathBuf>, offline: bool) -> Result<()> {
     }
     let library = library_or_default(library)?;
     let t = std::time::Instant::now();
-    // A scan: photos moved outside Shotseer get their state back first.
-    let r = shotseer::photo_state::reattach::run(&library, shotseer::photo_state::reattach::Mode::Apply)?;
+    // A scan: photos moved outside Emba get their state back first.
+    let r = emba::photo_state::reattach::run(&library, emba::photo_state::reattach::Mode::Apply)?;
     print_reattached(&r, false);
     let c = catalog::Catalog::refresh_in(&dir, &library)?;
     say!("Catalogued {} files ({} shots) of {} in {:.1?}", c.files.len(), c.shots().len(), library.display(), t.elapsed());
@@ -589,7 +589,7 @@ pub struct ReattachOut {
 }
 
 impl ReattachOut {
-    fn of(r: &shotseer::photo_state::reattach::Reattached, dry_run: bool) -> ReattachOut {
+    fn of(r: &emba::photo_state::reattach::Reattached, dry_run: bool) -> ReattachOut {
         ReattachOut {
             dry_run,
             moved: r.moved.iter().map(|(a, b)| (a.to_string(), b.to_string())).collect(),
@@ -602,12 +602,12 @@ impl ReattachOut {
 }
 
 /// What a re-attach did, as the CLI says it (quietly: nothing when nothing happened).
-pub fn print_reattached(r: &shotseer::photo_state::reattach::Reattached, dry_run: bool) {
+pub fn print_reattached(r: &emba::photo_state::reattach::Reattached, dry_run: bool) {
     if dry_run {
         for (f, t) in &r.moved {
             say!("  {f} → {t}");
         }
-        say!("Would reattach edits for {} photos moved outside Shotseer (dry run: nothing changed)", r.moved.len());
+        say!("Would reattach edits for {} photos moved outside Emba (dry run: nothing changed)", r.moved.len());
     } else if let Some(n) = r.note() {
         say!("{n}");
     }
@@ -628,15 +628,15 @@ pub fn print_reattached(r: &shotseer::photo_state::reattach::Reattached, dry_run
     }
 }
 
-/// Find photos moved or renamed outside Shotseer and carry their edits, marks, faces and the rest
+/// Find photos moved or renamed outside Emba and carry their edits, marks, faces and the rest
 /// to where they are now.
 pub fn reattach(library: Option<PathBuf>, dry_run: bool) -> Result<()> {
-    use shotseer::photo_state::reattach::{Mode, run};
+    use emba::photo_state::reattach::{Mode, run};
     let library = library_or_default(library)?;
     let r = run(&library, if dry_run { Mode::DryRun } else { Mode::Apply })?;
     print_reattached(&r, dry_run);
     if r.moved.is_empty() && r.ambiguous.is_empty() && r.from_sidecars == 0 && !dry_run {
-        say!("Nothing moved outside Shotseer.");
+        say!("Nothing moved outside Emba.");
     }
     if !r.unknown.is_empty() {
         say!("{} photos with edits or marks are missing and were never seen moving (deleted, or on another drive).", r.unknown.len());
@@ -717,15 +717,15 @@ pub fn keywords(files: Vec<PathBuf>, add: Vec<String>, remove: Vec<String>, clea
     let mut o = KeywordsOut { dry_run, photos: vec![] };
     for f in files {
         let f = std::fs::canonicalize(&f).map_err(|_| fail(Code::NotFound, format!("{} isn't there", f.display())))?;
-        let root = shotseer::library::root_of(&f)
-            .ok_or_else(|| fail(Code::NotALibrary, format!("{} is not in a shotseer library", f.display())))?;
+        let root =
+            emba::library::root_of(&f).ok_or_else(|| fail(Code::NotALibrary, format!("{} is not in a emba library", f.display())))?;
         let rel = f.strip_prefix(&root)?.to_string_lossy().replace('\\', "/");
         // What it will have: worked out first, so a dry run shows exactly what a real run writes.
-        let mut kw: Vec<String> = if clear { vec![] } else { shotseer::library::load_keywords(&root).remove(&rel).unwrap_or_default() };
+        let mut kw: Vec<String> = if clear { vec![] } else { emba::library::load_keywords(&root).remove(&rel).unwrap_or_default() };
         let gone: Vec<String> = remove.iter().map(|k| k.to_lowercase()).collect();
         kw.retain(|k| !gone.contains(&k.to_lowercase()));
         kw.extend(add.iter().cloned());
-        let mut cur = shotseer::library::load_iptc(&root).remove(&rel).unwrap_or_default();
+        let mut cur = emba::library::load_iptc(&root).remove(&rel).unwrap_or_default();
         // An empty value ("") clears that field.
         for (field, v) in [
             (&mut cur.title, &iptc.title),
@@ -745,19 +745,18 @@ pub fn keywords(files: Vec<PathBuf>, add: Vec<String>, remove: Vec<String>, clea
         }
         let (now, i) = if dry_run {
             let mut seen = std::collections::HashSet::new();
-            let kw: Vec<String> =
-                kw.iter().filter_map(|k| shotseer::xmp::clean_keyword(k)).filter(|k| seen.insert(k.to_lowercase())).collect();
+            let kw: Vec<String> = kw.iter().filter_map(|k| emba::xmp::clean_keyword(k)).filter(|k| seen.insert(k.to_lowercase())).collect();
             (kw, cur)
         } else {
             if clear || !add.is_empty() || !remove.is_empty() {
-                shotseer::library::set_keywords(&f, &kw)?;
+                emba::library::set_keywords(&f, &kw)?;
             }
             if iptc_given {
-                shotseer::library::set_iptc(&f, &cur)?;
+                emba::library::set_iptc(&f, &cur)?;
             }
             (
-                shotseer::library::load_keywords(&root).remove(&rel).unwrap_or_default(),
-                shotseer::library::load_iptc(&root).remove(&rel).unwrap_or_default(),
+                emba::library::load_keywords(&root).remove(&rel).unwrap_or_default(),
+                emba::library::load_iptc(&root).remove(&rel).unwrap_or_default(),
             )
         };
         say!(
@@ -790,7 +789,7 @@ pub struct MarkedOut {
     pub label: Option<String>,
 }
 
-/// `shotseer mark`: set flags, stars and labels as the app does (records, change times, sidecars).
+/// `emba mark`: set flags, stars and labels as the app does (records, change times, sidecars).
 pub fn mark(files: Vec<PathBuf>, flag: Option<FlagArg>, stars: Option<u8>, label: Option<LabelArg>, dry_run: bool) -> Result<()> {
     if flag.is_none() && stars.is_none() && label.is_none() {
         return Err(fail(Code::Usage, "say what to set: --flag, --stars or --label"));
@@ -807,18 +806,18 @@ pub fn mark(files: Vec<PathBuf>, flag: Option<FlagArg>, stars: Option<u8>, label
     let mut o = MarkOut { dry_run, photos: vec![] };
     for f in files {
         let f = std::fs::canonicalize(&f).map_err(|_| fail(Code::NotFound, format!("{} isn't there", f.display())))?;
-        let root = shotseer::library::root_of(&f)
-            .ok_or_else(|| fail(Code::NotALibrary, format!("{} is not in a shotseer library", f.display())))?;
+        let root =
+            emba::library::root_of(&f).ok_or_else(|| fail(Code::NotALibrary, format!("{} is not in a emba library", f.display())))?;
         let rel = f.strip_prefix(&root)?.to_string_lossy().replace('\\', "/");
         if !dry_run {
             if let Some(fl) = flag {
-                shotseer::library::set_flag(&f, fl)?;
+                emba::library::set_flag(&f, fl)?;
             }
             if let Some(n) = stars {
-                shotseer::library::set_rating(&f, n)?;
+                emba::library::set_rating(&f, n)?;
             }
             if let Some(l) = &label {
-                shotseer::library::set_label(&f, l.as_deref())?;
+                emba::library::set_label(&f, l.as_deref())?;
             }
         }
         let now = |m: Option<String>, given: Option<Option<&str>>| match given {
@@ -826,13 +825,13 @@ pub fn mark(files: Vec<PathBuf>, flag: Option<FlagArg>, stars: Option<u8>, label
             None => m,
         };
         let m = MarkedOut {
-            flag: now(shotseer::library::load_flags(&root).remove(&rel), flag),
+            flag: now(emba::library::load_flags(&root).remove(&rel), flag),
             stars: match stars {
                 Some(0) => None,
                 Some(n) => Some(n),
-                None => shotseer::library::load_ratings(&root).remove(&rel),
+                None => emba::library::load_ratings(&root).remove(&rel),
             },
-            label: now(shotseer::library::load_labels(&root).remove(&rel), label.as_ref().map(|l| l.as_deref())),
+            label: now(emba::library::load_labels(&root).remove(&rel), label.as_ref().map(|l| l.as_deref())),
             file: f,
         };
         say!(
@@ -857,10 +856,10 @@ pub struct CompletionsOut {
     pub script: String,
 }
 
-/// `shotseer completions <shell>`: the script on stdout (under --json, inside an object).
+/// `emba completions <shell>`: the script on stdout (under --json, inside an object).
 pub fn completions(shell: clap_complete::Shell) -> Result<()> {
     let mut buf = vec![];
-    clap_complete::generate(shell, &mut crate::command(), "shotseer", &mut buf);
+    clap_complete::generate(shell, &mut crate::command(), "emba", &mut buf);
     if out::json() {
         return out::emit("completions", &CompletionsOut { shell: shell.to_string(), script: String::from_utf8_lossy(&buf).into_owned() });
     }

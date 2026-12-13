@@ -1,22 +1,22 @@
 //! People (`people setup|index|list|name|merge|forget`): ADR 0018.
 
 use crate::*;
+use emba::people::{self, Store};
 use schemars::JsonSchema;
 use serde::Serialize;
-use shotseer::people::{self, Store};
 
 fn library(l: Option<PathBuf>) -> Result<PathBuf> {
     match l.or_else(|| Settings::load().photos.dest) {
         Some(l) if l.is_dir() => Ok(l),
         Some(l) => Err(fail(Code::NotALibrary, format!("{} isn't there", l.display()))),
-        None => Err(fail_hint(Code::NoLibrary, "No photo library.", "Pass one, or set it in Shotseer ▸ Settings.")),
+        None => Err(fail_hint(Code::NoLibrary, "No photo library.", "Pass one, or set it in Emba ▸ Settings.")),
     }
 }
 
 fn open(l: Option<PathBuf>) -> Result<(PathBuf, Store)> {
     let lib = library(l)?;
     if !Store::path(&lib).exists() {
-        return Err(fail_hint(Code::NotFound, format!("No people found in {} yet.", lib.display()), "shotseer people index"));
+        return Err(fail_hint(Code::NotFound, format!("No people found in {} yet.", lib.display()), "emba people index"));
     }
     let st = Store::open(&lib)?;
     Ok((lib, st))
@@ -85,19 +85,19 @@ pub fn run(cmd: PeopleCmd) -> Result<()> {
                         Some(YesNo::Yes) => true,
                         Some(YesNo::No) => false,
                         None => {
-                            return Err(fail(Code::Usage, "answer --commercial yes|no: do you use shotseer for paid or commercial work?"));
+                            return Err(fail(Code::Usage, "answer --commercial yes|no: do you use emba for paid or commercial work?"));
                         }
                     };
                     s.people.enabled = true;
                     s.people.commercial = Some(c);
                     s.people.arcface_terms = None;
                     if !c && !dry_run {
-                        eprintln!("{}", shotseer::components::ARCFACE_TERMS);
+                        eprintln!("{}", emba::components::ARCFACE_TERMS);
                         out::confirm("Accept and use ArcFace?", yes)
                             .map_err(|e| e.context("People not switched on (answer --commercial yes to use SFace, Apache-2.0, instead)"))?;
                         s.people.arcface_terms = Some(format!(
                             "{} @ {}",
-                            shotseer::components::ARCFACE_TERMS_VERSION,
+                            emba::components::ARCFACE_TERMS_VERSION,
                             chrono::Utc::now().format("%Y-%m-%dT%H:%M:%SZ")
                         ));
                     }
@@ -112,7 +112,7 @@ pub fn run(cmd: PeopleCmd) -> Result<()> {
                 if dry_run { "would be" } else { "is" },
                 if s.people.enabled { "on" } else { "off" },
                 if s.people.enabled { format!(", using {}", m.name()) } else { String::new() },
-                if s.people.enabled { " Install its model with: shotseer components --install" } else { "" }
+                if s.people.enabled { " Install its model with: emba components --install" } else { "" }
             );
             if out::json() {
                 out::emit(
@@ -130,7 +130,7 @@ pub fn run(cmd: PeopleCmd) -> Result<()> {
             let lib = library(l)?;
             let s = Settings::load().people;
             if !s.enabled {
-                return Err(fail_hint(Code::Usage, "People is off.", "shotseer people setup on --commercial yes|no"));
+                return Err(fail_hint(Code::Usage, "People is off.", "emba people setup on --commercial yes|no"));
             }
             let t = std::time::Instant::now();
             let r = people::index_library(&lib, &s, limit, |d, total| {
@@ -248,7 +248,7 @@ pub fn run(cmd: PeopleCmd) -> Result<()> {
                 } else {
                     let n = st.forget_person(id)?;
                     for p in &photos {
-                        shotseer::xmp::after_change(p, shotseer::xmp::Force::default());
+                        emba::xmp::after_change(p, emba::xmp::Force::default());
                     }
                     say!("Forgot #{id} and {n} faces.");
                     Some(n)
@@ -269,7 +269,7 @@ fn names_changed(st: &Store, persons: &[i64]) {
     }
     for &p in persons {
         for r in st.photos_of(p).unwrap_or_default() {
-            shotseer::xmp::after_change(&st.abs(&r), shotseer::xmp::Force::default());
+            emba::xmp::after_change(&st.abs(&r), emba::xmp::Force::default());
         }
     }
 }

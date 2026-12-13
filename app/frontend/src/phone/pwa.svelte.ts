@@ -7,7 +7,7 @@ interface BeforeInstallPromptEvent extends Event {
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
 }
 
-const DISMISSED = "shotseer.installDismissed";
+const DISMISSED = "emba.installDismissed";
 
 export const pwa = $state({
   /** A new build took over: the page offers a reload (never forces one mid-share). */

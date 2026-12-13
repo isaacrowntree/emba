@@ -30,7 +30,7 @@ impl Kind {
     }
 }
 
-/// The file formats shotseer tells apart, finer than [`Kind`]: what a caller asks ("a DNG?", "a HEIF?")
+/// The file formats emba tells apart, finer than [`Kind`]: what a caller asks ("a DNG?", "a HEIF?")
 /// instead of testing extensions itself. One row each in [`FORMATS`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -141,7 +141,7 @@ impl Format {
     }
 }
 
-/// What these first bytes are, by the first row whose test they pass; None: not a format shotseer
+/// What these first bytes are, by the first row whose test they pass; None: not a format emba
 /// knows by content.
 pub fn sniff(head: &[u8]) -> Option<Format> {
     FORMATS.iter().find(|r| (r.magic)(head)).map(|r| r.format)
@@ -409,7 +409,7 @@ pub(crate) fn open_tiff(path: &Path) -> Option<(BufReader<File>, Tiff)> {
     Some((r, t))
 }
 
-/// Read the metadata shotseer cares about, seeking only to the bytes needed. Files that aren't JPEG,
+/// Read the metadata emba cares about, seeking only to the bytes needed. Files that aren't JPEG,
 /// TIFF-based or HEIF (Canon CR3, Fujifilm RAF) are read by LightCraft's `craft-metadata`.
 impl Meta {
     /// The light the frame took in, in stops (brighter is higher): log2(shutter × ISO/100 / f²).
@@ -1010,12 +1010,12 @@ mod sony_set_tests {
         read_meta(&p).expect("read").multi_frame
     }
 
-    /// The rule over real files: `SHOTSEER_SET_SCAN=<folder> cargo test --lib -- --ignored sets_in --nocapture`
+    /// The rule over real files: `EMBA_SET_SCAN=<folder> cargo test --lib -- --ignored sets_in --nocapture`
     /// lists every raw it calls a set frame. Reads only.
     #[test]
     #[ignore]
     fn sets_in_a_folder() {
-        let Some(dir) = std::env::var_os("SHOTSEER_SET_SCAN") else { return };
+        let Some(dir) = std::env::var_os("EMBA_SET_SCAN") else { return };
         let mut n = 0;
         for e in
             walkdir::WalkDir::new(dir).into_iter().flatten().filter(|e| e.path().extension().is_some_and(|x| x.eq_ignore_ascii_case("arw")))

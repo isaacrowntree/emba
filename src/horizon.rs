@@ -120,7 +120,7 @@ pub fn analysis_image(img: &RgbImage) -> RgbImage {
 pub fn diagnose_photo(img: &RgbImage) -> Diagnosis {
     #[cfg(target_os = "macos")]
     {
-        let off = matches!(std::env::var("SHOTSEER_FACES").as_deref(), Ok("onnx") | Ok("off"));
+        let off = matches!(std::env::var("EMBA_FACES").as_deref(), Ok("onnx") | Ok("off"));
         if !off
             && crate::faces::vision::available()
             && let Ok(Some(m)) = crate::faces::vision::person_matte(img)
@@ -138,8 +138,8 @@ pub fn diagnose(img: &RgbImage, people: Option<&image::GrayImage>) -> Diagnosis 
     let segs = segments(&g);
     let (w, h) = (g.w as f32, g.h as f32);
     let hz = horizon(&segs, w, h);
-    // SHOTSEER_HORIZON_BANDS=0: the line route alone (as before the band route), for comparisons.
-    let band = if std::env::var("SHOTSEER_HORIZON_BANDS").as_deref() == Ok("0") {
+    // EMBA_HORIZON_BANDS=0: the line route alone (as before the band route), for comparisons.
+    let band = if std::env::var("EMBA_HORIZON_BANDS").as_deref() == Ok("0") {
         BandRead { read: None, line: None, why: "off".into() }
     } else {
         band_horizon(img, person.as_ref())

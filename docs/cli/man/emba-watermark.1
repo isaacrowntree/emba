@@ -1,0 +1,29 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH emba-watermark 1  "watermark " 
+.SH NAME
+emba\-watermark \- Your watermarks: set once (PNG, JPEG or SVG logos, or a line of text, each in its corner), laid by Export and Publish while on
+.SH SYNOPSIS
+\fBemba watermark\fR [\fB\-h\fR|\fB\-\-help\fR] <\fIsubcommands\fR>
+.SH DESCRIPTION
+Your watermarks: set once (PNG, JPEG or SVG logos, or a line of text, each in its corner), laid by Export and Publish while on
+.SH OPTIONS
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help
+.SH SUBCOMMANDS
+.TP
+emba\-watermark\-list(1)
+Your watermarks (numbered), whether each is on, and where Emba keeps its copies
+.TP
+emba\-watermark\-add(1)
+Add a watermark: a PNG (its transparency kept), JPEG or SVG (drawn sharp at each export\*(Aqs size), copied into Emba\*(Aqs data folder so deleting the original doesn\*(Aqt lose it; or \-\-text. It\*(Aqs on (laid on every export and publish) unless \-\-off
+.TP
+emba\-watermark\-set(1)
+Switch a watermark (by name or number) on or off, or change how it looks
+.TP
+emba\-watermark\-remove(1)
+Remove a watermark (by name or number). Asks first
+.TP
+emba\-watermark\-clear(1)
+Remove every watermark (exports and publishing go without). Asks first

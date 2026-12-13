@@ -1,11 +1,11 @@
 //! Receiving shots from the camera while shooting (`tether`).
 
 use crate::*;
+use emba::config::TetherSource;
+use emba::tether;
+use emba::tether::phone::{self, PairedPhone, PhoneControl, PhoneEvent, Phones};
 use schemars::JsonSchema;
 use serde::Serialize;
-use shotseer::config::TetherSource;
-use shotseer::tether;
-use shotseer::tether::phone::{self, PairedPhone, PhoneControl, PhoneEvent, Phones};
 
 /// One line of `tether --json`: "ready" (where the camera or phone connects, `message` the source:
 /// "ftp", "usb", "phone"; never the password or pairing code), "received", "filed", "segment", "usb",
@@ -50,7 +50,7 @@ pub fn run_with(port: Option<u16>, source: Option<crate::SourceArg>, show_passwo
         return Err(fail_hint(
             Code::NoLibrary,
             "No photo library set.",
-            "Run `shotseer import --photos DIR --save` once, or choose it in the app.",
+            "Run `emba import --photos DIR --save` once, or choose it in the app.",
         ));
     };
     let source = match source {
@@ -121,7 +121,7 @@ pub fn run_with(port: Option<u16>, source: Option<crate::SourceArg>, show_passwo
             let password = if (show_password || out::can_ask()) && !out::json() {
                 t.password.clone()
             } else {
-                "(hidden: see Shotseer ▸ Settings ▸ Tethering, or pass --show-password)".into()
+                "(hidden: see Emba ▸ Settings ▸ Tethering, or pass --show-password)".into()
             };
             ev(TetherEvent {
                 event: "ready".into(),
@@ -182,7 +182,7 @@ pub fn run_with(port: Option<u16>, source: Option<crate::SourceArg>, show_passwo
 }
 
 /// `tether --source phone`: Shutterdrop's receiver protocol on the phone port, advertised over Bonjour
-/// while it runs (never under `SHOTSEER_TEST_INSTANCE`: loopback only, no Local Network prompt).
+/// while it runs (never under `EMBA_TEST_INSTANCE`: loopback only, no Local Network prompt).
 fn serve_phones(s: &Settings, staging: &std::path::Path, importer: std::sync::Arc<tether::Importer>) -> Result<()> {
     let phones = Phones::beside_settings();
     if phones.list().is_empty() && phones.pairing().is_none() {
@@ -209,7 +209,7 @@ fn serve_phones(s: &Settings, staging: &std::path::Path, importer: std::sync::Ar
     for p in phones.list() {
         say!("  paired: {}", p.name);
     }
-    say!("Waiting for a phone… (Ctrl+C to stop; `shotseer phone pair` shows a code for another phone)");
+    say!("Waiting for a phone… (Ctrl+C to stop; `emba phone pair` shows a code for another phone)");
     say!("Segments: Enter starts the next one · \"= Name @ Place\" names it · \".\" goes back to the day folder");
     let control = PhoneControl::new(phones, &name);
     phone::serve_bound(
@@ -227,7 +227,7 @@ fn serve_phones(s: &Settings, staging: &std::path::Path, importer: std::sync::Ar
             let line = match &e {
                 PhoneEvent::Paired { phone, ip } => Some(format!("paired with {phone} ({ip})")),
                 PhoneEvent::WrongCode { ip, left } => Some(format!("wrong pairing code from {ip} ({left} tries left)")),
-                PhoneEvent::CodeBurned { ip } => Some(format!("too many wrong codes from {ip}: run `shotseer phone pair` for a new one")),
+                PhoneEvent::CodeBurned { ip } => Some(format!("too many wrong codes from {ip}: run `emba phone pair` for a new one")),
                 PhoneEvent::Unpaired { ip } => Some(format!("refused a shot from {ip}: that phone isn't paired here")),
                 PhoneEvent::Stalled { ip, why } => Some(format!("a shot from {ip} stopped: {why} (the phone sends it again)")),
                 PhoneEvent::Seen { .. } => None,
@@ -261,7 +261,7 @@ pub struct PhonePairOut {
     pub code: Option<String>,
     /// It works until then (milliseconds since 1970), once.
     pub until_ms: Option<f64>,
-    /// The receiver taking it: Phone is the source and tethering is on (else run `shotseer tether --source phone`).
+    /// The receiver taking it: Phone is the source and tethering is on (else run `emba tether --source phone`).
     pub receiver_on: bool,
     pub dry_run: bool,
 }
@@ -285,7 +285,7 @@ fn ago(ms: Option<f64>) -> String {
     }
 }
 
-/// `shotseer phone status|pair|forget`.
+/// `emba phone status|pair|forget`.
 pub fn phone(cmd: crate::PhoneCmd) -> Result<()> {
     let s = Settings::load();
     let phones = Phones::beside_settings();
@@ -296,15 +296,11 @@ pub fn phone(cmd: crate::PhoneCmd) -> Result<()> {
             let pairing = phones.pairing();
             say!(
                 "Phones: {} (port {})",
-                if receiver_on {
-                    "receiving"
-                } else {
-                    "not the tether source (Settings ▸ Tethering, or `shotseer tether --source phone`)"
-                },
+                if receiver_on { "receiving" } else { "not the tether source (Settings ▸ Tethering, or `emba tether --source phone`)" },
                 s.tether.phone_port
             );
             if list.is_empty() {
-                say!("  No phone paired: `shotseer phone pair` shows a code.");
+                say!("  No phone paired: `emba phone pair` shows a code.");
             }
             for p in &list {
                 say!("  {}  ({}, {})  id {}", p.name, ago(p.last_ms), p.address.as_deref().unwrap_or("?"), p.id);
@@ -338,7 +334,7 @@ pub fn phone(cmd: crate::PhoneCmd) -> Result<()> {
             };
             if !receiver_on {
                 say!(
-                    "Note: phones are not the tether source: start `shotseer tether --source phone`, or choose Phone in Shotseer ▸ Settings ▸ Tethering."
+                    "Note: phones are not the tether source: start `emba tether --source phone`, or choose Phone in Emba ▸ Settings ▸ Tethering."
                 );
             }
             if out::json() {
@@ -359,7 +355,7 @@ pub fn phone(cmd: crate::PhoneCmd) -> Result<()> {
                 return Err(fail_hint(
                     Code::NotFound,
                     format!("No paired phone is called {:?}.", which.unwrap_or_default()),
-                    "`shotseer phone status` lists them.",
+                    "`emba phone status` lists them.",
                 ));
             }
             let names = chosen.iter().map(|p| p.name.as_str()).collect::<Vec<_>>().join(", ");
@@ -403,17 +399,17 @@ pub struct RenameOut {
     pub dry_run: bool,
 }
 
-/// `shotseer segment list|rename`: the numbered sub-folders of a day.
+/// `emba segment list|rename`: the numbered sub-folders of a day.
 pub fn segment(cmd: crate::SegmentCmd) -> Result<()> {
     match cmd {
         crate::SegmentCmd::List { day } => {
-            let segs = shotseer::segments::list(&day);
+            let segs = emba::segments::list(&day);
             if segs.is_empty() {
                 say!("{} has no segments", day.display());
             }
             let mut o = SegmentsOut { day: day.clone(), segments: vec![] };
             for (s, p) in segs {
-                let n = shotseer::browse::shots_in(&p).len();
+                let n = emba::browse::shots_in(&p).len();
                 let folder = p.file_name().unwrap_or_default().to_string_lossy().into_owned();
                 say!("  {:>3}  {folder}  ({n} shots)", s.number);
                 o.segments.push(SegmentOut { number: s.number, folder, shots: n });
@@ -424,18 +420,17 @@ pub fn segment(cmd: crate::SegmentCmd) -> Result<()> {
             Ok(())
         }
         crate::SegmentCmd::Rename { day, number, name, place, dry_run } => {
-            let library = shotseer::library::root_of(&day.join("x"))
-                .ok_or_else(|| fail(Code::NotALibrary, format!("{} isn't in a shotseer library", day.display())))?;
-            let from = shotseer::segments::find(&day, number)
+            let library = emba::library::root_of(&day.join("x"))
+                .ok_or_else(|| fail(Code::NotALibrary, format!("{} isn't in a emba library", day.display())))?;
+            let from = emba::segments::find(&day, number)
                 .ok_or_else(|| fail(Code::NotFound, format!("segment {number:02} has no folder in {}", day.display())))?;
             let to = if dry_run {
-                let to = day.join(shotseer::segments::Segment { number, name, place }.folder_name());
+                let to = day.join(emba::segments::Segment { number, name, place }.folder_name());
                 say!("Would rename {} to {} (dry run: nothing changed)", from.display(), to.display());
                 to
             } else {
                 let s = Settings::load();
-                let to =
-                    shotseer::segments::rename(&library, &day, number, name, place, shotseer::config::lightroom_catalog(&s).as_deref())?;
+                let to = emba::segments::rename(&library, &day, number, name, place, emba::config::lightroom_catalog(&s).as_deref())?;
                 say!("Renamed to {}", to.display());
                 to
             };

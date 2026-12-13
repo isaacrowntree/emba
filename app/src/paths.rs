@@ -1,4 +1,4 @@
-//! Which paths the webview (or a shotseer:// link) may make us touch.
+//! Which paths the webview (or a emba:// link) may make us touch.
 //!
 //! Only local absolute paths. On Windows, merely opening `\\server\share\x` (or any of its
 //! spellings: `//server`, `/\server`, `\\?\UNC\server`, `\??\UNC\server`, `\\.\…` devices) makes

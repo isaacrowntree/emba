@@ -15,11 +15,11 @@
 //! where dark (`autoface::lift`; the same frame for every render, so thumbnails, the Edit view and
 //! exports agree), with the people `masks` finds (`masks::Concept::Person`: BiRefNet's cut-out kept
 //! to Vision's people when the `person-cutout` component is installed, ADR 0033, else Vision's
-//! accurate person segmentation), and cached by content in `<cache>/shotseer/matte/v1`
+//! accurate person segmentation), and cached by content in `<cache>/emba/matte/v1`
 //! ([`for_photo`]). While the cut-out is still being made (the app makes it in the background)
 //! Vision's matte stands in, held in memory only, and the photo's entries are dropped when the
 //! cut-out lands (`masks::on_landed`). Off a Mac there is none: a `people` mask lifts
-//! its ellipses only, as before. `SHOTSEER_TEST_MATTE=<png>` gives every photo that matte (tests).
+//! its ellipses only, as before. `EMBA_TEST_MATTE=<png>` gives every photo that matte (tests).
 
 use super::Geometry;
 use image::GrayImage;
@@ -385,9 +385,9 @@ pub fn pop_hold(person: f32, dark: f32) -> f32 {
 }
 
 fn cache_dir() -> PathBuf {
-    std::env::var_os("SHOTSEER_MATTE_CACHE")
+    std::env::var_os("EMBA_MATTE_CACHE")
         .map(PathBuf::from)
-        .unwrap_or_else(|| dirs::cache_dir().unwrap_or_else(std::env::temp_dir).join("shotseer").join("matte"))
+        .unwrap_or_else(|| dirs::cache_dir().unwrap_or_else(std::env::temp_dir).join("emba").join("matte"))
         .join(format!("v{VERSION}"))
 }
 
@@ -467,7 +467,7 @@ pub fn follow_landings() {
 pub fn for_photo(file: &Path) -> Option<Arc<Matte>> {
     let file = super::edit_key(file);
     let aspect = super::subjects::aspect_of(&file)?;
-    if let Some(p) = std::env::var_os("SHOTSEER_TEST_MATTE") {
+    if let Some(p) = std::env::var_os("EMBA_TEST_MATTE") {
         // Already a matte (red; green the surroundings' darkness), stretched to the photo by fractions.
         let _ = aspect;
         return Some(Arc::new(Matte::from_rgb(&image::open(p).ok()?.to_rgb8())));
@@ -527,7 +527,7 @@ pub fn for_photo(file: &Path) -> Option<Arc<Matte>> {
 fn compute(file: &Path, aspect: f32) -> Option<(Option<Matte>, bool)> {
     #[cfg(target_os = "macos")]
     {
-        if matches!(std::env::var("SHOTSEER_FACES").as_deref(), Ok("onnx") | Ok("off")) || !crate::faces::vision::available() {
+        if matches!(std::env::var("EMBA_FACES").as_deref(), Ok("onnx") | Ok("off")) || !crate::faces::vision::available() {
             return None;
         }
         let d = super::decode_base(file, 1024, super::Base::Camera)?;

@@ -2,9 +2,9 @@
 
 use crate::cli::out::{self, say};
 use anyhow::{Result, bail};
+use emba::old_name::{self, LibraryMigration, UserMigration};
 use schemars::JsonSchema;
 use serde::Serialize;
-use shotseer::old_name::{self, LibraryMigration, UserMigration};
 use std::path::PathBuf;
 
 /// `migrate-name --json`.
@@ -20,7 +20,7 @@ pub struct MigrateNameOut {
 pub fn migrate_name(libraries: Vec<PathBuf>, dry_run: bool) -> Result<()> {
     let mut o = MigrateNameOut { computer: None, libraries: vec![], dry_run };
     if libraries.is_empty() {
-        if ["SHOTSEER_TEST_INSTANCE", "SHOTSEER_CONFIG"].iter().any(|v| std::env::var_os(v).is_some()) {
+        if ["EMBA_TEST_INSTANCE", "EMBA_CONFIG"].iter().any(|v| std::env::var_os(v).is_some()) {
             bail!("a test instance never moves this computer's folders; name a LIBRARY");
         }
         let m = old_name::user_data(&old_name::Places::this_computer(), dry_run);
@@ -68,7 +68,7 @@ pub fn migrate_name(libraries: Vec<PathBuf>, dry_run: bool) -> Result<()> {
 fn tell(m: &LibraryMigration) {
     let dry = if m.dry_run { " (dry run)" } else { "" };
     if m.state_moved {
-        say!("{}: state folder moved to .shotseer{dry}", m.library.display());
+        say!("{}: state folder moved to .emba{dry}", m.library.display());
     }
     for f in &m.sidecars {
         say!("  sidecar{dry}: {}", f.display());

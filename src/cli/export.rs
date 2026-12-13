@@ -1,14 +1,14 @@
-//! `shotseer export`: photos (or the picks under a folder) to JPEGs in a folder, exactly as the Export
-//! sheet does: the effective edit (Shotseer's, else Lightroom's read back), a size, quality, and your
-//! watermarks that are on (`shotseer watermark list`) unless `--no-watermark`. Never changes the
+//! `emba export`: photos (or the picks under a folder) to JPEGs in a folder, exactly as the Export
+//! sheet does: the effective edit (Emba's, else Lightroom's read back), a size, quality, and your
+//! watermarks that are on (`emba watermark list`) unless `--no-watermark`. Never changes the
 //! library's photos or edits; a file already in the folder is kept beside (`photo-2.jpg`) unless
 //! `--replace`.
 
 use crate::cli::out::{self, Code, fail, fail_hint, say};
 use anyhow::Result;
+use emba::develop::export::{self, Clash, Options, Outcome, Size};
 use schemars::JsonSchema;
 use serde::Serialize;
-use shotseer::develop::export::{self, Clash, Options, Outcome, Size};
 use std::path::{Path, PathBuf};
 
 /// One photo's result.
@@ -66,7 +66,7 @@ pub fn run(
     dry_run: bool,
     yes: bool,
 ) -> Result<()> {
-    let mut photos: Vec<PathBuf> = files.iter().map(|f| shotseer::develop::edit_key(f)).collect();
+    let mut photos: Vec<PathBuf> = files.iter().map(|f| emba::develop::edit_key(f)).collect();
     if let Some(d) = &picks {
         photos.extend(crate::cli::publish::picks_in(&d.canonicalize().unwrap_or_else(|_| d.clone()))?);
     }
@@ -77,9 +77,9 @@ pub fn run(
     if let Some(missing) = photos.iter().find(|p| !p.is_file()) {
         return Err(fail(Code::NotFound, format!("{} isn't there", missing.display())));
     }
-    let marks = if no_watermark { vec![] } else { export::watermark::active(&shotseer::config::Settings::load().watermarks)? };
+    let marks = if no_watermark { vec![] } else { export::watermark::active(&emba::config::Settings::load().watermarks)? };
     let names: Vec<String> =
-        shotseer::config::Settings::load().watermarks.iter().filter(|w| w.on && !no_watermark).map(|w| w.name.clone()).collect();
+        emba::config::Settings::load().watermarks.iter().filter(|w| w.on && !no_watermark).map(|w| w.name.clone()).collect();
     let opts =
         Options { size: parse_size(&size)?, quality: quality.clamp(30, 100), sharpen, watermarks: marks, clash, ..Options::default() };
     if !dry_run {
@@ -88,8 +88,8 @@ pub fn run(
     }
     let mut rep = ExportOut { folder: folder.clone(), written: 0, skipped: 0, failed: 0, watermarks: names, results: vec![], dry_run };
     for (i, p) in photos.iter().enumerate() {
-        let (edit, source, not_carried) = shotseer::develop::initial_edit(p);
-        let note = shotseer::develop::approximate_note(source, &not_carried);
+        let (edit, source, not_carried) = emba::develop::initial_edit(p);
+        let note = emba::develop::approximate_note(source, &not_carried);
         if dry_run {
             let stem = export::stem_for(&opts.naming, p, i);
             rep.results.push(ExportedOut {

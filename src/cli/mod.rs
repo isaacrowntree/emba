@@ -1,4 +1,4 @@
-//! The `shotseer` command line: one file per command family; `main.rs` holds the arguments.
+//! The `emba` command line: one file per command family; `main.rs` holds the arguments.
 
 pub mod ai;
 pub mod aiedit;

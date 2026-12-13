@@ -1,5 +1,5 @@
-//! `shotseer` command line. The desktop app (tray, import view, library) is
-//! the `Shotseer` binary in `app/`. The contract with scripts and agents (JSON, exit codes,
+//! `emba` command line. The desktop app (tray, import view, library) is
+//! the `Emba` binary in `app/`. The contract with scripts and agents (JSON, exit codes,
 //! prompts) is `cli::out`, documented in docs/cli/json.md.
 
 mod cli;
@@ -7,8 +7,8 @@ mod cli;
 use anyhow::{Result, bail};
 use clap::{Parser, Subcommand, ValueEnum};
 use cli::out::{self, Code, fail, fail_hint, say};
-use shotseer::plan::{self, Mode, PlanOptions, Progress, human_bytes};
-use shotseer::{Settings, card};
+use emba::plan::{self, Mode, PlanOptions, Progress, human_bytes};
+use emba::{Settings, card};
 use std::path::PathBuf;
 use std::sync::atomic::Ordering;
 
@@ -28,13 +28,13 @@ fn after_help() -> String {
     for c in Code::ALL {
         h += &format!("  {:<19} exit {}: {}\n", c.as_str(), c.exit().code(), c.meaning());
     }
-    h += "\nENVIRONMENT\n  SHOTSEER_CONFIG    settings file to use instead of the app's (scripts and tests: keeps the app's own settings out of it)\n  SHOTSEER_CATALOGS  folder for library catalogs (default: the app's data folder)\n  SHOTSEER_LOG       debug, info (default), warn, error or off: the library's messages on stderr";
+    h += "\nENVIRONMENT\n  EMBA_CONFIG    settings file to use instead of the app's (scripts and tests: keeps the app's own settings out of it)\n  EMBA_CATALOGS  folder for library catalogs (default: the app's data folder)\n  EMBA_LOG       debug, info (default), warn, error or off: the library's messages on stderr";
     h
 }
 
 #[derive(Parser)]
 #[command(
-    name = "shotseer",
+    name = "emba",
     version,
     about = "Idempotent camera-card importer: photos and videos into dated folders, never twice.",
     arg_required_else_help = true
@@ -179,11 +179,11 @@ pub(crate) enum Cmd {
         library: Option<PathBuf>,
     },
     /// Find sensor dust: per camera body, specks that stay put across a day's photos (smooth areas only).
-    /// DIR is a day folder or a library (every day in it). Results are cached in the library's .shotseer.
+    /// DIR is a day folder or a library (every day in it). Results are cached in the library's .emba.
     Dust {
         /// A day folder or a library.
         dir: PathBuf,
-        /// Keep the cache in this folder instead of the library's .shotseer.
+        /// Keep the cache in this folder instead of the library's .emba.
         #[arg(long, value_name = "DIR")]
         state: Option<PathBuf>,
         /// Write no cache.
@@ -294,7 +294,7 @@ pub(crate) enum Cmd {
         #[arg(long)]
         offline: bool,
     },
-    /// Find photos moved or renamed outside Shotseer (Finder, Explorer) and carry their edits,
+    /// Find photos moved or renamed outside Emba (Finder, Explorer) and carry their edits,
     /// marks, faces and the rest to where they are now. Exact matches by content only; the app
     /// and `catalog` do this by themselves.
     Reattach {
@@ -307,7 +307,7 @@ pub(crate) enum Cmd {
     },
     /// Keywords (hierarchical: "Places|Sydney") and IPTC fields of photos, written to their Lightroom sidecars.
     Keywords {
-        /// The photos (in a Shotseer library).
+        /// The photos (in a Emba library).
         files: Vec<PathBuf>,
         /// Add this keyword (repeatable; "Places|Sydney" for a hierarchy).
         #[arg(long)]
@@ -327,7 +327,7 @@ pub(crate) enum Cmd {
     /// Set your own marks on photos (what P/X, 0–5 and the colour keys do in the app): a flag, stars,
     /// a colour label. The cull's suggestions are never marks; this is how a script acts on them.
     Mark {
-        /// The photos (in a Shotseer library).
+        /// The photos (in a Emba library).
         #[arg(required = true)]
         files: Vec<PathBuf>,
         /// pick, reject or none (clears it).
@@ -344,7 +344,7 @@ pub(crate) enum Cmd {
         dry_run: bool,
     },
     /// Print a shell completion script (bash, zsh, fish, powershell) to stdout, e.g.
-    /// `shotseer completions zsh > ~/.zfunc/_shotseer`.
+    /// `emba completions zsh > ~/.zfunc/_emba`.
     Completions {
         #[arg(value_enum)]
         shell: clap_complete::Shell,
@@ -396,9 +396,9 @@ pub(crate) enum Cmd {
     },
     /// Receive shots as you take them and file them like a card import, from the source chosen in
     /// Settings (or --source): the camera's FTP transfer (Wi-Fi, LAN, USB-LAN), a camera plugged in
-    /// over USB (Windows, macOS), or a phone running Shutterdrop (pair it with `shotseer phone pair`).
+    /// over USB (Windows, macOS), or a phone running Shutterdrop (pair it with `emba phone pair`).
     ///
-    /// USB needs no setup in shotseer. On the camera, Nikon Z: Network menu → USB data connection →
+    /// USB needs no setup in emba. On the camera, Nikon Z: Network menu → USB data connection →
     /// MTP/PTP. Sony, Canon and Fujifilm bodies may report new shots only to their own tethering
     /// software: use their FTP transfer if nothing arrives (docs/research/tethering.md).
     Tether {
@@ -472,7 +472,7 @@ pub(crate) enum Cmd {
     },
     /// Show the saved settings and where they live (passwords and keys left out).
     Config,
-    /// Main library ⇄ travel machine over the home network (see `shotseer sync --help`).
+    /// Main library ⇄ travel machine over the home network (see `emba sync --help`).
     Sync {
         #[command(subcommand)]
         cmd: SyncCmd,
@@ -493,13 +493,13 @@ pub(crate) enum Cmd {
         #[command(subcommand)]
         cmd: LensCmd,
     },
-    /// Show what shotseer reads from files: kind, shot time and where it came from, the lens and its
+    /// Show what emba reads from files: kind, shot time and where it came from, the lens and its
     /// correction; for a folder, the lenses its photos were shot with.
     Info {
         /// Photos, clips or folders.
         files: Vec<PathBuf>,
     },
-    /// External tools that follow Shotseer's tool contract (clean-backdrop, …): list, describe, install, run, check.
+    /// External tools that follow Emba's tool contract (clean-backdrop, …): list, describe, install, run, check.
     Tools {
         #[command(subcommand)]
         cmd: ToolsCmd,
@@ -514,7 +514,7 @@ pub(crate) enum Cmd {
         #[command(subcommand)]
         cmd: PlacesCmd,
     },
-    /// People: faces recognised and grouped into persons, all on this computer (see `shotseer people --help`).
+    /// People: faces recognised and grouped into persons, all on this computer (see `emba people --help`).
     People {
         #[command(subcommand)]
         cmd: PeopleCmd,
@@ -523,7 +523,7 @@ pub(crate) enum Cmd {
     Xmp {
         /// A library or a folder in one.
         dir: PathBuf,
-        /// Also write AI tags as keywords under "shotseer" (default: the saved setting).
+        /// Also write AI tags as keywords under "emba" (default: the saved setting).
         #[arg(long)]
         ai_tags: bool,
         /// List exactly which sidecars would be created or changed; write nothing.
@@ -531,13 +531,13 @@ pub(crate) enum Cmd {
         dry_run: bool,
     },
     /// Lightroom Classic: bring a catalog's folders, collections, flags, stars, labels, keywords and
-    /// captions into a Shotseer library (the catalog is only read, never changed).
+    /// captions into a Emba library (the catalog is only read, never changed).
     Lightroom {
         #[command(subcommand)]
         cmd: LightroomCmd,
     },
-    /// The develop settings a photo starts from: Shotseer's edit, else Lightroom's basic tone, white
-    /// balance and crop read back from its sidecar (saved as Shotseer's only once you edit). Reads only.
+    /// The develop settings a photo starts from: Emba's edit, else Lightroom's basic tone, white
+    /// balance and crop read back from its sidecar (saved as Emba's only once you edit). Reads only.
     Edit {
         /// The photos.
         #[arg(required = true)]
@@ -654,8 +654,8 @@ pub(crate) enum Cmd {
         #[arg(long, short = 'y')]
         yes: bool,
     },
-    /// The product's old name, once: a library's state folder moved to `.shotseer` and its sidecars'
-    /// Shotseer properties moved to the new XMP namespace (only those; every other byte stays). Without a
+    /// The product's old name, once: a library's state folder moved to `.emba` and its sidecars'
+    /// Emba properties moved to the new XMP namespace (only those; every other byte stays). Without a
     /// LIBRARY, this computer's settings, data, caches, logs and keychain entries, then the libraries in
     /// Settings. The app and a release CLI do this by themselves at start.
     #[command(hide = true)]
@@ -714,7 +714,7 @@ pub(crate) enum Cmd {
         #[arg(long, short = 'y')]
         yes: bool,
     },
-    /// The photo editors Shotseer can hand photos to (Lightroom Classic, LightCraft) and where they are installed.
+    /// The photo editors Emba can hand photos to (Lightroom Classic, LightCraft) and where they are installed.
     Editors,
     /// Open photos in Lightroom Classic or LightCraft, when installed.
     OpenIn {
@@ -729,8 +729,8 @@ pub(crate) enum Cmd {
 #[derive(Subcommand)]
 pub(crate) enum LightroomCmd {
     /// Read a Lightroom Classic catalog (.lrcat) and give its photos' marks, keywords, captions and
-    /// collections to the same photos in a Shotseer library. Photos are found where they are (or
-    /// by their folders under the library); none is moved or copied. A mark changed in Shotseer
+    /// collections to the same photos in a Emba library. Photos are found where they are (or
+    /// by their folders under the library); none is moved or copied. A mark changed in Emba
     /// after Lightroom's last change to that photo is kept, and said so. The catalog is opened
     /// read-only; while Lightroom has it open, a copy is read.
     Import {
@@ -772,7 +772,7 @@ pub(crate) enum ProfileCmd {
     /// Use the profile in FILE instead of this library's (it stays as it is until learning is
     /// switched on). Asks first.
     Import {
-        /// A profile saved by `shotseer profile export`.
+        /// A profile saved by `emba profile export`.
         file: PathBuf,
         /// Check the file; change nothing.
         #[arg(long, short = 'n')]
@@ -884,7 +884,7 @@ pub(crate) enum NexxaraCmd {
         /// The picture.
         file: PathBuf,
         /// Where it goes.
-        #[arg(long, default_value = "bottom-right", value_parser = shotseer::publish::WATERMARK_POSITIONS)]
+        #[arg(long, default_value = "bottom-right", value_parser = emba::publish::WATERMARK_POSITIONS)]
         position: String,
         /// 0 (invisible) to 1.
         #[arg(long, default_value_t = 0.8)]
@@ -894,7 +894,7 @@ pub(crate) enum NexxaraCmd {
         dry_run: bool,
     },
     /// Upload photos (or the picks under a folder) to a gallery, with the metadata you allow. Resumable.
-    /// With --replace, photos already in the gallery (by Shotseer's record of what it sent, else by
+    /// With --replace, photos already in the gallery (by Emba's record of what it sent, else by
     /// file name) whose file changed (a new edit) take over their gallery photo instead of arriving
     /// as new ones; unchanged ones are skipped.
     Upload {
@@ -926,7 +926,7 @@ pub(crate) enum NexxaraCmd {
         /// Photos to upload.
         files: Vec<PathBuf>,
     },
-    /// Match local photos to the photos already in a gallery (Shotseer's record of what it sent,
+    /// Match local photos to the photos already in a gallery (Emba's record of what it sent,
     /// else the file name: DSC01019.ARW went as DSC01019.jpg) and remember the matches, so
     /// `upload --replace` knows which gallery photo each one is. Says, per photo, whether it
     /// changed since (replace) or not (skip).
@@ -952,7 +952,7 @@ pub(crate) enum NexxaraCmd {
     /// Uploads that didn't finish (to --resume).
     Jobs,
     /// Publish while tethering: receive shots as `tether` does and send each frame you pick
-    /// (in Shotseer or with `mark --flag pick`) to a gallery. A frame not picked never goes, and
+    /// (in Emba or with `mark --flag pick`) to a gallery. A frame not picked never goes, and
     /// nothing sent is taken back. Uses the job, retries and resume of `upload`: what's left when
     /// you stop resumes with `upload --resume`.
     Live {
@@ -976,7 +976,7 @@ pub(crate) enum NexxaraCmd {
     },
 }
 
-/// What goes and what Shotseer tells the gallery (`upload`, `live`).
+/// What goes and what Emba tells the gallery (`upload`, `live`).
 #[derive(clap::Args)]
 pub(crate) struct ShareArgs {
     /// What goes: original (as it is; a RAW as its JPEG, else rendered), full (rendered with its edit), web (2560 px).
@@ -1000,18 +1000,18 @@ pub(crate) struct ShareArgs {
     /// Don't send titles and captions.
     #[arg(long)]
     no_captions: bool,
-    /// Don't let Nexxara's AI describe what Shotseer didn't send.
+    /// Don't let Nexxara's AI describe what Emba didn't send.
     #[arg(long)]
     no_ai: bool,
-    /// Lay your watermarks that are on (`shotseer watermark list`) on the JPEGs Shotseer renders (full,
+    /// Lay your watermarks that are on (`emba watermark list`) on the JPEGs Emba renders (full,
     /// web; an original goes as it is).
     #[arg(long)]
     watermark: bool,
 }
 
 impl ShareArgs {
-    fn share(&self) -> shotseer::publish::Share {
-        shotseer::publish::Share {
+    fn share(&self) -> emba::publish::Share {
+        emba::publish::Share {
             capture_time: !self.no_time,
             keywords: !self.no_keywords,
             names: self.share_names,
@@ -1025,7 +1025,7 @@ impl ShareArgs {
 
 #[derive(Subcommand)]
 pub(crate) enum ToolsCmd {
-    /// Tools that can run here, and the ones Shotseer can install.
+    /// Tools that can run here, and the ones Emba can install.
     List,
     /// What a tool takes, its parameters and presets, and what hardware it can use here.
     Describe {
@@ -1034,7 +1034,7 @@ pub(crate) enum ToolsCmd {
     },
     /// Install (or update) a known tool through the uv component, then download its models.
     Install {
-        /// A known tool's id (shotseer tools list).
+        /// A known tool's id (emba tools list).
         tool: String,
         /// Install from this local checkout or git URL instead of the pinned revision.
         #[arg(long, value_name = "PATH|URL")]
@@ -1071,7 +1071,7 @@ pub(crate) enum ToolsCmd {
         /// A tool id or the path of a tool's program.
         tool: String,
     },
-    /// Shotseer's own test tool (follows the contract; for tests).
+    /// Emba's own test tool (follows the contract; for tests).
     #[command(hide = true)]
     Fake {
         #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
@@ -1134,7 +1134,7 @@ pub enum PhoneCmd {
     /// The paired phones (name, when each last sent a shot), the port, and whether a code is shown.
     Status,
     /// Show a pairing code for Shutterdrop (6 digits, once, for 5 minutes); the receiver that's running
-    /// (Shotseer with Phone chosen, or `shotseer tether --source phone`) accepts it.
+    /// (Emba with Phone chosen, or `emba tether --source phone`) accepts it.
     Pair {
         /// Say what would happen; show no code.
         #[arg(long, short = 'n')]
@@ -1251,7 +1251,7 @@ impl MarkLook {
 
 #[derive(Subcommand)]
 pub(crate) enum LensCmd {
-    /// Add a lens profile (an Adobe .lcp, as lens makers ship them), copied into Shotseer's data
+    /// Add a lens profile (an Adobe .lcp, as lens makers ship them), copied into Emba's data
     /// folder. It's used for photos taken with that lens: a raw profile when developing from raw, a
     /// JPEG one for what the camera rendered.
     AddProfile {
@@ -1261,7 +1261,7 @@ pub(crate) enum LensCmd {
         #[arg(long, short = 'n')]
         dry_run: bool,
     },
-    /// Your lens profiles (numbered), what each covers, and where Shotseer keeps them.
+    /// Your lens profiles (numbered), what each covers, and where Emba keeps them.
     Profiles,
     /// Remove a lens profile file (by number or file name). Asks first.
     RemoveProfile {
@@ -1342,10 +1342,10 @@ pub(crate) enum LooksCmd {
 
 #[derive(Subcommand)]
 pub(crate) enum WatermarkCmd {
-    /// Your watermarks (numbered), whether each is on, and where Shotseer keeps its copies.
+    /// Your watermarks (numbered), whether each is on, and where Emba keeps its copies.
     List,
     /// Add a watermark: a PNG (its transparency kept), JPEG or SVG (drawn sharp at each export's
-    /// size), copied into Shotseer's data folder so deleting the original doesn't lose it; or --text.
+    /// size), copied into Emba's data folder so deleting the original doesn't lose it; or --text.
     /// It's on (laid on every export and publish) unless --off.
     Add {
         /// The picture (PNG, JPEG or SVG).
@@ -1457,13 +1457,13 @@ pub(crate) enum PlacesCmd {
 
 #[derive(Subcommand)]
 pub(crate) enum PeopleCmd {
-    /// Switch People on (answering whether you use shotseer for paid or commercial work: "no" uses
+    /// Switch People on (answering whether you use emba for paid or commercial work: "no" uses
     /// ArcFace, whose licence is non-commercial research use; "yes" uses SFace) or off.
     Setup {
         /// on or off.
         #[arg(value_enum)]
         state: OnOff,
-        /// Do you use shotseer for paid or commercial work?
+        /// Do you use emba for paid or commercial work?
         #[arg(long, value_enum)]
         commercial: Option<YesNo>,
         /// Accept ArcFace's licence terms without asking (they're printed either way).
@@ -1711,7 +1711,7 @@ fn parse() -> Cli {
 
 fn main() {
     // The library's warnings, on stderr as plain lines (as before it used `tracing`).
-    let level = std::env::var("SHOTSEER_LOG").ok().and_then(|l| l.parse().ok()).unwrap_or(tracing_subscriber::filter::LevelFilter::INFO);
+    let level = std::env::var("EMBA_LOG").ok().and_then(|l| l.parse().ok()).unwrap_or(tracing_subscriber::filter::LevelFilter::INFO);
     let _ = tracing_subscriber::fmt()
         .with_writer(std::io::stderr)
         .with_ansi(false)
@@ -1725,13 +1725,13 @@ fn main() {
     let cmd = parse().cmd;
     // The product's old name (old_name): this computer's folders and keychain move once, in a release build.
     if !matches!(cmd, Some(Cmd::MigrateName { .. }))
-        && let Some(m) = shotseer::old_name::at_start()
+        && let Some(m) = emba::old_name::at_start()
     {
-        shotseer::old_name::log_user(&m);
+        emba::old_name::log_user(&m);
     }
     let Some(cmd) = cmd else {
-        // `arg_required_else_help` prints help for a bare `shotseer`; this is the belt to its braces.
-        std::process::exit(out::report(&fail_hint(Code::Usage, "no command given", "See shotseer --help.")));
+        // `arg_required_else_help` prints help for a bare `emba`; this is the belt to its braces.
+        std::process::exit(out::report(&fail_hint(Code::Usage, "no command given", "See emba --help.")));
     };
     let r = run(cmd);
     out::end_progress();
@@ -1769,7 +1769,7 @@ fn run(cmd: Cmd) -> Result<()> {
             }
             ToolsCmd::Check { tool, .. } => cli::tools::check(&tool),
             ToolsCmd::Fake { args } => cli::tools::fake(args),
-            ToolsCmd::FakeMasks => std::process::exit(shotseer::masks::fake::main()),
+            ToolsCmd::FakeMasks => std::process::exit(emba::masks::fake::main()),
         },
         Cmd::Publish { to: PublishTo::Nexxara { server, cmd } } => match cmd {
             NexxaraCmd::Signin { no_browser, .. } => cli::publish::signin(server, no_browser),
@@ -1811,11 +1811,11 @@ fn run(cmd: Cmd) -> Result<()> {
         },
         Cmd::Export { files, picks, out, size, quality, sharpen, no_watermark, replace, skip_existing, dry_run, yes } => {
             let clash = if replace {
-                shotseer::develop::export::Clash::Replace
+                emba::develop::export::Clash::Replace
             } else if skip_existing {
-                shotseer::develop::export::Clash::Skip
+                emba::develop::export::Clash::Skip
             } else {
-                shotseer::develop::export::Clash::KeepBoth
+                emba::develop::export::Clash::KeepBoth
             };
             cli::export::run(files, picks, out, size, quality, sharpen, no_watermark, clash, dry_run, yes)
         }
@@ -1860,12 +1860,12 @@ fn run(cmd: Cmd) -> Result<()> {
         Cmd::Look { targets, picks, size, out, check, .. } => cli::aiedit::look(targets, picks, size, out, check),
         Cmd::SuggestEdit { file, params, auto, style, reason, no_check, no_fix, dry_run, yes, .. } => {
             let style = match style {
-                StyleArg::Natural => shotseer::develop::suggest::Style::Natural,
-                StyleArg::Club => shotseer::develop::suggest::Style::Club,
-                StyleArg::ClubSoft => shotseer::develop::suggest::Style::ClubSoft,
-                StyleArg::GoldenHour => shotseer::develop::suggest::Style::GoldenHour,
-                StyleArg::GoldenIntoSun => shotseer::develop::suggest::Style::GoldenBacklit,
-                StyleArg::GoldenSunBehind => shotseer::develop::suggest::Style::GoldenFrontlit,
+                StyleArg::Natural => emba::develop::suggest::Style::Natural,
+                StyleArg::Club => emba::develop::suggest::Style::Club,
+                StyleArg::ClubSoft => emba::develop::suggest::Style::ClubSoft,
+                StyleArg::GoldenHour => emba::develop::suggest::Style::GoldenHour,
+                StyleArg::GoldenIntoSun => emba::develop::suggest::Style::GoldenBacklit,
+                StyleArg::GoldenSunBehind => emba::develop::suggest::Style::GoldenFrontlit,
             };
             cli::aiedit::suggest_edit(file, params, auto, style, reason, !no_check, !no_fix, dry_run, yes)
         }

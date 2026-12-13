@@ -1,6 +1,6 @@
-//! A stand-in for the cut-out worker, for tests (`shotseer tools fake-masks`, a hidden command;
-//! `SHOTSEER_TEST_MASK_WORKER` runs it): the same JSON lines as `birefnet_worker.py`, no model. Its
-//! "cut-out" is every pixel whose red is over half. `SHOTSEER_FAKE_MASKS` changes its behaviour
+//! A stand-in for the cut-out worker, for tests (`emba tools fake-masks`, a hidden command;
+//! `EMBA_TEST_MASK_WORKER` runs it): the same JSON lines as `birefnet_worker.py`, no model. Its
+//! "cut-out" is every pixel whose red is over half. `EMBA_FAKE_MASKS` changes its behaviour
 //! (comma-separated): `no-model` (says it couldn't load and exits 3), `slow=<ms>` per picture,
 //! `die-after=<n>` (exits after n pictures, mid-session), `hang` (never answers a picture),
 //! `garbage` (writes a file that isn't a picture), `bad-size` (a mask half the picture's size). Each answer carries its process id, so a
@@ -10,7 +10,7 @@ use serde_json::json;
 use std::io::{BufRead, Write};
 
 fn flags() -> Vec<String> {
-    std::env::var("SHOTSEER_FAKE_MASKS").unwrap_or_default().split(',').map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).collect()
+    std::env::var("EMBA_FAKE_MASKS").unwrap_or_default().split(',').map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).collect()
 }
 
 fn value(name: &str) -> Option<u64> {

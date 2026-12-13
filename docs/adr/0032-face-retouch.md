@@ -28,7 +28,7 @@ to it under each eye. A new process version (6) carries the constants (`Process:
 before. It is its own copy tool (`Tool::Retouch`, "Face retouch", in `COPY_TOOLS`) and a tool a look may carry
 (`LOOK_TOOLS`), so a beach look can bring it, or it can be chosen alone. Agents set it with `--params
 '{"retouch": 40, "retouch_eyes": 60}'` (`suggest::Look`: unset keeps the photo's own). It is saved with the edit
-and so travels in `shotseer:Edit` in the sidecar.
+and so travels in `emba:Edit` in the sidecar.
 
 ### The maths (`develop::retouch`, mirrored by the GPU passes `rdown` and `retouch`)
 
@@ -58,7 +58,7 @@ zero at those edges; sunglasses: what isn't skin round the eyes and reaches past
 lashes drop out and grown by a frame's width, so a skin-coloured frame is left alone, `EYEWEAR`); green: the
 under-eye zones; plus the main face's width, which sets the radii. Faces much
 smaller than the main one fade out (the radii follow the main face). Made once per photo from the camera's
-picture at 2048 px and cached by content in `<cache>/shotseer/skin/v1`.
+picture at 2048 px and cached by content in `<cache>/emba/skin/v1`.
 
 The source is a trait, `SkinSource`. Now: `Landmarks` (Apple Vision's face landmarks on a Mac,
 `faces::Regions` from `VNFaceLandmarks2D`'s regions; the ONNX face mesh's outlines elsewhere). **The SAM 3

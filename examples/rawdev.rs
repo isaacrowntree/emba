@@ -1,5 +1,5 @@
 //! Raw develop against the camera's picture (ADR 0023): for each raw, the camera's embedded JPEG and
-//! shotseer's raw develop (Core Image on a Mac, and the in-house ARW decoder) rendered through the
+//! emba's raw develop (Core Image on a Mac, and the in-house ARW decoder) rendered through the
 //! same develop path with no edit (lens correction included), then compared:
 //!
 //! * colour: mean ΔE (CIEDE2000 and CIE 1976) on skin, on mid-greys and on everything, at 1/6 size
@@ -20,14 +20,14 @@
 //! * `-- --survey <folder or raw>…`: per raw (every make; for Sony the raw type from its tags, so a
 //!   folder of test frames shot in each of the camera's raw modes can be checked): decoded or not,
 //!   the sensor data's frame against the camera's embedded JPEG, the route that developed it and
-//!   the camera match's ΔE, or that it falls back to the camera's picture (`SHOTSEER_LOG=warn` says why);
+//!   the camera match's ΔE, or that it falls back to the camera's picture (`EMBA_LOG=warn` says why);
 //! * `-- --preview <raw>…`: the Edit view's developed source (`thumbs::get_developed` at the 2560
 //!   rung: develop, orient, PNG) the first time (no caches), with the fit cached, and again.
 
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "a benchmark or check run by hand: a panic is its error report")]
 
-use shotseer::develop::{Decoded, Edit, render_decoded};
-use shotseer::rawdev::{self, Route, fit};
+use emba::develop::{Decoded, Edit, render_decoded};
+use emba::rawdev::{self, Route, fit};
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
@@ -153,11 +153,11 @@ fn span<T>(what: &str, f: impl FnOnce() -> T) -> T {
 }
 
 fn profile(files: &[String]) {
-    use shotseer::rawdev::{demosaic, sensor};
+    use emba::rawdev::{demosaic, sensor};
     let _ = tracing_subscriber::fmt().with_max_level(tracing::Level::DEBUG).with_target(false).without_time().try_init();
     let cache = tempfile::tempdir().unwrap();
     // SAFETY: set before any thread starts.
-    unsafe { std::env::set_var("SHOTSEER_RAWDEV_CACHE", cache.path()) };
+    unsafe { std::env::set_var("EMBA_RAWDEV_CACHE", cache.path()) };
     for f in files {
         let p = Path::new(f);
         println!("== {}", p.file_name().unwrap().to_string_lossy());
@@ -170,29 +170,28 @@ fn profile(files: &[String]) {
         let _ = span("full size rows, no chroma NR", || full.rows(0, full.height));
         let full2 = demosaic::Developer::new(&m, demosaic::Mode::Full, 2);
         let lin = span("full size rows, chroma NR r=2", || full2.rows(0, full2.height));
-        let d =
-            span("develop_with FULL (fit included)", || rawdev::develop_with(p, shotseer::develop::FULL, Some(Route::CraftRaw)).unwrap());
-        let _ = span("develop_with FULL (fit cached)", || rawdev::develop_with(p, shotseer::develop::FULL, Some(Route::CraftRaw)).unwrap());
+        let d = span("develop_with FULL (fit included)", || rawdev::develop_with(p, emba::develop::FULL, Some(Route::CraftRaw)).unwrap());
+        let _ = span("develop_with FULL (fit cached)", || rawdev::develop_with(p, emba::develop::FULL, Some(Route::CraftRaw)).unwrap());
         let _ = span("  model.apply over the full frame (1 thread)", || {
             lin.as_chunks::<3>().0.iter().map(|p| d.model.apply(*p)[1]).sum::<f32>()
         });
         let half_px = (m.w.max(m.h) / 2) as u32;
         let hd = span("develop_with half size (fit cached)", || rawdev::develop_with(p, half_px, Some(Route::CraftRaw)).unwrap());
-        let o = shotseer::media::read_meta(p).map(|m| m.orientation).unwrap_or(1);
+        let o = emba::media::read_meta(p).map(|m| m.orientation).unwrap_or(1);
         let edit = Edit::default();
         let img = span("render_decoded full (lens, no edit)", || {
             render_decoded(p, Decoded { image: d.image, orientation: o, developed: true, gain: None }, &edit)
         });
-        let _ = span("encode_jpeg q88 full", || shotseer::preview::encode_jpeg(&img, 88).unwrap());
+        let _ = span("encode_jpeg q88 full", || emba::preview::encode_jpeg(&img, 88).unwrap());
         let himg = span("render_decoded half (lens, no edit)", || {
             render_decoded(p, Decoded { image: hd.image, orientation: o, developed: true, gain: None }, &edit)
         });
-        let _ = span("encode_jpeg q88 half", || shotseer::preview::encode_jpeg(&himg, 88).unwrap());
+        let _ = span("encode_jpeg q88 half", || emba::preview::encode_jpeg(&himg, 88).unwrap());
         let _ = span("render_sized 8192 (fit cached, all of it)", || {
-            shotseer::develop::render_sized(p, &edit, &shotseer::develop::export::Size::LongEdge { px: 8192 }).unwrap()
+            emba::develop::render_sized(p, &edit, &emba::develop::export::Size::LongEdge { px: 8192 }).unwrap()
         });
         let _ = span("render_sized 2560 (fit cached, all of it)", || {
-            shotseer::develop::render_sized(p, &edit, &shotseer::develop::export::Size::LongEdge { px: 2560 }).unwrap()
+            emba::develop::render_sized(p, &edit, &emba::develop::export::Size::LongEdge { px: 2560 }).unwrap()
         });
     }
 }
@@ -200,11 +199,11 @@ fn profile(files: &[String]) {
 fn preview(files: &[String]) {
     let cache = tempfile::tempdir().unwrap();
     // SAFETY: set before any thread starts.
-    unsafe { std::env::set_var("SHOTSEER_RAWDEV_CACHE", cache.path()) };
+    unsafe { std::env::set_var("EMBA_RAWDEV_CACHE", cache.path()) };
     let open = |p: &Path| {
-        let d = shotseer::develop::decode_for_render(p, 2560).unwrap();
+        let d = emba::develop::decode_for_render(p, 2560).unwrap();
         assert!(d.developed);
-        shotseer::preview::encode_png(&shotseer::preview::orient(d.image, d.orientation)).unwrap()
+        emba::preview::encode_png(&emba::preview::orient(d.image, d.orientation)).unwrap()
     };
     let mut sums = [0f64; 3];
     for f in files {
@@ -240,14 +239,14 @@ fn preview(files: &[String]) {
 fn survey(args: &[String]) {
     let cache = tempfile::tempdir().unwrap();
     // SAFETY: set before any thread starts.
-    unsafe { std::env::set_var("SHOTSEER_RAWDEV_CACHE", cache.path()) };
+    unsafe { std::env::set_var("EMBA_RAWDEV_CACHE", cache.path()) };
     let mut files: Vec<PathBuf> = vec![];
     for a in args {
         let p = PathBuf::from(a);
         if p.is_dir() {
             let mut v: Vec<PathBuf> = std::fs::read_dir(&p).unwrap().flatten().map(|e| e.path()).collect();
             v.sort();
-            files.extend(v.into_iter().filter(|f| shotseer::media::classify(f) == Some(shotseer::media::Kind::Raw)));
+            files.extend(v.into_iter().filter(|f| emba::media::classify(f) == Some(emba::media::Kind::Raw)));
         } else {
             files.push(p);
         }
@@ -257,10 +256,10 @@ fn survey(args: &[String]) {
         let kind = rawdev::sensor::sony_kind(p).unwrap_or_else(|| "not Sony".into());
         println!("== {name}: {kind}");
         let mosaic = rawdev::sensor::read(p);
-        let jpeg = shotseer::preview::embedded_jpeg(p)
-            .and_then(|b| shotseer::preview::jpeg_size(&b))
+        let jpeg = emba::preview::embedded_jpeg(p)
+            .and_then(|b| emba::preview::jpeg_size(&b))
             .filter(|s| s.0.max(s.1) >= 1024)
-            .or_else(|| shotseer::preview::jpeg_size(&craft_raw::embedded_jpeg_preview(&std::fs::read(p).ok()?)?));
+            .or_else(|| emba::preview::jpeg_size(&craft_raw::embedded_jpeg_preview(&std::fs::read(p).ok()?)?));
         match &mosaic {
             Some(m) => {
                 let frame = match jpeg {
@@ -298,14 +297,14 @@ fn survey(args: &[String]) {
 fn identity(dir: &Path, files: &[String]) {
     let cache = tempfile::tempdir().unwrap();
     // SAFETY: set before any thread starts.
-    unsafe { std::env::set_var("SHOTSEER_RAWDEV_CACHE", cache.path()) };
+    unsafe { std::env::set_var("EMBA_RAWDEV_CACHE", cache.path()) };
     std::fs::create_dir_all(dir).unwrap();
     let mut worst = 0u8;
     for f in files {
         let p = Path::new(f);
         let name = p.file_stem().unwrap().to_string_lossy().to_string();
-        let d = rawdev::develop_with(p, shotseer::develop::FULL, Some(Route::CraftRaw)).unwrap();
-        let o = shotseer::media::read_meta(p).map(|m| m.orientation).unwrap_or(1);
+        let d = rawdev::develop_with(p, emba::develop::FULL, Some(Route::CraftRaw)).unwrap();
+        let o = emba::media::read_meta(p).map(|m| m.orientation).unwrap_or(1);
         let r = render_decoded(p, Decoded { image: d.image.clone(), orientation: o, developed: true, gain: None }, &Edit::default());
         for (tag, img) in [("develop", &d.image), ("render", &r)] {
             let file = dir.join(format!("{name}_{tag}.rgb"));
@@ -343,8 +342,8 @@ fn identity(dir: &Path, files: &[String]) {
 }
 
 fn main() {
-    // SHOTSEER_LOG=debug|info|warn: the develop's own log (why a route refused a file, step times).
-    if let Some(level) = std::env::var("SHOTSEER_LOG").ok().and_then(|l| l.parse::<tracing_subscriber::filter::LevelFilter>().ok()) {
+    // EMBA_LOG=debug|info|warn: the develop's own log (why a route refused a file, step times).
+    if let Some(level) = std::env::var("EMBA_LOG").ok().and_then(|l| l.parse::<tracing_subscriber::filter::LevelFilter>().ok()) {
         let _ = tracing_subscriber::fmt().with_max_level(level).with_writer(std::io::stderr).try_init();
     }
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -359,26 +358,26 @@ fn main() {
     // A fresh fit cache per run, so the times include fitting (a second develop is timed from the cache).
     let cache = tempfile::tempdir().unwrap();
     // SAFETY: set before any thread starts.
-    unsafe { std::env::set_var("SHOTSEER_RAWDEV_CACHE", cache.path()) };
+    unsafe { std::env::set_var("EMBA_RAWDEV_CACHE", cache.path()) };
     std::fs::create_dir_all(&out).unwrap();
     // RAWDEV_MAX=<px>: develop at that long edge instead of full size.
-    let full = std::env::var("RAWDEV_MAX").ok().and_then(|v| v.parse().ok()).unwrap_or(shotseer::develop::FULL);
+    let full = std::env::var("RAWDEV_MAX").ok().and_then(|v| v.parse().ok()).unwrap_or(emba::develop::FULL);
     // RAWDEV_LENS_OFF=1: compare without any lens correction (the raw base against the camera's picture).
     let edit = if std::env::var("RAWDEV_LENS_OFF").is_ok() {
-        Edit { lens: shotseer::lens::LensMode::Off, ..Edit::default() }
+        Edit { lens: emba::lens::LensMode::Off, ..Edit::default() }
     } else {
         Edit::default()
     };
     for f in &args[1..] {
         let p = Path::new(f);
         let name = p.file_stem().unwrap().to_string_lossy().to_string();
-        let o = shotseer::media::read_meta(p).map(|m| m.orientation).unwrap_or(1);
+        let o = emba::media::read_meta(p).map(|m| m.orientation).unwrap_or(1);
         let t = Instant::now();
-        // The camera's picture as Shotseer shows it, else (CR2's strip, CR3, RAF, RW2, ORF) craft-raw's.
+        // The camera's picture as Emba shows it, else (CR2's strip, CR3, RAF, RW2, ORF) craft-raw's.
         let cam =
-            shotseer::preview::decode_unoriented(p, full, full).map(|c| c.0).filter(|c| c.width().max(c.height()) >= 1024).or_else(|| {
+            emba::preview::decode_unoriented(p, full, full).map(|c| c.0).filter(|c| c.width().max(c.height()) >= 1024).or_else(|| {
                 let b = craft_raw::embedded_jpeg_preview(&std::fs::read(p).ok()?)?;
-                shotseer::preview::decode_jpeg(&b, full)
+                emba::preview::decode_jpeg(&b, full)
             });
         let Some(cam) = cam else {
             println!("== {name}: no camera picture");
@@ -398,13 +397,13 @@ fn main() {
             Some((a.parse().ok()?, b.parse().ok()?))
         });
         let save = |tag: &str, img: &image::RgbImage| {
-            let small = shotseer::preview::fit(img.clone(), 1600);
-            std::fs::write(out.join(format!("{name}_{tag}.jpg")), shotseer::preview::encode_jpeg(&small, 90).unwrap()).unwrap();
+            let small = emba::preview::fit(img.clone(), 1600);
+            std::fs::write(out.join(format!("{name}_{tag}.jpg")), emba::preview::encode_jpeg(&small, 90).unwrap()).unwrap();
             if let Some((x, y)) = crop_at {
                 let (w, h) = img.dimensions();
                 let (cx, cy) = (((x * w as f32) as u32).clamp(320, w - 320) - 320, ((y * h as f32) as u32).clamp(320, h - 320) - 320);
                 let c = image::imageops::crop_imm(img, cx, cy, 640, 640).to_image();
-                std::fs::write(out.join(format!("{name}_{tag}_crop.jpg")), shotseer::preview::encode_jpeg(&c, 95).unwrap()).unwrap();
+                std::fs::write(out.join(format!("{name}_{tag}_crop.jpg")), emba::preview::encode_jpeg(&c, 95).unwrap()).unwrap();
             }
         };
         save("camera", &old);
@@ -430,7 +429,7 @@ fn main() {
             let new = if new.dimensions() == old.dimensions() {
                 new
             } else {
-                shotseer::preview::resize(&new, old.width(), old.height(), fast_image_resize::FilterType::Box)
+                emba::preview::resize(&new, old.width(), old.height(), fast_image_resize::FilterType::Box)
             };
             save(&format!("{route:?}").to_lowercase(), &new);
             let s = compare(&old, &new);

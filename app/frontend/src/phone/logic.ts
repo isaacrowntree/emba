@@ -265,7 +265,7 @@ export function nextFetch(
 
 /** Where "picks only" is remembered: per paired phone, so a re-pair starts from the default. */
 export function picksKey(device: string): string {
-  return `shotseer.picks.${device}`;
+  return `emba.picks.${device}`;
 }
 
 /** Read the remembered choice: picks only unless this phone chose All. */

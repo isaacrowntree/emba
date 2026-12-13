@@ -10,11 +10,11 @@
 //! per source in the order stdout's `sources` line gives, Vision first: as it comes above, refined below), `<stem>-<source>.png` (the refined matte) and the
 //! area, agreement with Vision (IoU at 0.5) and Vision's time on stdout. A `masks` column is what
 //! the matte uses (`masks::Concept::Person`) when that isn't Vision's alone: the person-cutout
-//! component installed (`SHOTSEER_COMPONENTS`) or `SHOTSEER_TEST_MASK_WORKER` set.
+//! component installed (`EMBA_COMPONENTS`) or `EMBA_TEST_MASK_WORKER` set.
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "a check run by hand: a panic is its error report")]
 
+use emba::develop::{self, matte};
 use image::{GrayImage, Rgb, RgbImage, imageops};
-use shotseer::develop::{self, matte};
 use std::path::{Path, PathBuf};
 
 const TILE: u32 = 720;
@@ -46,24 +46,24 @@ fn one(out: &Path, f: &Path, masks: &[(String, PathBuf)]) {
         eprintln!("{stem}: can't decode");
         return;
     };
-    let img = develop::autoface::lift(&shotseer::preview::orient(d.image, d.orientation));
+    let img = develop::autoface::lift(&emba::preview::orient(d.image, d.orientation));
     img.save(out.join(format!("{stem}.jpg"))).unwrap();
     let (w, h) = matte::dims(img.width() as f32 / img.height() as f32);
     let lum = imageops::resize(&imageops::grayscale(&img), w, h, imageops::FilterType::Triangle);
     let mut sources: Vec<(String, GrayImage)> = vec![];
     #[cfg(target_os = "macos")]
     {
-        let _ = shotseer::faces::vision::person_matte(&img); // warm up
+        let _ = emba::faces::vision::person_matte(&img); // warm up
         let t = std::time::Instant::now();
-        if let Ok(Some(g)) = shotseer::faces::vision::person_matte(&img) {
+        if let Ok(Some(g)) = emba::faces::vision::person_matte(&img) {
             println!("{stem}: vision {:.0} ms at {}x{}", t.elapsed().as_secs_f64() * 1e3, g.width(), g.height());
             sources.push(("vision".into(), g));
         }
     }
     // What the matte uses now (`masks`, ADR 0033): with the person-cutout component installed (or
-    // SHOTSEER_TEST_MASK_WORKER), BiRefNet's cut-out kept to Vision's people along the limbs.
+    // EMBA_TEST_MASK_WORKER), BiRefNet's cut-out kept to Vision's people along the limbs.
     let t = std::time::Instant::now();
-    if let Some(found) = shotseer::masks::mask(&img, shotseer::masks::Concept::Person, None)
+    if let Some(found) = emba::masks::mask(&img, emba::masks::Concept::Person, None)
         && found.source != "vision"
     {
         println!("{stem}: masks ({}) {:.0} ms", found.source, t.elapsed().as_secs_f64() * 1e3);

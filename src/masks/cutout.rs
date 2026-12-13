@@ -3,12 +3,12 @@
 //! while there's work and spoken to in JSON lines, so the model loads once a session (3.4 s), not
 //! once a photo (each then takes about a second on an M3 Pro).
 //!
-//! Cut-outs are kept by content (the picture's own pixels) in `<cache>/shotseer/masks/cutout-v1`.
+//! Cut-outs are kept by content (the picture's own pixels) in `<cache>/emba/masks/cutout-v1`.
 //! In the app ([`super::work_in_background`]) a missing one is queued, newest first, and
 //! [`super::on_landed`] says when it's there; elsewhere (the CLI, examples) it's made on the spot.
 //!
-//! `SHOTSEER_TEST_MASK_WORKER` (a JSON list: program and arguments) runs another worker instead of
-//! the component's, `shotseer tools fake-masks` in the tests: no model, no download.
+//! `EMBA_TEST_MASK_WORKER` (a JSON list: program and arguments) runs another worker instead of
+//! the component's, `emba tools fake-masks` in the tests: no model, no download.
 
 use anyhow::{Context, Result, anyhow, bail};
 use image::{GrayImage, RgbImage};
@@ -80,7 +80,7 @@ const RETRY_AFTER: Duration = Duration::from_secs(600);
 
 /// The worker's command line, if there's one to run: the test's, else the installed component's.
 fn command() -> Option<Vec<std::ffi::OsString>> {
-    if let Ok(j) = std::env::var("SHOTSEER_TEST_MASK_WORKER") {
+    if let Ok(j) = std::env::var("EMBA_TEST_MASK_WORKER") {
         let v: Vec<String> = serde_json::from_str(&j).ok()?;
         return (!v.is_empty()).then(|| v.into_iter().map(Into::into).collect());
     }
@@ -92,13 +92,13 @@ fn command() -> Option<Vec<std::ffi::OsString>> {
 
 /// Installed (or a test worker set): cut-outs can be made.
 pub fn available() -> bool {
-    std::env::var_os("SHOTSEER_TEST_MASK_WORKER").is_some() || crate::components::installed(COMPONENT).is_some()
+    std::env::var_os("EMBA_TEST_MASK_WORKER").is_some() || crate::components::installed(COMPONENT).is_some()
 }
 
 /// What's in use, for cache keys of what's made from cut-outs: the installed version, `test` under
 /// a test worker, `none`.
 pub fn tag() -> String {
-    if std::env::var_os("SHOTSEER_TEST_MASK_WORKER").is_some() {
+    if std::env::var_os("EMBA_TEST_MASK_WORKER").is_some() {
         return "test".into();
     }
     crate::components::installed(COMPONENT).map_or_else(|| "none".into(), |i| i.version)
@@ -122,10 +122,10 @@ fn managed_python() -> Option<PathBuf> {
     })
 }
 
-/// uv with its Python and cache inside Shotseer's folders and no user configuration (as the tools'
+/// uv with its Python and cache inside Emba's folders and no user configuration (as the tools'
 /// installs, `tools::install`).
 pub(crate) fn uv_env(c: &mut Command) {
-    let cache = dirs::cache_dir().unwrap_or_else(std::env::temp_dir).join("shotseer").join("uv");
+    let cache = dirs::cache_dir().unwrap_or_else(std::env::temp_dir).join("emba").join("uv");
     c.env("UV_PYTHON_INSTALL_DIR", crate::components::root().join("uv-python"))
         .env("UV_PYTHON_PREFERENCE", "only-managed")
         .env("UV_CACHE_DIR", cache)
@@ -314,9 +314,9 @@ impl std::fmt::Display for PictureError {
 
 impl std::error::Error for PictureError {}
 
-/// How long a picture may take (`SHOTSEER_TEST_MASK_ANSWER_MS` in tests).
+/// How long a picture may take (`EMBA_TEST_MASK_ANSWER_MS` in tests).
 fn answer_within() -> Duration {
-    std::env::var("SHOTSEER_TEST_MASK_ANSWER_MS").ok().and_then(|v| v.parse().ok()).map_or(ANSWER_WITHIN, Duration::from_millis)
+    std::env::var("EMBA_TEST_MASK_ANSWER_MS").ok().and_then(|v| v.parse().ok()).map_or(ANSWER_WITHIN, Duration::from_millis)
 }
 
 impl Drop for Worker {
@@ -400,9 +400,9 @@ pub fn stop() {
 // ---------- cut-outs, cached by content ----------
 
 fn cache_dir() -> PathBuf {
-    std::env::var_os("SHOTSEER_MASKS_CACHE")
+    std::env::var_os("EMBA_MASKS_CACHE")
         .map(PathBuf::from)
-        .unwrap_or_else(|| dirs::cache_dir().unwrap_or_else(std::env::temp_dir).join("shotseer").join("masks"))
+        .unwrap_or_else(|| dirs::cache_dir().unwrap_or_else(std::env::temp_dir).join("emba").join("masks"))
         .join(format!("cutout-v{CACHE}-{}", sanitize(&tag())))
 }
 

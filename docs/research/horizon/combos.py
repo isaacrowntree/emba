@@ -1,4 +1,4 @@
-# Build prediction files for GeoCalib (gated by roll uncertainty) and combinations with shotseer's detector.
+# Build prediction files for GeoCalib (gated by roll uncertainty) and combinations with emba's detector.
 import sys, os
 hz = sys.argv[1]; k = sys.argv[2]
 def rd(f, cols):
@@ -19,11 +19,11 @@ v = lambda p: float(vis[p][1]) if p in vis and vis[p][1] else None
 w('gc', g)
 for t in (0.5, 1.0, 2.0):
     w(f'gc_u{t}', lambda p, t=t: g(p) if u(p) <= t else None)
-# shotseer, else GeoCalib when very sure
+# emba, else GeoCalib when very sure
 w('new+gc_u0.5', lambda p: n(p) if n(p) is not None else (g(p) if u(p) <= 0.5 else None))
-# shotseer only when GeoCalib agrees within 1°
+# emba only when GeoCalib agrees within 1°
 w('new&gc', lambda p: n(p) if n(p) is not None and g(p) is not None and abs(n(p) - g(p)) <= 1.0 else None)
-# shotseer, else Vision
+# emba, else Vision
 w('new+vision', lambda p: n(p) if n(p) is not None else v(p))
-# shotseer only when Vision agrees (or Vision says < 1°: it abstains there)
+# emba only when Vision agrees (or Vision says < 1°: it abstains there)
 w('new&vision', lambda p: n(p) if n(p) is not None and (v(p) is None and abs(n(p)) < 1.0 or v(p) is not None and abs(n(p) - v(p)) <= 1.0) else None)
