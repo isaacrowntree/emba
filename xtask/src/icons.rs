@@ -1,13 +1,17 @@
-//! `cargo xtask icons`: every icon file from the SVGs in `app/icons/src` (brand direction C, "Burst"),
-//! drawn by resvg so the result is the same on every OS (no browser, no `iconutil`).
+//! `cargo xtask icons`: every icon file from the SVGs in `app/icons/src` (brand direction D, "Coal": a lump of
+//! charcoal, its cracks glowing from within), drawn by resvg so the result is the same on every OS (no browser,
+//! no `iconutil`).
 //!
 //! | source | is | becomes |
 //! |---|---|---|
-//! | `icon.svg` | the app icon, macOS grid (824 px body in 1024, with its shadow) | `.icns` ≥ 64 px, `.ico` ≥ 40 px, 128x128.png, icon.png |
-//! | `icon-small.svg` | the same drawn for 16–32 px (two frames behind, no halo) | `.icns`/`.ico` ≤ 32 px, 32x32.png (the Windows tray) |
+//! | `icon.svg` | the app icon, macOS grid (824 px body in 1024, with its shadow) | `.icns` ≥ 64 px, `.ico` ≥ 40 px, 128x128.png, icon.png, the site's icon.png |
+//! | `icon-small.svg` | the same drawn for 20–32 px (the flat coal, wider cracks, no grain) | `.icns`/`.ico` 20–32 px, 32x32.png |
+//! | `tile.svg` | the coal drawn pixel by pixel at 16 px on its tile | `.icns`/`.ico` 16 px, the title bar's logo, the site's favicon (+ PNG) |
+//! | `logo.svg` | the same pixels on a 22 px tile, 3 px in | the sidebar's logo |
 //! | `icon-full.svg` | full bleed, the art inside the 80% safe circle | the phone library's icons, the site's apple-touch-icon |
-//! | `tray-template.svg` | the menu bar's template (black, drawn by its alpha) | tray-template.png, @2x |
-//! | `tile.svg` | the small mark on a dark tile | the app's sidebar/title bar logo, the site's favicon |
+//! | `tray-template.svg` | the menu bar's template, the 16 px drawing 3 px in (black, drawn by its alpha) | tray-template.png, @2x |
+//!
+//! The sources come from the brand's generators (outside the repo); `app/icons/src` is what the repo builds from.
 use anyhow::{Context, Result};
 use std::path::Path;
 
@@ -24,14 +28,16 @@ const PNGS: &[(&str, u32, &str)] = &[
     ("icon-full.svg", 192, "app/frontend/src/phone/public/icon-192.png"),
     ("icon-full.svg", 512, "app/frontend/src/phone/public/icon-512.png"),
     ("icon-full.svg", 180, "site/img/apple-touch-icon.png"),
-    ("tile.svg", 64, "site/img/favicon.png"),
-    ("tile.svg", 256, "site/img/icon.png"),
+    ("tile.svg", 32, "site/img/favicon.png"),
+    ("icon.svg", 256, "site/img/icon.png"),
 ];
 
 /// SVGs used as they are.
-const COPIES: &[(&str, &str)] = &[("tile.svg", "app/frontend/public/logo.svg"), ("tile.svg", "site/favicon.svg")];
+const COPIES: &[(&str, &str)] =
+    &[("logo.svg", "app/frontend/public/logo.svg"), ("tile.svg", "app/frontend/public/logo-16.svg"), ("tile.svg", "site/favicon.svg")];
 
-/// The small drawing up to this size, the full one above.
+/// The pixel drawing up to this size, the small drawing up to `SMALL_MAX`, the full one above.
+const PIXEL_MAX: u32 = 16;
 const SMALL_MAX: u32 = 32;
 
 /// `.icns` entries: OSType and pixel size, as `iconutil` writes them: `ic04`/`ic05` (16, 32) as ARGB,
@@ -54,7 +60,11 @@ const ICO: &[u32] = &[16, 20, 24, 32, 40, 48, 64, 256];
 pub(crate) fn icons() -> Result<()> {
     let src = root().join("app/icons/src");
     let png = |name: &str, size: u32| render(&src.join(name), size)?.encode_png().context("encoding PNG");
-    let app_name = |size: u32| if size <= SMALL_MAX { "icon-small.svg" } else { "icon.svg" };
+    let app_name = |size: u32| match size {
+        s if s <= PIXEL_MAX => "tile.svg",
+        s if s <= SMALL_MAX => "icon-small.svg",
+        _ => "icon.svg",
+    };
     let app_icon = |size: u32| png(app_name(size), size);
     for (name, size, out) in PNGS {
         write(out, &png(name, *size)?)?;

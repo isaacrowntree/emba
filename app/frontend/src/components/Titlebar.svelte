@@ -64,7 +64,7 @@
 {#if platform !== "linux"}
   <header class="titlebar chrome" class:mac={platform === "mac"} data-tauri-drag-region>
     {#if platform !== "mac"}
-      <img src="/logo.svg" alt="" width="16" height="16" data-tauri-drag-region />
+      <img src="/logo-16.svg" alt="" width="16" height="16" data-tauri-drag-region />
       <span class="name" data-tauri-drag-region>Emba</span>
     {/if}
     <nav class="menus" aria-label="Menu">
