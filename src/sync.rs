@@ -1438,6 +1438,16 @@ pub struct Found {
     pub addr: String,
 }
 
+/// The advertised address to use: IPv4 only, as the server listens on IPv4 alone. The first answer
+/// about a computer can carry just its IPv6 addresses (a Windows PC has several): None then, and
+/// the next answer brings the IPv4 one.
+fn reachable(addrs: &[String], port: u16) -> Option<String> {
+    let mut v4: Vec<std::net::Ipv4Addr> = addrs.iter().filter_map(|a| a.parse().ok()).collect();
+    // The home network's before a link-local one; the same choice every time.
+    v4.sort_by_key(|a| (a.is_link_local(), !a.is_private(), *a));
+    v4.first().map(|a| format!("{a}:{port}"))
+}
+
 /// Look for main libraries for up to `secs` seconds.
 pub fn discover(secs: u64) -> Vec<Found> {
     let Ok(d) = mdns_sd::ServiceDaemon::new() else { return vec![] };
@@ -1449,14 +1459,10 @@ pub fn discover(secs: u64) -> Vec<Found> {
             Ok(mdns_sd::ServiceEvent::ServiceResolved(info)) => {
                 let id = info.get_property_val_str("id").unwrap_or_default().to_string();
                 let name = info.get_property_val_str("name").unwrap_or_default().to_string();
-                // Prefer an IPv4 address (simplest for HTTP on a home network).
-                let mut addrs: Vec<String> = info.get_addresses().iter().map(|a| a.to_string()).collect();
-                addrs.sort_by_key(|a| a.contains(':'));
-                if let Some(a) = addrs.first() {
-                    let addr = if a.contains(':') { format!("[{a}]:{}", info.get_port()) } else { format!("{a}:{}", info.get_port()) };
-                    if !out.iter().any(|f| f.id == id) {
-                        out.push(Found { id, name, addr });
-                    }
+                if let Some(addr) = reachable(&info.get_addresses().iter().map(|a| a.to_string()).collect::<Vec<_>>(), info.get_port())
+                    && !out.iter().any(|f| f.id == id)
+                {
+                    out.push(Found { id, name, addr });
                 }
             }
             Ok(_) => {}
@@ -2176,4 +2182,16 @@ pub fn mark_main_libraries(s: &Settings) -> Result<()> {
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::reachable;
+
+    #[test]
+    fn an_ipv6_only_answer_is_waited_out() {
+        let v6 = "2401:d002:a006:d500:f9e6:d674:78f1:96a9".to_string();
+        assert_eq!(reachable(&[v6.clone(), "fe80::1".into()], 47821), None);
+        assert_eq!(reachable(&[v6, "169.254.3.4".into(), "192.168.4.22".into()], 47821).as_deref(), Some("192.168.4.22:47821"));
+    }
 }

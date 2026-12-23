@@ -9,6 +9,8 @@ behaviour. Dates are when the version was cut; releases are tagged `v<version>`.
 
 ### Fixed
 
+- **Pairing with a Windows PC** no longer fails with "Socket is not connected": the PC's first answer can name only its
+  IPv6 addresses, where Emba doesn't listen; it now waits for the IPv4 one.
 - **The sun no longer burns to a hard white blot** in photos developed from their raw (exports, Publish, the Edit
   view): bright light rolls off as the camera drew it, and coloured club lights keep their colour.
 - The full-screen view of an edited photo, and its zoom, show the picture that exports and Publish make, not the
