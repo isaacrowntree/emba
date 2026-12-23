@@ -832,7 +832,8 @@ fn the_whole_setup_travels_once_and_never_overrides_the_main_library() {
     assert!(lib.in_ledger("gone.JPG|9|t") && lib.in_ledger("mine|1|x"), "a deleted photo isn't imported again from an old card");
     assert_eq!(lib.ledger_path("A.JPG|7|t"), Some(main.join(landed)));
     let r = records::load(&t.path().join("publish-records.json"));
-    assert_eq!((r.len(), &r[0].photo, r[0].remote_id.as_str()), (1, &main.join(landed).display().to_string(), "ph-1"));
+    // As a path: Windows writes it with its own separators.
+    assert_eq!((r.len(), std::path::Path::new(&r[0].photo), r[0].remote_id.as_str()), (1, main.join(landed).as_path(), "ph-1"));
     let ms = Settings::load_from(&cfg);
     assert_eq!(ms.day_starts_at_hour, 7, "a preference still at its default");
     assert_eq!(ms.text_scale, Settings::default().text_scale + 10, "its own choice stays");
