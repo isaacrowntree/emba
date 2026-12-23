@@ -23,6 +23,7 @@ pub mod out;
 pub mod people;
 pub mod places;
 pub mod publish;
+pub mod setup;
 pub mod sync;
 pub mod tether;
 pub mod tidy;

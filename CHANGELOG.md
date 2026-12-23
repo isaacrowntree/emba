@@ -16,6 +16,8 @@ behaviour. Dates are when the version was cut; releases are tagged `v<version>`.
 
 ### Changed
 
+- The Publish sheet lists each of your watermarks with its own tick, as Export does, instead of one tick for all of
+  them; Settings says a watermark is ticked to start with, not that it goes on everything.
 <!-- names: history -->
 - **The product is Emba** (it was called Shotseer until 2026-12-13; [ADR 0034](docs/adr/0034-renamed-emba.md)).
   Every name follows: the app, the `emba` CLI, `emba://` links, `EMBA_*` variables, the bundle id
@@ -50,6 +52,9 @@ behaviour. Dates are when the version was cut; releases are tagged `v<version>`.
 
 ### Added
 
+- **`emba setup export` and `emba setup import`**: moving a library to another computer takes along what Emba keeps
+  outside it: which gallery photo each photo became, watermarks with their pictures, lens profiles, looks and
+  preferences. Never passwords, sign-ins, pairings or folders.
 - **HDR and NR sets as one photo.** The Sony A7 V's Shooting for HDR and NR Shooting sets (4–16 raws at 30 fps) are
   found from the camera's maker note and shown as one tile ("HDR ×4", "NR ×4") that never opens into frames.
   Emba merges them itself on the sensor data, no Imaging Edge needed: frames lined up per tile to a fraction of a

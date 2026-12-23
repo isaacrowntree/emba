@@ -87,6 +87,9 @@
       <a class="chip" href="#emba-segment-list">emba segment list</a>
       <a class="chip" href="#emba-segment-rename">emba segment rename</a>
       <a class="chip" href="#emba-export">emba export</a>
+      <a class="chip" href="#emba-setup">emba setup</a>
+      <a class="chip" href="#emba-setup-export">emba setup export</a>
+      <a class="chip" href="#emba-setup-import">emba setup import</a>
       <a class="chip" href="#emba-watermark">emba watermark</a>
       <a class="chip" href="#emba-watermark-list">emba watermark list</a>
       <a class="chip" href="#emba-watermark-add">emba watermark add</a>
@@ -201,6 +204,7 @@
       <li><a href="#emba-mobile"><code>mobile</code></a> The phone library: the library on a phone on the same network, to browse and share (Settings ▸ Phone)</li>
       <li><a href="#emba-segment"><code>segment</code></a> A day's segments: numbered sub-folders (&quot;01 Ceremony&quot;, &quot;02&quot;) started while tethered, named now or later</li>
       <li><a href="#emba-export"><code>export</code></a> Export photos (or the picks under a folder) to JPEGs in a folder, as the Export sheet does: each with its edit, at a size, with your watermarks that are on (unless --no-watermark). Never changes the photos or their edits</li>
+      <li><a href="#emba-setup"><code>setup</code></a> Moving a library to another computer: take along what Emba keeps outside it (which gallery photo each photo became, watermarks, lens profiles, looks, preferences). Never passwords or sign-ins</li>
       <li><a href="#emba-watermark"><code>watermark</code></a> Your watermarks: set once (PNG, JPEG or SVG logos, or a line of text, each in its corner), laid by Export and Publish while on</li>
       <li><a href="#emba-config"><code>config</code></a> Show the saved settings and where they live (passwords and keys left out)</li>
       <li><a href="#emba-sync"><code>sync</code></a> Main library ⇄ travel machine over the home network (see `emba sync --help`)</li>
@@ -1233,6 +1237,55 @@
       <dd>Leave a file of the same name alone and skip that photo</dd>
       <dt><code>-n, --dry-run</code></dt>
       <dd>Say what would be written; write nothing</dd>
+      <dt><code>-y, --yes</code></dt>
+      <dd>Don't ask</dd>
+      <dt><code>--json</code></dt>
+      <dd>Print the result as JSON (docs/cli/json.md); messages go to stderr</dd>
+      <dt><code>-h, --help</code></dt>
+      <dd>Print help</dd>
+    </dl>
+  </article>
+  <article class="cli-cmd" id="emba-setup">
+    <h2><a href="#emba-setup">emba setup</a></h2>
+    <p>Moving a library to another computer: take along what Emba keeps outside it (which gallery photo each photo became, watermarks, lens profiles, looks, preferences). Never passwords or sign-ins</p>
+    <pre class="usage">emba setup &lt;COMMAND&gt;</pre>
+    <dl>
+      <dt><code>-h, --help</code></dt>
+      <dd>Print help</dd>
+    </dl>
+    <ul class="cli-subs">
+      <li><a href="#emba-setup-export"><code>export</code></a> On the computer the library is leaving: write its setup into the library (`.emba/setup.json`), so it goes along when the folder is copied</li>
+      <li><a href="#emba-setup-import"><code>import</code></a> On the computer it arrives at: bring the setup in. Its preferences replace this computer's; watermarks, lens profiles and gallery records are added. Asks first</li>
+    </ul>
+  </article>
+  <article class="cli-cmd" id="emba-setup-export">
+    <h2><a href="#emba-setup-export">emba setup export</a></h2>
+    <p>On the computer the library is leaving: write its setup into the library (`.emba/setup.json`), so it goes along when the folder is copied</p>
+    <pre class="usage">emba setup export [OPTIONS] [LIBRARY]</pre>
+    <dl>
+      <dt><code>&lt;LIBRARY&gt;</code></dt>
+      <dd>The library (default: the photo library in Settings)</dd>
+      <dt><code>--out &lt;OUT&gt;</code></dt>
+      <dd>Write it here instead</dd>
+      <dt><code>-n, --dry-run</code></dt>
+      <dd>Say what would go; write nothing</dd>
+      <dt><code>--json</code></dt>
+      <dd>Print the result as JSON (docs/cli/json.md); messages go to stderr</dd>
+      <dt><code>-h, --help</code></dt>
+      <dd>Print help</dd>
+    </dl>
+  </article>
+  <article class="cli-cmd" id="emba-setup-import">
+    <h2><a href="#emba-setup-import">emba setup import</a></h2>
+    <p>On the computer it arrives at: bring the setup in. Its preferences replace this computer's; watermarks, lens profiles and gallery records are added. Asks first</p>
+    <pre class="usage">emba setup import [OPTIONS] [LIBRARY]</pre>
+    <dl>
+      <dt><code>&lt;LIBRARY&gt;</code></dt>
+      <dd>The library where it is now (default: the photo library in Settings)</dd>
+      <dt><code>--from &lt;FROM&gt;</code></dt>
+      <dd>Read it from here instead</dd>
+      <dt><code>-n, --dry-run</code></dt>
+      <dd>Say what would change; change nothing</dd>
       <dt><code>-y, --yes</code></dt>
       <dd>Don't ask</dd>
       <dt><code>--json</code></dt>

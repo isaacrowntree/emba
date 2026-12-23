@@ -54,6 +54,7 @@ Register-ArgumentCompleter -Native -CommandName 'emba' -ScriptBlock {
             [CompletionResult]::new('mobile', 'mobile', [CompletionResultType]::ParameterValue, 'The phone library: the library on a phone on the same network, to browse and share (Settings ▸ Phone)')
             [CompletionResult]::new('segment', 'segment', [CompletionResultType]::ParameterValue, 'A day''s segments: numbered sub-folders ("01 Ceremony", "02") started while tethered, named now or later')
             [CompletionResult]::new('export', 'export', [CompletionResultType]::ParameterValue, 'Export photos (or the picks under a folder) to JPEGs in a folder, as the Export sheet does: each with its edit, at a size, with your watermarks that are on (unless --no-watermark). Never changes the photos or their edits')
+            [CompletionResult]::new('setup', 'setup', [CompletionResultType]::ParameterValue, 'Moving a library to another computer: take along what Emba keeps outside it (which gallery photo each photo became, watermarks, lens profiles, looks, preferences). Never passwords or sign-ins')
             [CompletionResult]::new('watermark', 'watermark', [CompletionResultType]::ParameterValue, 'Your watermarks: set once (PNG, JPEG or SVG logos, or a line of text, each in its corner), laid by Export and Publish while on')
             [CompletionResult]::new('config', 'config', [CompletionResultType]::ParameterValue, 'Show the saved settings and where they live (passwords and keys left out)')
             [CompletionResult]::new('sync', 'sync', [CompletionResultType]::ParameterValue, 'Main library ⇄ travel machine over the home network (see `emba sync --help`)')
@@ -777,6 +778,49 @@ Register-ArgumentCompleter -Native -CommandName 'emba' -ScriptBlock {
             [CompletionResult]::new('--json', '--json', [CompletionResultType]::ParameterName, 'Print the result as JSON (docs/cli/json.md); messages go to stderr')
             [CompletionResult]::new('-h', '-h', [CompletionResultType]::ParameterName, 'Print help')
             [CompletionResult]::new('--help', '--help', [CompletionResultType]::ParameterName, 'Print help')
+            break
+        }
+        'emba;setup' {
+            [CompletionResult]::new('-h', '-h', [CompletionResultType]::ParameterName, 'Print help')
+            [CompletionResult]::new('--help', '--help', [CompletionResultType]::ParameterName, 'Print help')
+            [CompletionResult]::new('export', 'export', [CompletionResultType]::ParameterValue, 'On the computer the library is leaving: write its setup into the library (`.emba/setup.json`), so it goes along when the folder is copied')
+            [CompletionResult]::new('import', 'import', [CompletionResultType]::ParameterValue, 'On the computer it arrives at: bring the setup in. Its preferences replace this computer''s; watermarks, lens profiles and gallery records are added. Asks first')
+            [CompletionResult]::new('help', 'help', [CompletionResultType]::ParameterValue, 'Print this message or the help of the given subcommand(s)')
+            break
+        }
+        'emba;setup;export' {
+            [CompletionResult]::new('--out', '--out', [CompletionResultType]::ParameterName, 'Write it here instead')
+            [CompletionResult]::new('-n', '-n', [CompletionResultType]::ParameterName, 'Say what would go; write nothing')
+            [CompletionResult]::new('--dry-run', '--dry-run', [CompletionResultType]::ParameterName, 'Say what would go; write nothing')
+            [CompletionResult]::new('--json', '--json', [CompletionResultType]::ParameterName, 'Print the result as JSON (docs/cli/json.md); messages go to stderr')
+            [CompletionResult]::new('-h', '-h', [CompletionResultType]::ParameterName, 'Print help')
+            [CompletionResult]::new('--help', '--help', [CompletionResultType]::ParameterName, 'Print help')
+            break
+        }
+        'emba;setup;import' {
+            [CompletionResult]::new('--from', '--from', [CompletionResultType]::ParameterName, 'Read it from here instead')
+            [CompletionResult]::new('-n', '-n', [CompletionResultType]::ParameterName, 'Say what would change; change nothing')
+            [CompletionResult]::new('--dry-run', '--dry-run', [CompletionResultType]::ParameterName, 'Say what would change; change nothing')
+            [CompletionResult]::new('-y', '-y', [CompletionResultType]::ParameterName, 'Don''t ask')
+            [CompletionResult]::new('--yes', '--yes', [CompletionResultType]::ParameterName, 'Don''t ask')
+            [CompletionResult]::new('--json', '--json', [CompletionResultType]::ParameterName, 'Print the result as JSON (docs/cli/json.md); messages go to stderr')
+            [CompletionResult]::new('-h', '-h', [CompletionResultType]::ParameterName, 'Print help')
+            [CompletionResult]::new('--help', '--help', [CompletionResultType]::ParameterName, 'Print help')
+            break
+        }
+        'emba;setup;help' {
+            [CompletionResult]::new('export', 'export', [CompletionResultType]::ParameterValue, 'On the computer the library is leaving: write its setup into the library (`.emba/setup.json`), so it goes along when the folder is copied')
+            [CompletionResult]::new('import', 'import', [CompletionResultType]::ParameterValue, 'On the computer it arrives at: bring the setup in. Its preferences replace this computer''s; watermarks, lens profiles and gallery records are added. Asks first')
+            [CompletionResult]::new('help', 'help', [CompletionResultType]::ParameterValue, 'Print this message or the help of the given subcommand(s)')
+            break
+        }
+        'emba;setup;help;export' {
+            break
+        }
+        'emba;setup;help;import' {
+            break
+        }
+        'emba;setup;help;help' {
             break
         }
         'emba;watermark' {
@@ -1806,6 +1850,7 @@ Register-ArgumentCompleter -Native -CommandName 'emba' -ScriptBlock {
             [CompletionResult]::new('mobile', 'mobile', [CompletionResultType]::ParameterValue, 'The phone library: the library on a phone on the same network, to browse and share (Settings ▸ Phone)')
             [CompletionResult]::new('segment', 'segment', [CompletionResultType]::ParameterValue, 'A day''s segments: numbered sub-folders ("01 Ceremony", "02") started while tethered, named now or later')
             [CompletionResult]::new('export', 'export', [CompletionResultType]::ParameterValue, 'Export photos (or the picks under a folder) to JPEGs in a folder, as the Export sheet does: each with its edit, at a size, with your watermarks that are on (unless --no-watermark). Never changes the photos or their edits')
+            [CompletionResult]::new('setup', 'setup', [CompletionResultType]::ParameterValue, 'Moving a library to another computer: take along what Emba keeps outside it (which gallery photo each photo became, watermarks, lens profiles, looks, preferences). Never passwords or sign-ins')
             [CompletionResult]::new('watermark', 'watermark', [CompletionResultType]::ParameterValue, 'Your watermarks: set once (PNG, JPEG or SVG logos, or a line of text, each in its corner), laid by Export and Publish while on')
             [CompletionResult]::new('config', 'config', [CompletionResultType]::ParameterValue, 'Show the saved settings and where they live (passwords and keys left out)')
             [CompletionResult]::new('sync', 'sync', [CompletionResultType]::ParameterValue, 'Main library ⇄ travel machine over the home network (see `emba sync --help`)')
@@ -2015,6 +2060,17 @@ Register-ArgumentCompleter -Native -CommandName 'emba' -ScriptBlock {
             break
         }
         'emba;help;export' {
+            break
+        }
+        'emba;help;setup' {
+            [CompletionResult]::new('export', 'export', [CompletionResultType]::ParameterValue, 'On the computer the library is leaving: write its setup into the library (`.emba/setup.json`), so it goes along when the folder is copied')
+            [CompletionResult]::new('import', 'import', [CompletionResultType]::ParameterValue, 'On the computer it arrives at: bring the setup in. Its preferences replace this computer''s; watermarks, lens profiles and gallery records are added. Asks first')
+            break
+        }
+        'emba;help;setup;export' {
+            break
+        }
+        'emba;help;setup;import' {
             break
         }
         'emba;help;watermark' {

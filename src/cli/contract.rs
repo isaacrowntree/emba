@@ -151,6 +151,8 @@ contract! {
     "mobile qr" => mobile::QrOut, Document, Writes::No;
     "mobile revoke" => mobile::RevokeOut, Document, Writes::DryRun;
     "mobile forget" => mobile::ForgetOut, Document, Writes::DryRun;
+    "setup export" => crate::cli::setup::SetupOut, Document, Writes::DryRun;
+    "setup import" => crate::cli::setup::SetupOut, Document, Writes::DryRun;
     "watermark list" => watermark::WatermarkListOut, Document, Writes::No;
     "export" => export::ExportOut, Document, Writes::DryRun;
     "watermark add" => watermark::WatermarkChangeOut, Document, Writes::DryRun;

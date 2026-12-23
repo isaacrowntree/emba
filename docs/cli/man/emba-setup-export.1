@@ -1,0 +1,25 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH emba-setup-export 1  "export " 
+.SH NAME
+emba\-setup\-export \- On the computer the library is leaving: write its setup into the library (`.emba/setup.json`), so it goes along when the folder is copied
+.SH SYNOPSIS
+\fBemba setup export\fR [\fB\-\-out\fR] [\fB\-n\fR|\fB\-\-dry\-run\fR] [\fB\-\-json\fR] [\fB\-h\fR|\fB\-\-help\fR] [\fILIBRARY\fR] 
+.SH DESCRIPTION
+On the computer the library is leaving: write its setup into the library (`.emba/setup.json`), so it goes along when the folder is copied
+.SH OPTIONS
+.TP
+\fB\-\-out\fR \fI<OUT>\fR
+Write it here instead
+.TP
+\fB\-n\fR, \fB\-\-dry\-run\fR
+Say what would go; write nothing
+.TP
+\fB\-\-json\fR
+Print the result as JSON (docs/cli/json.md); messages go to stderr
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help
+.TP
+[\fILIBRARY\fR]
+The library (default: the photo library in Settings)

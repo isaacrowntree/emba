@@ -1,7 +1,7 @@
 <script lang="ts">
   // stream WATERMARK: Settings › Watermarks. Your watermarks, set once: each a picture (PNG, JPEG or SVG,
   // copied into Emba's data folder on Save, so the original can go) or a line of text, with its own
-  // corner, size, opacity, shadow and on/off. Those that are on go on every export and publish (a logo
+  // corner, size, opacity, shadow and on/off. Those that are on start ticked in Export and Publish (a logo
   // bottom left and an event's bottom right on the same photo). A live preview shows them together.
   import { commands } from "../lib/bindings";
   import type { SavedWatermark } from "../lib/types";
@@ -50,7 +50,7 @@
     <fieldset class="mark" id={`set-mark-${i}`}>
       <legend>{m.name || (m.text !== null ? "Text" : "Picture")}</legend>
       <div class="bar">
-        <label class="check"><input type="checkbox" id={`set-mark-${i}-on`} bind:checked={m.on} />On: on every export and publish</label>
+        <label class="check"><input type="checkbox" id={`set-mark-${i}-on`} bind:checked={m.on} />Ticked to start with when you export or publish</label>
         <button class="btn ghost small" type="button" id={`set-mark-${i}-remove`} onclick={() => list.splice(i, 1)}>Remove</button>
       </div>
       <div class="grid2">

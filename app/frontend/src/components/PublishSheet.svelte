@@ -8,6 +8,8 @@
   import { say, problemText } from "../lib/messages.svelte";
   import { commands, events } from "../lib/bindings";
   import type { Account, Destination, PublishProgress as Progress, PublishReport as Report, SendAs, Share, PublishJobInfo, PublishPlanView } from "../lib/bindings";
+  import type { SavedWatermark } from "../lib/types";
+  import { cornerText } from "../lib/watermarks"; // stream WATERMARK
   import { fmtN, plural } from "../lib/format";
   import { announce, announceProgress } from "../lib/announce";
   import Moment, { type MomentStat } from "./Moment.svelte"; // Safelight: a finished send is a moment
@@ -40,9 +42,11 @@
   let send = $state<SendAs>("original");
   let share = $state<Share>({ capture_time: true, keywords: true, names: false, quality: true, faces: true, captions: true, ai: true });
   let jobs = $state<PublishJobInfo[]>([]);
-  // stream WATERMARK: your watermarks that are on (Settings › Watermarks), on the JPEGs Emba renders.
-  let marksOn = $state<string[]>([]);
-  let useMarks = $state(false);
+  // stream WATERMARK: your watermarks (Settings › Watermarks), on the JPEGs Emba renders. Each has its
+  // tick, starting as it is in Settings; a tick changed here is for this upload only.
+  let marks = $state<SavedWatermark[]>([]);
+  let useMark = $state<boolean[]>([]);
+  const ticked = $derived(marks.filter((_, i) => useMark[i]));
   let running = $state(false);
   let progress = $state<Progress | null>(null);
   let report = $state<Report | null>(null);
@@ -64,7 +68,7 @@
   $effect(() => { const d = chosen?.id; if (d) { bracket = untrack(() => brackets[d]?.[0] ?? ""); replaceTouched = false; } });
   // The summary: planned against the gallery (read, nothing sent), again when the choices change.
   $effect(() => {
-    const d = chosen?.id, list = photos, s = send, m = useMarks && marksOn.length > 0, r = replace, n = sends;
+    const d = chosen?.id, list = photos, s = send, m = $state.snapshot(ticked) as SavedWatermark[], r = replace, n = sends;
     if (!d || !list.length || !account) { plan = null; return; }
     const key = JSON.stringify([d, list, s, m, r, n]);
     const t = setTimeout(() => {
@@ -88,7 +92,7 @@
       send = s.send; share = s.share; brackets = s.brackets;
       // stream UICLUB: a photo with an edit goes as a JPEG with it unless chosen otherwise here.
       if (photos.some((p) => src.edited.includes(p))) send = "full";
-      marksOn = s.watermarks.filter((m) => m.on).map((m) => m.name); useMarks = marksOn.length > 0;
+      marks = s.watermarks; useMark = s.watermarks.map((m) => m.on);
       if (account) {
         dests = await commands.publishDestinations();
         dest = dests.find((d) => d.id === s.last_destination)?.id ?? dests[0]?.id ?? "";
@@ -139,7 +143,7 @@
     problem = null; report = null; nothingToSend = null; sentTo = chosen;
     try {
       const b = bracket.trim();
-      const st = await commands.publishStart(chosen, photos, send, share, useMarks && marksOn.length > 0, b || null, replace);
+      const st = await commands.publishStart(chosen, photos, send, share, $state.snapshot(ticked) as SavedWatermark[], b || null, replace);
       plan = st.plan;
       skipped = st.plan.unchanged;
       if (b && chosen) brackets = { ...brackets, [chosen.id]: [b, ...(brackets[chosen.id] ?? []).filter((x) => x.toLowerCase() !== b.toLowerCase())].slice(0, 12) };
@@ -253,9 +257,12 @@
             <option value="full">Full-size JPEG with your edits</option>
             <option value="web">Web size, 2560 px, with your edits</option>
           </select></label>
-        {#if marksOn.length}
-          <label><input type="checkbox" id="publish-watermarks" bind:checked={useMarks} /> Your watermarks ({marksOn.join(", ")})</label>
-          {#if useMarks && send === "original"}<p class="muted small" id="publish-watermarks-original">They go on the JPEGs Emba makes; an original goes as it is. Choose a JPEG with your edits to put them on every photo.</p>{/if}
+        {#if marks.length}
+          <span id="publish-watermarks">Watermarks, for this upload</span>
+          {#each marks as m, i (i)}
+            <label><input type="checkbox" id={`publish-mark-${i}`} bind:checked={useMark[i]} /> {m.name || m.text || "Picture"} <span class="muted">{cornerText(m.corner)}</span></label>
+          {/each}
+          {#if ticked.length && send === "original"}<p class="muted small" id="publish-watermarks-original">They go on the JPEGs Emba makes; an original goes as it is. Choose a JPEG with your edits to put them on every photo.</p>{/if}
         {/if}
       </fieldset>
 

@@ -459,8 +459,8 @@ export const commands = {
 	publishSignOut: (options?: InvokeOptions) => __TAURI_INVOKE<null>("publish_sign_out", undefined, options),
 	publishDestinations: (options?: InvokeOptions) => __TAURI_INVOKE<Destination_Serialize[]>("publish_destinations", undefined, options),
 	/**  Plan sending `photos` to gallery `edition` (reads the gallery's photos; keys without rendering). */
-	publishPlan: (edition: string, photos: string[], send: SendAs, watermark: boolean, replace: boolean, options?: InvokeOptions) => __TAURI_INVOKE<PublishPlanView>("publish_plan", { edition, photos, send, watermark, replace }, options),
-	publishStart: (destination: Destination_Deserialize, photos: string[], send: SendAs, share: Share_Deserialize, watermark: boolean, bracket: string | null, replace: boolean, options?: InvokeOptions) => __TAURI_INVOKE<PublishStarted_Serialize>("publish_start", { destination, photos, send, share, watermark, bracket, replace }, options),
+	publishPlan: (edition: string, photos: string[], send: SendAs, watermarks: SavedWatermark_Deserialize[], replace: boolean, options?: InvokeOptions) => __TAURI_INVOKE<PublishPlanView>("publish_plan", { edition, photos, send, watermarks, replace }, options),
+	publishStart: (destination: Destination_Deserialize, photos: string[], send: SendAs, share: Share_Deserialize, watermarks: SavedWatermark_Deserialize[], bracket: string | null, replace: boolean, options?: InvokeOptions) => __TAURI_INVOKE<PublishStarted_Serialize>("publish_start", { destination, photos, send, share, watermarks, bracket, replace }, options),
 	publishResume: (job: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("publish_resume", { job }, options),
 	publishCancel: (options?: InvokeOptions) => __TAURI_INVOKE<void>("publish_cancel", undefined, options),
 	/**  Drop an unfinished publish (what was sent stays on Nexxara). */
@@ -4782,7 +4782,7 @@ export type PublishStatus_Deserialize = {
 	last_destination?: string | null,
 	/**  Brackets sent to each gallery (edition id → names, the last used first). */
 	brackets: { [key in string]: string[] },
-	/**  Your watermarks (Settings › Watermarks): the sheet's "watermarks" tick lays those that are on. */
+	/**  Your watermarks (Settings › Watermarks): a tick each in the sheet, starting as they are there. */
 	watermarks: SavedWatermark_Deserialize[],
 };
 
@@ -4798,7 +4798,7 @@ export type PublishStatus_Serialize = {
 	last_destination: string | null,
 	/**  Brackets sent to each gallery (edition id → names, the last used first). */
 	brackets: { [key in string]: string[] },
-	/**  Your watermarks (Settings › Watermarks): the sheet's "watermarks" tick lays those that are on. */
+	/**  Your watermarks (Settings › Watermarks): a tick each in the sheet, starting as they are there. */
 	watermarks: SavedWatermark_Serialize[],
 };
 

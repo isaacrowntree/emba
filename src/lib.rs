@@ -66,6 +66,7 @@ pub mod rawdev;
 pub mod records;
 pub mod relpath;
 pub mod segments;
+pub mod setup;
 pub mod share;
 #[cfg(windows)]
 pub mod share_windows;

@@ -14,6 +14,7 @@
 //! tethering off finishes what's queued and leaves anything unsent for Resume.
 
 use crate::prelude::*;
+use emba::develop::export::watermark::SavedWatermark;
 use emba::publish::{self, Account, Cancel, Destination, DeviceCode, Job, Report, SendAs, Share};
 
 macro_rules! publish_commands {
@@ -60,8 +61,8 @@ pub(crate) struct PublishStatus {
     pub last_destination: Option<String>,
     /// Brackets sent to each gallery (edition id → names, the last used first).
     pub brackets: std::collections::BTreeMap<String, Vec<String>>,
-    /// Your watermarks (Settings › Watermarks): the sheet's "watermarks" tick lays those that are on.
-    pub watermarks: Vec<emba::develop::export::watermark::SavedWatermark>,
+    /// Your watermarks (Settings › Watermarks): a tick each in the sheet, starting as they are there.
+    pub watermarks: Vec<SavedWatermark>,
 }
 
 /// How a sign-in ended.
@@ -240,13 +241,11 @@ fn files_of(photos: &[String]) -> Res<Vec<PathBuf>> {
     Ok(files)
 }
 
-fn marks_for(watermark: bool) -> Res<Vec<emba::develop::export::Watermark>> {
-    let s = Settings::load();
-    let mark = if watermark { emba::develop::export::watermark::active(&s.watermarks).map_err(err)? } else { vec![] };
-    if watermark && mark.is_empty() {
-        return Err("No watermark is on: add yours in Settings › Watermarks.".into());
-    }
-    Ok(mark)
+/// The watermarks ticked in the Publish sheet, checked. A tick there is for that upload only, so
+/// whether each is on in Settings doesn't matter here.
+fn marks_for(ticked: Vec<SavedWatermark>) -> Res<Vec<emba::develop::export::Watermark>> {
+    let ticked: Vec<_> = ticked.into_iter().map(|w| SavedWatermark { on: true, ..w }).collect();
+    emba::develop::export::watermark::active(&ticked).map_err(err)
 }
 
 /// The Publish sheet's summary before sending (stream UICLUB, `upload --dry-run`'s plan): how many
@@ -277,12 +276,12 @@ pub(crate) async fn publish_plan(
     edition: String,
     photos: Vec<String>,
     send: SendAs,
-    watermark: bool,
+    watermarks: Vec<SavedWatermark>,
     replace: bool,
 ) -> Res<PublishPlanView> {
     tauri::async_runtime::spawn_blocking(move || {
         let files = files_of(&photos)?;
-        let marks = marks_for(watermark)?;
+        let marks = marks_for(watermarks)?;
         let s = server();
         let p = nexxara(&s)?;
         let (items, remote) = publish::replace::plan_against(p.as_ref(), &s, &edition, &files, send, &marks, replace).map_err(err)?;
@@ -310,13 +309,13 @@ pub(crate) async fn publish_start(
     photos: Vec<String>,
     send: SendAs,
     share: Share,
-    watermark: bool,
+    watermarks: Vec<SavedWatermark>,
     bracket: Option<String>,
     replace: bool,
 ) -> Res<PublishStarted> {
     tauri::async_runtime::spawn_blocking(move || {
         let mut files = files_of(&photos)?;
-        let mark = marks_for(watermark)?;
+        let mark = marks_for(watermarks)?;
         let bracket = bracket.map(|b| b.trim().to_string()).filter(|b| !b.is_empty());
         let named = match &bracket {
             Some(b) => Some(publish::Bracket::named(b).ok_or("That bracket name has no letters or digits.")?),

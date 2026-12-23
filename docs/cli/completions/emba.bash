@@ -142,6 +142,9 @@ _emba() {
             emba,segment)
                 cmd="emba__subcmd__segment"
                 ;;
+            emba,setup)
+                cmd="emba__subcmd__setup"
+                ;;
             emba,similar)
                 cmd="emba__subcmd__similar"
                 ;;
@@ -361,6 +364,9 @@ _emba() {
             emba__subcmd__help,segment)
                 cmd="emba__subcmd__help__subcmd__segment"
                 ;;
+            emba__subcmd__help,setup)
+                cmd="emba__subcmd__help__subcmd__setup"
+                ;;
             emba__subcmd__help,similar)
                 cmd="emba__subcmd__help__subcmd__similar"
                 ;;
@@ -567,6 +573,12 @@ _emba() {
                 ;;
             emba__subcmd__help__subcmd__segment,rename)
                 cmd="emba__subcmd__help__subcmd__segment__subcmd__rename"
+                ;;
+            emba__subcmd__help__subcmd__setup,export)
+                cmd="emba__subcmd__help__subcmd__setup__subcmd__export"
+                ;;
+            emba__subcmd__help__subcmd__setup,import)
+                cmd="emba__subcmd__help__subcmd__setup__subcmd__import"
                 ;;
             emba__subcmd__help__subcmd__sync,pair)
                 cmd="emba__subcmd__help__subcmd__sync__subcmd__pair"
@@ -1009,6 +1021,24 @@ _emba() {
             emba__subcmd__segment__subcmd__help,rename)
                 cmd="emba__subcmd__segment__subcmd__help__subcmd__rename"
                 ;;
+            emba__subcmd__setup,export)
+                cmd="emba__subcmd__setup__subcmd__export"
+                ;;
+            emba__subcmd__setup,help)
+                cmd="emba__subcmd__setup__subcmd__help"
+                ;;
+            emba__subcmd__setup,import)
+                cmd="emba__subcmd__setup__subcmd__import"
+                ;;
+            emba__subcmd__setup__subcmd__help,export)
+                cmd="emba__subcmd__setup__subcmd__help__subcmd__export"
+                ;;
+            emba__subcmd__setup__subcmd__help,help)
+                cmd="emba__subcmd__setup__subcmd__help__subcmd__help"
+                ;;
+            emba__subcmd__setup__subcmd__help,import)
+                cmd="emba__subcmd__setup__subcmd__help__subcmd__import"
+                ;;
             emba__subcmd__sync,help)
                 cmd="emba__subcmd__sync__subcmd__help"
                 ;;
@@ -1136,7 +1166,7 @@ _emba() {
 
     case "${cmd}" in
         emba)
-            opts="-h -V --help --version import organize merge cull coverage stack unstack clocks profile dust picks search similar collections duplicates stats catalog reattach keywords mark completions index exports-reorg watch tether phone mobile segment export watermark config sync components lens info tools publish places people xmp lightroom edit looks look suggest-edit render migrate-keepouts migrate-name suggestions apply-suggestion dismiss-suggestion subjects editors open-in help"
+            opts="-h -V --help --version import organize merge cull coverage stack unstack clocks profile dust picks search similar collections duplicates stats catalog reattach keywords mark completions index exports-reorg watch tether phone mobile segment export setup watermark config sync components lens info tools publish places people xmp lightroom edit looks look suggest-edit render migrate-keepouts migrate-name suggestions apply-suggestion dismiss-suggestion subjects editors open-in help"
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 1 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
                 return 0
@@ -1818,7 +1848,7 @@ _emba() {
             return 0
             ;;
         emba__subcmd__help)
-            opts="import organize merge cull coverage stack unstack clocks profile dust picks search similar collections duplicates stats catalog reattach keywords mark completions index exports-reorg watch tether phone mobile segment export watermark config sync components lens info tools publish places people xmp lightroom edit looks look suggest-edit render migrate-keepouts migrate-name suggestions apply-suggestion dismiss-suggestion subjects editors open-in help"
+            opts="import organize merge cull coverage stack unstack clocks profile dust picks search similar collections duplicates stats catalog reattach keywords mark completions index exports-reorg watch tether phone mobile segment export setup watermark config sync components lens info tools publish places people xmp lightroom edit looks look suggest-edit render migrate-keepouts migrate-name suggestions apply-suggestion dismiss-suggestion subjects editors open-in help"
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 2 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
                 return 0
@@ -3190,6 +3220,48 @@ _emba() {
             return 0
             ;;
         emba__subcmd__help__subcmd__segment__subcmd__rename)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        emba__subcmd__help__subcmd__setup)
+            opts="export import"
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        emba__subcmd__help__subcmd__setup__subcmd__export)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        emba__subcmd__help__subcmd__setup__subcmd__import)
             opts=""
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
@@ -6167,6 +6239,112 @@ _emba() {
                     return 0
                     ;;
                 --place)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        emba__subcmd__setup)
+            opts="-h --help export import help"
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 2 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        emba__subcmd__setup__subcmd__export)
+            opts="-n -h --out --dry-run --json --help"
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                --out)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        emba__subcmd__setup__subcmd__help)
+            opts="export import help"
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        emba__subcmd__setup__subcmd__help__subcmd__export)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        emba__subcmd__setup__subcmd__help__subcmd__help)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        emba__subcmd__setup__subcmd__help__subcmd__import)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        emba__subcmd__setup__subcmd__import)
+            opts="-n -y -h --from --dry-run --yes --json --help"
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                --from)
                     COMPREPLY=($(compgen -f "${cur}"))
                     return 0
                     ;;

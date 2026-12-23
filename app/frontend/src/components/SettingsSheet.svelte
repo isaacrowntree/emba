@@ -275,7 +275,7 @@
 
       <!-- Watermarks (stream WATERMARK) -->
       <section {...pane("watermarks")} bind:this={panels.watermarks}>
-        <header class="head"><h2 id="set-marks">Watermarks</h2><p class="lede">Set them once: those that are on go on every export, and on what you publish when you tick Watermarks there. Several can share a photo, each in its corner.</p></header>
+        <header class="head"><h2 id="set-marks">Watermarks</h2><p class="lede">Keep one for each event or client: change, remove or add them here. Export and Publish list them all, and you choose which go on each time (live publishing while you shoot uses the ticked ones). Several can share a photo, each in its corner.</p></header>
         <WatermarkSettings list={work.watermarks} />
       </section>
 

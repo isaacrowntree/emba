@@ -166,6 +166,7 @@ pub const NOT_PER_PHOTO: &[(&str, &str)] = &[
     ("library-id", "the library's identity, not a photo's"),
     ("name-migration-pending", "a marker: sidecars still to move to the new XMP namespace (old_name)"),
     ("collections.json", "saved queries over the library"),
+    ("setup.json", "a computer's setup, taken along when the library moves to another one (`setup`)"),
     ("library-settings.json", "choices for the whole library (keyword suggestions on or off)"),
     ("taste.json", "a model learned from all picks; retrained when they change"),
     ("clocks.json", "each camera body's clock offset (E-A7 timeline): belongs to the bodies, not a photo"),

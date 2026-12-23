@@ -8173,6 +8173,122 @@
     "title": "RenameOut",
     "type": "object"
   },
+  "setup export": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "`setup export`, `setup import`.",
+    "properties": {
+      "dry_run": {
+        "type": "boolean"
+      },
+      "file": {
+        "description": "The setup file.",
+        "type": "string"
+      },
+      "lens_profiles": {
+        "format": "uint",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "looks": {
+        "type": "boolean"
+      },
+      "notes": {
+        "description": "Anything left out, in words.",
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "published": {
+        "description": "Which gallery photo each photo became.",
+        "format": "uint",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "settings": {
+        "description": "Preferences carried, or changed here.",
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "watermarks": {
+        "format": "uint",
+        "minimum": 0,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "file",
+      "settings",
+      "watermarks",
+      "lens_profiles",
+      "looks",
+      "published",
+      "notes",
+      "dry_run"
+    ],
+    "title": "SetupOut",
+    "type": "object"
+  },
+  "setup import": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "`setup export`, `setup import`.",
+    "properties": {
+      "dry_run": {
+        "type": "boolean"
+      },
+      "file": {
+        "description": "The setup file.",
+        "type": "string"
+      },
+      "lens_profiles": {
+        "format": "uint",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "looks": {
+        "type": "boolean"
+      },
+      "notes": {
+        "description": "Anything left out, in words.",
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "published": {
+        "description": "Which gallery photo each photo became.",
+        "format": "uint",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "settings": {
+        "description": "Preferences carried, or changed here.",
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "watermarks": {
+        "format": "uint",
+        "minimum": 0,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "file",
+      "settings",
+      "watermarks",
+      "lens_profiles",
+      "looks",
+      "published",
+      "notes",
+      "dry_run"
+    ],
+    "title": "SetupOut",
+    "type": "object"
+  },
   "similar": {
     "$defs": {
       "NearGroup": {

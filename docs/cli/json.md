@@ -117,6 +117,8 @@ The error object, `error`:
 | [`emba mobile qr`](#mobile-qr) | one object | no |
 | [`emba mobile revoke`](#mobile-revoke) | one object | yes, `--dry-run` |
 | [`emba mobile forget`](#mobile-forget) | one object | yes, `--dry-run` |
+| [`emba setup export`](#setup-export) | one object | yes, `--dry-run` |
+| [`emba setup import`](#setup-import) | one object | yes, `--dry-run` |
 | [`emba watermark list`](#watermark-list) | one object | no |
 | [`emba export`](#export) | one object | yes, `--dry-run` |
 | [`emba watermark add`](#watermark-add) | one object | yes, `--dry-run` |
@@ -858,6 +860,42 @@ Besides `schema` and `command`:
 | `install_id` | string or null (may be absent) | The install id forgotten (or that would be); null: none was ever made. |
 | `pending` | array of MobileForgetPending | Earlier forgets whose Cloudflare part is still waiting for the DNS broker (tried again first). |
 | `phones` | array of MobileDevice | The phones that are (or would be) revoked. |
+
+
+### setup-export
+
+`emba setup export --json`: one object. `setup export`, `setup import`.
+
+Besides `schema` and `command`:
+
+| field | type | |
+|---|---|---|
+| `dry_run` | boolean |  |
+| `file` | string | The setup file. |
+| `lens_profiles` | integer |  |
+| `looks` | boolean |  |
+| `notes` | array of string | Anything left out, in words. |
+| `published` | integer | Which gallery photo each photo became. |
+| `settings` | array of string | Preferences carried, or changed here. |
+| `watermarks` | integer |  |
+
+
+### setup-import
+
+`emba setup import --json`: one object. `setup export`, `setup import`.
+
+Besides `schema` and `command`:
+
+| field | type | |
+|---|---|---|
+| `dry_run` | boolean |  |
+| `file` | string | The setup file. |
+| `lens_profiles` | integer |  |
+| `looks` | boolean |  |
+| `notes` | array of string | Anything left out, in words. |
+| `published` | integer | Which gallery photo each photo became. |
+| `settings` | array of string | Preferences carried, or changed here. |
+| `watermarks` | integer |  |
 
 
 ### watermark-list

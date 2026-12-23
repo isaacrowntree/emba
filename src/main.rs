@@ -464,6 +464,12 @@ pub(crate) enum Cmd {
         #[arg(long, short = 'y')]
         yes: bool,
     },
+    /// Moving a library to another computer: take along what Emba keeps outside it (which gallery photo
+    /// each photo became, watermarks, lens profiles, looks, preferences). Never passwords or sign-ins.
+    Setup {
+        #[command(subcommand)]
+        cmd: SetupCmd,
+    },
     /// Your watermarks: set once (PNG, JPEG or SVG logos, or a line of text, each in its corner), laid by
     /// Export and Publish while on.
     Watermark {
@@ -1341,6 +1347,37 @@ pub(crate) enum LooksCmd {
 }
 
 #[derive(Subcommand)]
+enum SetupCmd {
+    /// On the computer the library is leaving: write its setup into the library (`.emba/setup.json`), so
+    /// it goes along when the folder is copied.
+    Export {
+        /// The library (default: the photo library in Settings).
+        library: Option<PathBuf>,
+        /// Write it here instead.
+        #[arg(long)]
+        out: Option<PathBuf>,
+        /// Say what would go; write nothing.
+        #[arg(long, short = 'n')]
+        dry_run: bool,
+    },
+    /// On the computer it arrives at: bring the setup in. Its preferences replace this computer's;
+    /// watermarks, lens profiles and gallery records are added. Asks first.
+    Import {
+        /// The library where it is now (default: the photo library in Settings).
+        library: Option<PathBuf>,
+        /// Read it from here instead.
+        #[arg(long)]
+        from: Option<PathBuf>,
+        /// Say what would change; change nothing.
+        #[arg(long, short = 'n')]
+        dry_run: bool,
+        /// Don't ask.
+        #[arg(long, short = 'y')]
+        yes: bool,
+    },
+}
+
+#[derive(Subcommand)]
 pub(crate) enum WatermarkCmd {
     /// Your watermarks (numbered), whether each is on, and where Emba keeps its copies.
     List,
@@ -1826,6 +1863,10 @@ fn run(cmd: Cmd) -> Result<()> {
             LooksCmd::Rename { name, to, dry_run } => cli::looks::rename(name, to, dry_run),
             LooksCmd::Delete { name, dry_run, yes } => cli::looks::delete(name, dry_run, yes),
             LooksCmd::Favourite { name, off, dry_run } => cli::looks::favourite(name, off, dry_run),
+        },
+        Cmd::Setup { cmd } => match cmd {
+            SetupCmd::Export { library, out, dry_run } => cli::setup::export(library, out, dry_run),
+            SetupCmd::Import { library, from, dry_run, yes } => cli::setup::import(library, from, dry_run, yes),
         },
         Cmd::Watermark { cmd } => match cmd {
             WatermarkCmd::List => cli::watermark::list(),
