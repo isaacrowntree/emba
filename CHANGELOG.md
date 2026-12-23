@@ -9,6 +9,8 @@ behaviour. Dates are when the version was cut; releases are tagged `v<version>`.
 
 ### Fixed
 
+- **Sending to a main library with many photos** no longer gives up after two minutes while it looks through its drive;
+  the Sync page says what it's waiting for.
 - **Pairing with a Windows PC** no longer fails with "Socket is not connected": the PC's first answer can name only its
   IPv6 addresses, where Emba doesn't listen; it now waits for the IPv4 one.
 - **The sun no longer burns to a hard white blot** in photos developed from their raw (exports, Publish, the Edit

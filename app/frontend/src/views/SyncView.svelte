@@ -129,7 +129,7 @@
           {#if !here && !sy.progress}{@render checklist(`${main.name} isn't showing on this network right now. Emba checks every few minutes and tells you when it is.`)}{/if}
           {#if sy.progress}
             <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow={Math.round(pct)}><i style:--f={(pct / 100).toFixed(3)}></i></div>
-            <p class="what mono">{fmtN(sy.progress.files_done)} / {fmtN(sy.progress.files_total)} · {gb(sy.progress.bytes_done)} of {gb(sy.progress.bytes_total)}{sy.eta() ? ` · ${sy.eta()}` : ""} · {sy.progress.current}</p>
+            <p class="what mono">{fmtN(sy.progress.files_done)} / {fmtN(sy.progress.files_total)}{sy.progress.bytes_total ? ` · ${gb(sy.progress.bytes_done)} of ${gb(sy.progress.bytes_total)}` : ""}{sy.eta() ? ` · ${sy.eta()}` : ""} · {sy.progress.current}</p>
             <p class="hint">Keep this computer plugged in{isMac ? " with its lid open" : ""}; Emba keeps it awake while sending. A cable is faster than Wi-Fi.</p>
             <button class="btn" type="button" onclick={() => api_cancel()}>Stop</button>
           {:else}

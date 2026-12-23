@@ -76,6 +76,11 @@ const MAX_CLOCK_SKEW: u64 = 300;
 const MAX_SEEN: usize = 200_000;
 /// Default wait for an answer; calls that re-hash files on the server wait longer (see [`wait_for`]).
 const RESPONSE_WAIT: Duration = Duration::from_secs(120);
+/// Wait for "which of these do you have?": the main library may first read through a large or slow
+/// drive, and re-hash every file there of the same size.
+const HAVE_WAIT: Duration = Duration::from_secs(45 * 60);
+/// Files asked about per call, so a long look shows progress and can be stopped.
+const HAVE_BATCH: usize = 250;
 /// Pairing attempts per code (the server can't tell a wrong guess: every attempt counts).
 const PAIR_TRIES: u32 = 5;
 const PAIR_IDENTITY: &[u8] = b"emba pair v2";
@@ -1824,9 +1829,16 @@ pub fn push(addr: &str, peer: &Peer, s: &Settings, progress: Progress, cancel: &
     let mut refused: Vec<Option<String>> = vec![None; todo.len()];
     for st in [Stream::Photos, Stream::Videos] {
         let idx: Vec<usize> = (0..todo.len()).filter(|&i| todo[i].0 == st).collect();
-        for chunk in idx.chunks(2000) {
+        for (n, chunk) in idx.chunks(HAVE_BATCH).enumerate() {
+            if cancel.load(Ordering::Relaxed) {
+                rep.stopped = Some("You stopped it.".into());
+                rep.remaining = todo.len();
+                return Ok(rep);
+            }
+            let what = format!("Waiting for {} to look through its {} (a big library can take a while)", peer.name, st.name());
+            progress(n * HAVE_BATCH, idx.len(), 0, 0, &what);
             let req = HaveRequest { stream: st, items: chunk.iter().map(|&i| (todo[i].3.clone(), todo[i].4)).collect() };
-            match c.post::<Vec<Option<String>>>("/v2/have", &req, RESPONSE_WAIT) {
+            match c.post::<Vec<Option<String>>>("/v2/have", &req, HAVE_WAIT) {
                 Ok(have) if have.len() == chunk.len() => chunk.iter().zip(have).for_each(|(&i, h)| where_[i] = h),
                 Ok(_) => chunk.iter().for_each(|&i| refused[i] = Some(format!("{} answered for the wrong number of files", peer.name))),
                 Err(e) => chunk.iter().for_each(|&i| refused[i] = Some(format!("{e:#}"))),
