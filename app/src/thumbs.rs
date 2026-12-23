@@ -46,7 +46,7 @@ static POOL_QUEUE: OnceLock<Arc<Queue<Job>>> = OnceLock::new();
 pub fn cache() -> &'static Thumbs {
     static T: OnceLock<Thumbs> = OnceLock::new();
     T.get_or_init(|| {
-        let root = dirs::cache_dir().unwrap_or_else(std::env::temp_dir).join("emba").join("thumbs");
+        let root = emba::storage::cache_root().join("thumbs");
         Thumbs::open(&root, cap_bytes(&emba::Settings::load()), emba::thumbs::DEFAULT_MEM_MB << 20)
     })
 }

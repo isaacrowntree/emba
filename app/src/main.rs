@@ -101,9 +101,15 @@ pub(crate) mod mdns_sd_handle {
 /// Every command's result: a failure is a [`Problem`] (ADR 0030), worded by the UI's messages table.
 pub(crate) type Res<T> = Result<T, Problem>;
 pub(crate) use emba::problem::{Problem, ProblemKind};
-/// Any error as a [`Problem`]: classified by its kind, the raw chain kept for Details.
+/// Any error as a [`Problem`]: classified by its kind, the raw chain kept for Details, and in the log (what
+/// the window says in a sentence is gone once it's closed). Something the person cancelled isn't a failure.
 pub(crate) fn err<E: Into<anyhow::Error>>(e: E) -> Problem {
-    Problem::of(&e.into())
+    let e = e.into();
+    let p = Problem::of(&e);
+    if p.kind != ProblemKind::Cancelled {
+        tracing::warn!("command failed ({:?}): {e:#}", p.kind);
+    }
+    p
 }
 
 /// Every module's commands, in one line: each module lists its own (`<module>_commands!`, next to the

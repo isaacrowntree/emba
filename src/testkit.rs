@@ -529,8 +529,8 @@ pub mod downloads {
         shared: Arc<Shared>,
     }
 
-    /// A URL nothing answers (a computer that's offline): port 1 on loopback refuses connections.
-    pub const OFFLINE: &str = "http://127.0.0.1:1";
+    /// A URL nothing answers (a computer that's offline): port 2 on loopback refuses connections (port 1 had a listener on one PC).
+    pub const OFFLINE: &str = "http://127.0.0.1:2";
 
     impl Site {
         pub fn start() -> Site {

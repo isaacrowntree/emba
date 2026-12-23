@@ -53,7 +53,7 @@ impl RelPath {
 
     /// Where this key is on this computer, inside `library` (with this system's separators).
     pub fn to_abs(&self, library: &Path) -> PathBuf {
-        self.0.split('/').fold(library.to_path_buf(), |p, c| p.join(c))
+        under(library, &self.0)
     }
 
     /// Is this the folder `dir` itself or something inside it?
@@ -70,6 +70,13 @@ impl RelPath {
     pub fn name(&self) -> &str {
         self.0.rsplit('/').next().unwrap_or(&self.0)
     }
+}
+
+/// Where a stored key (`2026/2026-11-08 Beach/DSC1.JPG`) is on this computer, with this system's
+/// separators: `Path::join` keeps the key's `/` on Windows, and the path then isn't, as text, the one a
+/// folder's own listing gives (the app compares them as text).
+pub fn under(root: &Path, key: &str) -> PathBuf {
+    key.split('/').fold(root.to_path_buf(), |p, c| p.join(c))
 }
 
 impl fmt::Display for RelPath {
@@ -126,5 +133,12 @@ mod tests {
         assert_eq!(p("2026/2026-11-21/a.jpg").moved(&from, &to), Some(p("2026/2026-11-21 Beach/a.jpg")));
         assert_eq!(p("2026/2026-11-21").moved(&from, &to), Some(to.clone()));
         assert_eq!(p("2026/2026-11-215/a.jpg").moved(&from, &to), None);
+    }
+
+    #[test]
+    fn a_key_under_a_root_reads_as_the_folders_own_listing() {
+        let root = Path::new("lib");
+        let listed = root.join("2026").join("2026-11-08 Beach").join("DSC1.JPG");
+        assert_eq!(under(root, "2026/2026-11-08 Beach/DSC1.JPG").display().to_string(), listed.display().to_string());
     }
 }

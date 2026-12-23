@@ -219,7 +219,7 @@ async fn tether_live_login(c: &mut Ctx) {
     let old_port: u16 = waiting.rsplit(':').next().unwrap().trim().parse().unwrap();
 
     // A port nothing else holds (the OS's pick, released), and a new password.
-    let new_port = std::net::TcpListener::bind(("127.0.0.1", 0)).unwrap().local_addr().unwrap().port();
+    let new_port = s.route.free_port();
     settings_at(s, "tether").await;
     s.wait_js("!!document.querySelector('#set-tether-password')", 10, TRUE).await;
     // Every address the camera could use is listed (loopback only under test).

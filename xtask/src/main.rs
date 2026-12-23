@@ -1024,6 +1024,11 @@ fn e2e_windows(card: Option<PathBuf>) -> Result<()> {
     run(cargo().args(["build", "-q", "--release", "--bin", "emba"]))?;
     let exe = if cfg!(windows) { "emba.exe" } else { "emba" };
     std::fs::copy(target_dir().join("release").join(exe), w.join(if cfg!(windows) { "emba-cli.exe" } else { "emba-cli" }))?;
+    if wsl() {
+        // The app itself runs one too: the fake tools of the Tools panel.
+        run(cargo().args(["build", "-q", "--release", "--bin", "emba", "--target", WIN]))?;
+        std::fs::copy(rel.join("emba.exe"), w.join("emba-cli.exe"))?;
+    }
     run(cargo().args(["test", "-q", "-p", "emba-e2e", "--release", "--", "--nocapture"]).env("EMBA_E2E", "1"))
 }
 

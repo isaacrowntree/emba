@@ -158,6 +158,8 @@ export const commands = {
 	showDataFolder: (options?: InvokeOptions) => __TAURI_INVOKE<null>("show_data_folder", undefined, options),
 	/**  The user has seen (reported or dismissed) the newest crash report. */
 	crashSeen: (options?: InvokeOptions) => __TAURI_INVOKE<void>("crash_seen", undefined, options),
+	/**  An error in the window's own code (a script error, a promise nobody caught): into the log, cut short. */
+	logWindowError: (message: string, options?: InvokeOptions) => __TAURI_INVOKE<void>("log_window_error", { message }, options),
 	/**
 	 *  Opens System Settings › Privacy & Security › Files & Folders on a Mac; elsewhere nothing asks for
 	 *  permission to read cards. (Same words on every OS: they go into bindings.ts.)

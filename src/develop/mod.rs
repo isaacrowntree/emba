@@ -1391,7 +1391,7 @@ pub const FULL: u32 = 16384;
 /// output, never the source (J5-01). Exports, Publish's rendered JPEGs, Copy picture and `emba
 /// render` come through here: dithered ([`Quantise::Dither`]), as files that leave Emba.
 pub fn render_sized(path: &Path, e: &Edit, size: &export::Size) -> Option<RgbImage> {
-    render_sized_as(path, e, size, Base::Best, Quantise::Dither)
+    crate::masks::finished(|| render_sized_as(path, e, size, Base::Best, Quantise::Dither))
 }
 
 /// [`render_sized`] from a chosen [`Base`], rounded (edited thumbnails: the camera's picture).
@@ -1410,7 +1410,7 @@ fn render_sized_as(path: &Path, e: &Edit, size: &export::Size, base: Base, q: Qu
 pub fn render_sized_hdr(path: &Path, e: &Edit, size: &export::Size) -> Option<Hdr> {
     let g = e.sanitize();
     let d = decode_base(path, decode_size(&g, size), g.base(Base::Best))?;
-    let (image, gain) = render_decoded_to(path, d, &g, Some((size, Quantise::Dither)), true);
+    let (image, gain) = crate::masks::finished(|| render_decoded_to(path, d, &g, Some((size, Quantise::Dither)), true));
     Some(Hdr { image, gain })
 }
 

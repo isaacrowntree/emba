@@ -58,3 +58,34 @@ an MLX port would be weeks of work.
 - A 1.1 GB download, ~1.6 GB on disk (weights, PyTorch in `site/`, uv's Python); about a second per photo on the GPU once the worker is loaded (~15 s for the first after a start: PyTorch import, model load, Metal kernels).
 - Tests use a fake worker (`emba tools fake-masks`, `EMBA_TEST_MASK_WORKER`): no model in CI.
 - If SAM 3 opens up (or a smaller model does better), it becomes another `Source`; nothing else changes.
+
+## Addendum, 2026-12-24: Windows and Linux
+
+Edits made on a Mac lifted people by their outline there and by soft ellipses everywhere else. Off a Mac the
+same component id, `person-cutout`, is now three ONNX models on the AI runtime search already uses
+(`masks::onnx`): no Python, no PyTorch, 1.5 GB.
+
+- **BiRefNet-portrait's ONNX export** (fp16, MIT) draws the outline. The export that is slow on a Mac takes
+  about 0.15 s on an RTX 4070 Ti (CUDA); 25 s on a CPU, in the background.
+- **RTMO-m** (body pose, Apache-2.0) stands where Vision does: its bodies, looked for four ways up and each
+  counted once, keep the cut-out to people. The gate is their boxes, plus the whole of any piece of the
+  cut-out mostly inside them, so a skirt past its box isn't cut in a straight line. A bag or a bottle inside
+  the box comes along (SAM 3 would leave the bottle out, but in the dark it also leaves out black trousers).
+- **SAM 3** (SAM License) says who is who (`masks::who`): asked for "person", it draws each one's own mask, and
+  `people::layout_by` gives them the outline's pixels, the rest to the nearest. It never trims the outline. A
+  mask inside another is a part of that person. The half-precision export at 644 px: those at 1008 px compute in
+  full precision and filled a 12 GB card. Its answer to the word "person" is built in (3 KB), which saves the
+  700 MB text encoder. Where it finds no one or can't run, a body claims what is joined to it inside its box
+  (`Body::whole`).
+- **Edits made on a Mac** carry their roles as points. Where its two people are one here, a subject's point
+  outweighs the crowd's; where its one person is two here, the one no point is on goes with whoever they
+  touch most (`Layout::lifted_when`, `follow`). With Vision nothing changes, so no edit changes on a Mac.
+- SAM 3 on a Mac (Core ML or MLX) could take `people::layout_by` the same way; not built or measured.
+- **No stand-in while it's made**: the Edit view draws the ellipses until the cut-out lands. What leaves Emba
+  waits for it (`masks::finished`).
+
+Measured on 78 club photos against the Mac's answers (`examples/peoplecompare.rs`): outlines overlap by 0.99
+at the median (mean 0.96, lowest 0.41, a motion-blurred embrace), and the people lifted by 0.93 at the median
+(mean 0.85). Skeletons alone score the same: the Mac's own split cuts couples into blocks, and by eye SAM 3's is
+the better of the three. Together about 0.3 s a photo on an RTX 4070 Ti with the cut-out made (0.7 s with it) and
+7.5 GB of its memory, let go after ten idle minutes. DirectML wasn't measured.

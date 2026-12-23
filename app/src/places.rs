@@ -67,7 +67,7 @@ pub(crate) async fn map_points() -> Res<MapPoints> {
                 let r = files.iter().find(|r| r.gps.is_some())?;
                 let [lat, lon] = r.gps?;
                 Some(MapPoint {
-                    files: files.iter().map(|f| lib.join(&f.rel).display().to_string()).collect(),
+                    files: files.iter().map(|f| emba::relpath::under(&lib, &f.rel).display().to_string()).collect(),
                     lat,
                     lon,
                     taken: r.taken.clone(),

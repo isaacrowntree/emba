@@ -36,7 +36,7 @@ pub struct ShotHit {
 fn hit(library: &std::path::Path, f: &collections::Found) -> ShotHit {
     let root = f.library.as_deref().unwrap_or(library);
     ShotHit {
-        files: f.files.iter().map(|r| root.join(r)).collect(),
+        files: f.files.iter().map(|r| emba::relpath::under(root, r)).collect(),
         taken: f.taken.clone(),
         band: serde_json::to_value(f.band).unwrap_or_default(),
         why: serde_json::to_value(&f.why).unwrap_or_default(),
@@ -186,11 +186,11 @@ pub fn similar(file: Option<PathBuf>, n: usize, duplicates: bool, library: Optio
     let store = ml::Store::open(&root)?;
     let hits = ml::similar(&store, &rel, n)?;
     if out::json() {
-        let similar = hits.iter().map(|h| Scored { file: root.join(&h.rel), score: h.score }).collect();
+        let similar = hits.iter().map(|h| Scored { file: emba::relpath::under(&root, &h.rel), score: h.score }).collect();
         return out::emit("similar", &SimilarOut { photo: Some(file), similar, groups: vec![] });
     }
     for h in hits {
-        println!("  {:.3}  {}", h.score, root.join(&h.rel).display());
+        println!("  {:.3}  {}", h.score, emba::relpath::under(&root, &h.rel).display());
     }
     Ok(())
 }

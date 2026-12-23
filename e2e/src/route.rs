@@ -96,6 +96,17 @@ impl Route {
         if self.platform == Platform::Windows { to_local(app_path) } else { PathBuf::from(app_path) }
     }
 
+    /// A port the app can listen on: nothing holds it. From WSL Windows is asked: a port this side
+    /// bound and let go stays taken over there for minutes (mirrored networking).
+    pub fn free_port(&self) -> u16 {
+        if self.platform == Platform::Windows && !cfg!(windows) {
+            let ask = "$l=[Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback,0);$l.Start();$l.LocalEndpoint.Port;$l.Stop()";
+            let o = Command::new("powershell.exe").args(["-NoProfile", "-Command", ask]).output().expect("powershell.exe");
+            return String::from_utf8_lossy(&o.stdout).trim().parse().expect("a port from Windows");
+        }
+        std::net::TcpListener::bind(("127.0.0.1", 0)).and_then(|l| l.local_addr()).expect("a free port").port()
+    }
+
     /// The fixture card's folder (what gets mounted), as this process sees it.
     pub fn card_src(&self) -> PathBuf {
         self.dir.join("card")

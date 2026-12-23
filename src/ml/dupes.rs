@@ -116,7 +116,7 @@ pub fn library_near_duplicates(library: &Path, cat: &crate::catalog::Catalog, o:
         .into_iter()
         .map(|(m, sim)| {
             let members: Vec<String> = m.iter().map(|&i| rels[i].clone()).collect();
-            let paths: Vec<PathBuf> = members.iter().map(|r| library.join(r)).collect();
+            let paths: Vec<PathBuf> = members.iter().map(|r| crate::relpath::under(library, r)).collect();
             let best = keep_best(&paths, &mut cache);
             DupGroup { members, best, similarity: sim }
         })

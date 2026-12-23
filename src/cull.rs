@@ -695,7 +695,7 @@ fn cache_key(p: &Path) -> String {
 
 impl Cache {
     pub fn path() -> PathBuf {
-        dirs::cache_dir().unwrap_or_else(|| PathBuf::from(".")).join("emba").join("cull-v6.json") // v6: eye sharpness by re-blurring, sunglasses
+        crate::storage::cache_root().join("cull-v6.json") // v6: eye sharpness by re-blurring, sunglasses
     }
     pub fn load() -> Cache {
         Self::load_from(&Self::path())

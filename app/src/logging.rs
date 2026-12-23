@@ -19,6 +19,7 @@ macro_rules! logging_commands {
             logging::show_logs,
             logging::show_data_folder,
             logging::crash_seen,
+            logging::log_window_error,
         ] $($rest)*)
     };
 }
@@ -118,6 +119,13 @@ fn redirect_stderr(f: std::fs::File) -> bool {
         }
         SetStdHandle(STD_ERROR_HANDLE, f.into_raw_handle().cast()) != 0
     }
+}
+
+/// An error in the window's own code (a script error, a promise nobody caught): into the log, cut short.
+#[tauri::command]
+#[specta::specta]
+pub(crate) fn log_window_error(message: String) {
+    tracing::error!("window: {}", message.chars().take(2000).collect::<String>().replace(['\r', '\n'], " | "));
 }
 
 // ---------- crash reports ----------

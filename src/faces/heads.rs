@@ -171,6 +171,9 @@ pub struct Seen {
     pub bodies: Vec<Cue>,
     pub poses: Vec<Pose>,
     pub mask: Option<PersonMask>,
+    /// Whole bodies' boxes, where the engine draws them (RTMO: `masks::onnx`).
+    #[serde(default)]
+    pub boxes: Vec<Cue>,
 }
 
 /// A point of a picture turned `q` quarters clockwise (`tw`×`th` px) → the upright picture.
@@ -200,6 +203,7 @@ impl Seen {
             h,
             faces: self.faces.into_iter().map(cue).collect(),
             bodies: self.bodies.into_iter().map(cue).collect(),
+            boxes: self.boxes.into_iter().map(cue).collect(),
             poses: self
                 .poses
                 .into_iter()
@@ -216,6 +220,7 @@ impl Seen {
     pub fn merge(mut self, o: Seen) -> Seen {
         self.faces.extend(o.faces);
         self.bodies.extend(o.bodies);
+        self.boxes.extend(o.boxes);
         self.poses.extend(o.poses);
         if self.mask.is_none() {
             self.mask = o.mask;

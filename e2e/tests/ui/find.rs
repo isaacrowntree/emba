@@ -47,7 +47,10 @@ async fn find_by_day_name(c: &mut Ctx) {
     assert!(tiles.as_u64().unwrap() > 0, "photos of the beach day: {count}");
     let scope = s.js("return document.querySelector('#search-scope').textContent").await;
     assert!(scope.as_str().unwrap().contains("day names"), "says what was searched: {scope}");
-    assert!(scope.as_str().unwrap().contains("Install the AI"), "offers the AI for what's in photos: {scope}");
+    // A PC that has the AI searched by it; elsewhere it's offered.
+    let ai = s.js("return await window.__TAURI__.core.invoke('ai_status').then(a => a.available)").await == json!(true);
+    let want = if ai { "what pictures look like" } else { "Install the AI" };
+    assert!(scope.as_str().unwrap().contains(want), "the AI for what's in photos ({ai}): {scope}");
     s.shot("20-search").await;
 }
 

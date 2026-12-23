@@ -272,7 +272,14 @@ pub fn offline_days(c: &Catalog) -> Vec<OfflineDay> {
             let year =
                 rel.split('/').next().filter(|y| y.len() == 4 && y.chars().all(|c| c.is_ascii_digit())).unwrap_or("Other").to_string();
             let cover = shots.get(shots.len() / 2).map(|(_, f)| f[0].rel.clone());
-            OfflineDay { name, rel: rel.to_string(), path: c.root.join(rel).display().to_string(), year, shots: shots.len(), cover }
+            OfflineDay {
+                name,
+                rel: rel.to_string(),
+                path: crate::relpath::under(&c.root, rel).display().to_string(),
+                year,
+                shots: shots.len(),
+                cover,
+            }
         })
         .collect();
     out.sort_by(|a, b| b.name.cmp(&a.name));
@@ -295,7 +302,7 @@ pub fn offline_shots(c: &Catalog, day_rel: &str) -> Vec<OfflineShot> {
                 taken: files[0].taken.clone(),
                 camera: files.iter().find_map(|r| r.camera.clone()),
                 lens: files.iter().find_map(|r| r.lens.clone()),
-                thumb_path: c.root.join(&t.rel).display().to_string(),
+                thumb_path: crate::relpath::under(&c.root, &t.rel).display().to_string(),
                 thumb_size: t.size,
                 thumb_mtime: t.mtime,
             }

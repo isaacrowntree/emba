@@ -18,8 +18,9 @@
 //! accurate person segmentation), and cached by content in `<cache>/emba/matte/v1`
 //! ([`for_photo`]). While the cut-out is still being made (the app makes it in the background)
 //! Vision's matte stands in, held in memory only, and the photo's entries are dropped when the
-//! cut-out lands (`masks::on_landed`). Off a Mac there is none: a `people` mask lifts
-//! its ellipses only, as before. `EMBA_TEST_MATTE=<png>` gives every photo that matte (tests).
+//! cut-out lands (`masks::on_landed`). Without Vision nothing stands in
+//! (what leaves Emba waits, `masks::finished`), and without a people mask at all a `people` mask
+//! lifts its ellipses only. `EMBA_TEST_MATTE=<png>` gives every photo that matte (tests).
 
 use super::Geometry;
 use image::GrayImage;
@@ -463,7 +464,7 @@ pub fn follow_landings() {
 }
 
 /// The person matte of a photo (its shot's key file), made once and cached; None where Vision
-/// doesn't run (off a Mac) or it finds no one.
+/// and the cut-out component are both missing, or no one is found.
 pub fn for_photo(file: &Path) -> Option<Arc<Matte>> {
     let file = super::edit_key(file);
     let aspect = super::subjects::aspect_of(&file)?;
@@ -478,7 +479,7 @@ pub fn for_photo(file: &Path) -> Option<Arc<Matte>> {
         let mut mem = MEMORY.lock().unwrap_or_else(|p| p.into_inner());
         let mem = mem.get_or_insert_with(HashMap::new);
         let stale = match mem.get(&k) {
-            Some(h) if h.current(&file) => return h.value.clone(),
+            Some(h) if h.current(&file) && !(h.provisional && crate::masks::waits()) => return h.value.clone(),
             Some(_) => true,
             None => false,
         };
@@ -523,29 +524,21 @@ pub fn for_photo(file: &Path) -> Option<Arc<Matte>> {
 
 /// The matte of the photo's camera picture, lifted, from its people mask (`masks`), and whether
 /// that mask is a stand-in (not to be kept). (None, _): looked, no one; None: can't look.
-#[cfg_attr(not(target_os = "macos"), allow(unused_variables))]
 fn compute(file: &Path, aspect: f32) -> Option<(Option<Matte>, bool)> {
-    #[cfg(target_os = "macos")]
-    {
-        if matches!(std::env::var("EMBA_FACES").as_deref(), Ok("onnx") | Ok("off")) || !crate::faces::vision::available() {
-            return None;
-        }
-        let d = super::decode_base(file, 1024, super::Base::Camera)?;
-        let img = crate::preview::orient(d.image, d.orientation);
-        let Some(found) = crate::masks::mask(&super::autoface::lift(&img), crate::masks::Concept::Person, Some(file)) else {
-            return Some((None, false));
-        };
-        let provisional = found.provisional;
-        let Some(g) = Some(found.mask).filter(|g| g.pixels().any(|p| p[0] > 127)) else { return Some((None, provisional)) };
-        let (w, h) = dims(aspect);
-        let raw = image::imageops::resize(&g, w, h, image::imageops::FilterType::Triangle);
-        let lum = image::imageops::resize(&image::imageops::grayscale(&img), w, h, image::imageops::FilterType::Triangle);
-        let (m, dark) = refine(&raw, &lum);
-        let guide = Arc::new(image::imageops::resize(&img, w, h, image::imageops::FilterType::Triangle));
-        Some((Some(Matte { w, h, data: m.into_raw(), dark: dark.into_raw(), bright: vec![], guide: Some(guide) }), provisional))
+    if !crate::masks::finds_people() {
+        return None;
     }
-    #[cfg(not(target_os = "macos"))]
-    None
+    let d = super::decode_base(file, 1024, super::Base::Camera)?;
+    let img = crate::preview::orient(d.image, d.orientation);
+    let (found, provisional) = crate::masks::mask_or_waiting(&super::autoface::lift(&img), crate::masks::Concept::Person, Some(file));
+    let Some(found) = found else { return Some((None, provisional)) };
+    let Some(g) = Some(found.mask).filter(|g| g.pixels().any(|p| p[0] > 127)) else { return Some((None, provisional)) };
+    let (w, h) = dims(aspect);
+    let raw = image::imageops::resize(&g, w, h, image::imageops::FilterType::Triangle);
+    let lum = image::imageops::resize(&image::imageops::grayscale(&img), w, h, image::imageops::FilterType::Triangle);
+    let (m, dark) = refine(&raw, &lum);
+    let guide = Arc::new(image::imageops::resize(&img, w, h, image::imageops::FilterType::Triangle));
+    Some((Some(Matte { w, h, data: m.into_raw(), dark: dark.into_raw(), bright: vec![], guide: Some(guide) }), provisional))
 }
 
 /// The selections made, with the matte and people they were made from (a stand-in replaced since

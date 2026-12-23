@@ -93,7 +93,7 @@ fn shots_for(lib: &Path, files: &[Vec<String>]) -> Vec<Shot> {
     let mut shots: Vec<Shot> = files
         .iter()
         .filter_map(|f| {
-            let items: Vec<Item> = f.iter().filter_map(|r| Item::from_path(&lib.join(r))).collect();
+            let items: Vec<Item> = f.iter().filter_map(|r| Item::from_path(&emba::relpath::under(lib, r))).collect();
             let first = items.first()?;
             let refs: Vec<&Item> = items.iter().collect();
             Some(make_shot(&first.group, &refs))
@@ -148,7 +148,7 @@ fn found_shots(lib: &Path, found: Vec<collections::Found>) -> Vec<FoundShot> {
         .into_iter()
         .filter_map(|f| {
             let root = f.library.as_deref().unwrap_or(lib);
-            let items: Vec<Item> = f.files.iter().filter_map(|r| Item::from_path(&root.join(r))).collect();
+            let items: Vec<Item> = f.files.iter().filter_map(|r| Item::from_path(&emba::relpath::under(root, r))).collect();
             let first = items.first()?;
             let refs: Vec<&Item> = items.iter().collect();
             Some(FoundShot { shot: make_shot(&first.group, &refs), band: f.band, why: f.why, at: f.at })

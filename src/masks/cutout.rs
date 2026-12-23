@@ -392,6 +392,7 @@ pub fn worker_pid() -> Option<u32> {
 
 /// Stop the worker now and forget failures (tests; quitting).
 pub fn stop() {
+    super::onnx::stop();
     *WORKER.lock().unwrap_or_else(|p| p.into_inner()) = None;
     *BROKEN.lock().unwrap_or_else(|p| p.into_inner()) = None;
     *FAILED.lock().unwrap_or_else(|p| p.into_inner()) = None;
@@ -439,6 +440,20 @@ fn make(img: &RgbImage, k: &str) -> Result<GrayImage> {
     let r = (|| {
         std::fs::create_dir_all(&dir)?;
         let input = dir.join(format!("{k}.in.png"));
+        if std::env::var_os("EMBA_TEST_MASK_WORKER").is_none() && super::onnx::available() {
+            let m = super::onnx::cut(img)?;
+            // Whole or not at all: a half-written one would be read as a cut-out.
+            // Its own name: an export and the queue may be making the same one.
+            let part = dir.join(format!("{k}.{:?}.part.png", std::thread::current().id()));
+            m.save(&part)?;
+            if let Err(e) = std::fs::rename(&part, &out) {
+                let _ = std::fs::remove_file(&part);
+                if !out.is_file() {
+                    return Err(e).context("keeping the cut-out");
+                }
+            }
+            return Ok(m);
+        }
         img.save(&input)?;
         let r = with_worker(|w| w.cut(&input, &out));
         let _ = std::fs::remove_file(&input);

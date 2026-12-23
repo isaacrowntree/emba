@@ -262,6 +262,8 @@ const WITHOUT_LENS: &str = "Without it: lenses whose photos carry their own corr
 const WITHOUT_PLACES: &str = "Without it: photos still show on the map and \"near\" searches by name don't work; no place is named or tagged. Everything else works.";
 const WITHOUT_UV: &str = "Without it: tools written in Python (Clean backdrop) can't be installed. Everything else works.";
 const WITHOUT_CUTOUT: &str = "Without it: Apple Vision's person cut-out, which can take a palm trunk beside a raised arm for part of the person. Everything else works.";
+const WITHOUT_PERSON_MODELS: &str =
+    "Without it: looks that lift people brighten soft ellipses round them, not their outline. Everything else works.";
 const WITHOUT_CLOUDFLARED: &str = "Without it: the phone library works only on the same network as this computer. Everything else works.";
 
 /// A single-file download: (url, saved name, sha256).
@@ -1089,9 +1091,18 @@ fn resolve(top: &str, top_extras: &[&str], env: &MarkerEnv, fetch: Fetch) -> Res
     bail!("{top}: its dependencies' version constraints didn't settle")
 }
 
-/// Newest BtbN LGPL ffmpeg release build for Windows: (version "8.1", build date, url, size).
-fn ffmpeg_latest() -> Result<(String, String, String, u64, Option<String>)> {
-    let j = get_json("https://api.github.com/repos/BtbN/FFmpeg-Builds/releases/latest")?;
+/// Newest BtbN LGPL ffmpeg release build for Windows: (version "8.1", build date, url, size, sha256).
+/// From the release *tagged* `latest`: GitHub's `releases/latest` is whichever was published last, usually a
+/// daily `autobuild-…` whose files are named by commit (`ffmpeg-n9.1-56-g…`).
+fn ffmpeg_latest() -> Result<FfmpegBuild> {
+    newest_ffmpeg(&get_json("https://api.github.com/repos/BtbN/FFmpeg-Builds/releases/tags/latest")?)
+}
+
+/// (version, build date, url, size, sha256)
+type FfmpegBuild = (String, String, String, u64, Option<String>);
+
+/// The newest release branch's LGPL Windows build among a BtbN release's files.
+fn newest_ffmpeg(j: &serde_json::Value) -> Result<FfmpegBuild> {
     // (version key, version, date, url, size, sha256)
     type Build = (Vec<u64>, String, String, String, u64, Option<String>);
     let mut best: Option<Build> = None;
@@ -1153,7 +1164,7 @@ fn check_rows() -> Vec<Status> {
                 sc.spawn(|| vec![ffmpeg_row()]),
                 sc.spawn(move || vec![runtime_row(nvidia)]),
                 sc.spawn(move || vec![model_row(nvidia)]),
-                sc.spawn(|| vec![face_models()]),
+                sc.spawn(|| vec![face_models(), person_models_row()]),
             ]
         };
         let uv = sc.spawn(uv_row);
@@ -1461,8 +1472,7 @@ fn newest_yunet(paths: &[&str]) -> Option<String> {
 /// Face checks on a Mac: Apple's Vision framework, part of macOS (always current, nothing to
 /// download). The ONNX face models are only the fallback where Vision can't run.
 /// Better person cut-outs (ADR 0033): BiRefNet-portrait on PyTorch through uv, a worker kept loaded
-/// (`masks::cutout`). On a Mac only: elsewhere there's no Vision to keep it to people, and no
-/// person matte to improve.
+/// (`masks::cutout`), kept to people by Vision. Elsewhere: [`person_models_row`].
 fn person_cutout_row() -> Status {
     use crate::masks::cutout as c;
     let mut s = Status::row(
@@ -1475,6 +1485,31 @@ fn person_cutout_row() -> Status {
         c::VERSION.to_string(),
         c::WEIGHTS_BYTES + c::PACKAGES_BYTES,
         Plan::Python { weights: (c::WEIGHTS_URL.to_string(), c::WEIGHTS_FILE.to_string(), Some(c::WEIGHTS_SHA256.to_string())) },
+    );
+    s
+}
+
+/// The same off a Mac: BiRefNet-portrait and RTMO as ONNX models on the AI runtime (`masks::onnx`).
+fn person_models_row() -> Status {
+    use crate::masks::onnx as o;
+    let mut s = Status::row(
+        crate::masks::cutout::COMPONENT,
+        "Person cut-outs (BiRefNet, SAM 3)",
+        "Looks that lift people follow their outline and tell one person from the next. SAM 3 comes under Meta's SAM License",
+        WITHOUT_PERSON_MODELS,
+    );
+    s.needs = Some(RUNTIME);
+    let sha = |h: &str| Some(h.to_string());
+    s.offer(
+        o::VERSION.to_string(),
+        o::BYTES,
+        Plan::Files(vec![
+            (o::CUT_URL.to_string(), o::CUT_FILE.to_string(), sha(o::CUT_SHA256)),
+            (o::POSE_URL.to_string(), o::POSE_FILE.to_string(), sha(o::POSE_SHA256)),
+            (o::SEE_URL.to_string(), o::SEE_FILE.to_string(), sha(o::SEE_SHA256)),
+            (o::WHO_URL.to_string(), o::WHO_FILE.to_string(), sha(o::WHO_SHA256)),
+            (o::LICENCE_URL.to_string(), o::LICENCE_FILE.to_string(), None),
+        ]),
     );
     s
 }
@@ -2970,6 +3005,22 @@ mod install_tests {
         s
     }
 
+    /// The files of BtbN's release tagged `latest` (2026-12-23): the newest branch's plain LGPL zip.
+    #[test]
+    fn ffmpeg_is_the_newest_lgpl_release_branch() {
+        let a = |n: &str| serde_json::json!({ "name": n, "size": 5, "updated_at": "2026-12-22T13:58:27Z", "digest": "sha256:ab", "browser_download_url": format!("https://x/{n}") });
+        let names = [
+            "ffmpeg-master-latest-win64-lgpl.zip",
+            "ffmpeg-n8.1-latest-win64-lgpl-8.1.zip",
+            "ffmpeg-n9.1-latest-win64-gpl-9.1.zip",
+            "ffmpeg-n9.1-latest-win64-lgpl-9.1.zip",
+            "ffmpeg-n9.1-latest-win64-lgpl-shared-9.1.zip",
+        ];
+        let (ver, date, url, size, sha) = newest_ffmpeg(&serde_json::json!({ "assets": names.map(a) })).unwrap();
+        assert_eq!((ver.as_str(), date.as_str(), size, sha.as_deref()), ("9.1", "2026-12-22", 5, Some("ab")));
+        assert_eq!(url, "https://x/ffmpeg-n9.1-latest-win64-lgpl-9.1.zip");
+    }
+
     #[test]
     fn cloudflared_picks_this_computers_build_and_needs_a_checksum() {
         let rel = release(&[
@@ -3116,7 +3167,7 @@ mod install_tests {
         assert_eq!(s.note.as_deref(), Some("Couldn't reach the download site."));
         let p = s.problem.as_ref().unwrap();
         assert_eq!(p.kind, ProblemKind::Offline);
-        assert!(p.detail.contains("127.0.0.1:1"), "the raw error is kept for Details: {}", p.detail);
+        assert!(p.detail.contains("127.0.0.1:2"), "the raw error is kept for Details: {}", p.detail);
         assert!(!s.note.as_deref().unwrap().contains("http"), "no URLs in the sentence");
     }
 

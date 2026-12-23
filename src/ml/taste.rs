@@ -126,9 +126,9 @@ pub fn library_picks(library: &Path) -> std::collections::HashSet<PathBuf> {
     let mut out: std::collections::HashSet<PathBuf> = crate::picks::exported_originals(library)
         .into_iter()
         .filter(|r| flags.get(r).map(String::as_str) != Some("reject"))
-        .map(|r| library.join(r))
+        .map(|r| crate::relpath::under(library, &r))
         .collect();
-    out.extend(flags.iter().filter(|(_, f)| f.as_str() == "pick").map(|(r, _)| library.join(r)));
+    out.extend(flags.iter().filter(|(_, f)| f.as_str() == "pick").map(|(r, _)| crate::relpath::under(library, r)));
     out
 }
 

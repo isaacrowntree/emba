@@ -104,6 +104,9 @@ async fn ui() {
     // Fresh, isolated state: no settings file → first-run sheet; only the test card is seen.
     let env = [
         ("EMBA_CONFIG", route.app(&["settings.json"])),
+        // Its own caches: an Emba in use on this computer keeps its own.
+        ("EMBA_CACHE_DIR", route.app(&["cache"])),
+        ("EMBA_CATALOGS", route.app(&["libraries"])),
         ("EMBA_CARD_ROOTS", route.card_root.clone()),
         ("EMBA_DEFAULT_PHOTOS", route.app(&["Photos"])),
         ("EMBA_DEFAULT_VIDEOS", route.app(&["Videos"])),

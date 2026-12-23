@@ -52,6 +52,11 @@ fn cli(s: &Session, args: &[&str], photo: &Value) -> Value {
     serde_json::from_str(&out).unwrap_or_else(|e| panic!("emba {args:?}: {e}: {out} {}", String::from_utf8_lossy(&o.stderr)))
 }
 
+/// The folder of a photo as the app named it, named the same way.
+fn day_of(photo: &Value) -> &str {
+    photo.as_str().and_then(|p| p.rsplit_once(['/', '\\'])).expect("a photo's path").0
+}
+
 /// Wait until the CLI reports `n` marked subjects; returns them.
 async fn wait_subjects(s: &Session, photo: &Value, n: usize, what: &str) -> Vec<Value> {
     for _ in 0..100 {
@@ -257,10 +262,7 @@ async fn suggested_edit_badge_apply_dismiss_undo(c: &mut Ctx) {
     s.wait_js("!!document.querySelector('#develop-suggestion')", 10, TRUE).await;
     s.click("#develop-suggestion-dismiss").await;
     s.wait_js("!document.querySelector('#develop-suggestion')", 5, TRUE).await;
-    assert_eq!(
-        cli(s, &["suggestions"], &json!(s.route.local(b.as_str().unwrap()).parent().unwrap().to_str().unwrap()))["suggestions"],
-        json!([])
-    );
+    assert_eq!(cli(s, &["suggestions"], &json!(day_of(&b)))["suggestions"], json!([]));
     s.press("Mod+z").await;
     s.wait_js("!!document.querySelector('#develop-suggestion')", 10, TRUE).await;
     // Apply all suggestions (b's) from the day's toolbar; Undo takes it back.

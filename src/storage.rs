@@ -5,6 +5,14 @@
 use anyhow::{Result, bail};
 use std::path::{Path, PathBuf};
 
+/// The folder for what can always be made again (thumbnails, cull measurements, storyboards):
+/// `EMBA_CACHE_DIR` (the UI test's own, so it never writes into a running Emba's), else `<cache>/emba`.
+pub fn cache_root() -> PathBuf {
+    std::env::var_os("EMBA_CACHE_DIR")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| dirs::cache_dir().unwrap_or_else(std::env::temp_dir).join("emba"))
+}
+
 #[derive(Debug, Clone, Default, serde::Serialize, specta::Type)]
 pub struct LibraryUse {
     pub path: String,

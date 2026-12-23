@@ -65,21 +65,7 @@ impl Embedder {
         let env = init_runtime()?;
         let model = model_path();
         // Prefer the GPU; fall back to the CPU if the accelerator isn't usable.
-        #[cfg(windows)]
-        let gpu = if runtime_has_cuda() {
-            ("CUDA", vec![ort::ep::CUDA::default().build().error_on_failure()])
-        } else {
-            use ort::ep::directml::{DeviceFilter, PerformancePreference};
-            // The discrete GPU, not an integrated one that happens to drive the display.
-            let dml = ort::ep::DirectML::default()
-                .with_performance_preference(PerformancePreference::HighPerformance)
-                .with_device_filter(DeviceFilter::Gpu);
-            ("DirectML", vec![dml.build().error_on_failure()])
-        };
-        #[cfg(target_os = "macos")]
-        let gpu = ("Core ML", vec![ort::ep::CoreML::default().build()]);
-        #[cfg(all(unix, not(target_os = "macos")))]
-        let gpu = ("CUDA", vec![ort::ep::CUDA::default().build().error_on_failure()]);
+        let gpu = gpu_providers();
         if std::env::var("EMBA_EP").as_deref() != Ok("cpu")
             && let Ok(session) = build_session(env, gpu.1)
         {

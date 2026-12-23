@@ -54,10 +54,22 @@ const COMPONENTS: &[(&str, &str, &str, &str)] = &[
         "Downloaded on request, only once a tunnel mode is chosen for the phone library, checked against GitHub's published SHA-256, and run as a separate program; never linked or redistributed by Emba. Source: github.com/cloudflare/cloudflared.",
     ),
     (
-        "BiRefNet-portrait (better person cut-outs, macOS)",
-        "ZhengPeng7/BiRefNet-portrait on Hugging Face (weights), github.com/ZhengPeng7/BiRefNet (model code, vendored in assets/masks)",
+        "BiRefNet-portrait (person cut-outs)",
+        "ZhengPeng7/BiRefNet-portrait and its ONNX export onnx-community/BiRefNet-portrait-ONNX on Hugging Face (weights), github.com/ZhengPeng7/BiRefNet (model code, vendored in assets/masks)",
         "MIT",
-        "The model code is a trimmed copy of BiRefNet's (MIT, Copyright (c) 2024 ZhengPeng), shipped in the app as assets/masks/birefnet_torch.py; the weights are downloaded on request at a pinned revision and checked against their SHA-256. It runs with PyTorch, torchvision, NumPy and Pillow (BSD-3-Clause, BSD-3-Clause, BSD-3-Clause, MIT-CMU) and their own dependencies (SymPy, mpmath, NetworkX, Jinja2, MarkupSafe, fsspec: BSD-3-Clause; filelock: Unlicense; typing-extensions: PSF-2.0; setuptools: MIT; on Linux also Triton: MIT, and NVIDIA's CUDA libraries (nvidia-*, cuda-*) under NVIDIA's own licence terms), installed from PyPI by uv with hash-checked pins into the component's folder; those packages are never linked or redistributed by Emba.",
+        "The model code is a trimmed copy of BiRefNet's (MIT, Copyright (c) 2024 ZhengPeng), shipped in the app as assets/masks/birefnet_torch.py; the weights are downloaded on request at a pinned revision and checked against their SHA-256. On Windows and Linux the ONNX export runs on the AI runtime. On macOS it runs with PyTorch, torchvision, NumPy and Pillow (BSD-3-Clause, BSD-3-Clause, BSD-3-Clause, MIT-CMU) and their own dependencies (SymPy, mpmath, NetworkX, Jinja2, MarkupSafe, fsspec: BSD-3-Clause; filelock: Unlicense; typing-extensions: PSF-2.0; setuptools: MIT; on Linux also Triton: MIT, and NVIDIA's CUDA libraries (nvidia-*, cuda-*) under NVIDIA's own licence terms), installed from PyPI by uv with hash-checked pins into the component's folder; those packages are never linked or redistributed by Emba.",
+    ),
+    (
+        "SAM 3 (telling people apart in person cut-outs, Windows and Linux)",
+        "facebook/sam3 by Meta, as exported to ONNX by greenjava/sam3-onnx on Hugging Face",
+        "SAM License",
+        "Copyright (c) Meta Platforms, Inc. Downloaded on request at a pinned revision, checked against its SHA-256, with its licence beside it. Its text features for the word \"person\" (3 KB, assets/masks/sam3-person.f32) are built into Emba. Using it binds you to the SAM License, whose text is below: among other things, not for military, weapons, nuclear or espionage uses.",
+    ),
+    (
+        "RTMO-m body pose (person cut-outs, Windows and Linux)",
+        "Xenova/RTMO-m on Hugging Face (ONNX export), from open-mmlab/mmpose projects/rtmo",
+        "Apache-2.0",
+        "Downloaded on request at a pinned revision and checked against its SHA-256; never shipped with Emba.",
     ),
     ("YuNet face detector", "opencv/opencv_zoo face_detection_yunet", "MIT", "Downloaded on request (Windows)."),
     (
@@ -142,8 +154,11 @@ const COMPONENTS: &[(&str, &str, &str, &str)] = &[
 ];
 
 /// Licence texts of files compiled in from outside Cargo and npm (name, file under the repository root).
-const BUNDLED_TEXTS: &[(&str, &str)] =
-    &[("Inter 4.1 SemiBold (assets/fonts)", "assets/fonts/OFL.txt"), ("Bricolage Grotesque (site/fonts)", "site/fonts/OFL.txt")];
+const BUNDLED_TEXTS: &[(&str, &str)] = &[
+    ("Inter 4.1 SemiBold (assets/fonts)", "assets/fonts/OFL.txt"),
+    ("Bricolage Grotesque (site/fonts)", "site/fonts/OFL.txt"),
+    ("SAM 3", "assets/masks/SAM-LICENSE.txt"),
+];
 
 /// A package whose licence texts the binaries carry.
 struct Pkg {

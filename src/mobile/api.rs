@@ -746,7 +746,8 @@ fn found_out(roots: &Roots, s: &Signer, lib: &Path, found: Vec<crate::collection
     let mut shots = vec![];
     for f in found {
         let root = f.library.as_deref().unwrap_or(lib);
-        let items: Vec<crate::media::Item> = f.files.iter().filter_map(|r| crate::media::Item::from_path(&root.join(r))).collect();
+        let items: Vec<crate::media::Item> =
+            f.files.iter().filter_map(|r| crate::media::Item::from_path(&crate::relpath::under(root, r))).collect();
         let Some(first) = items.first() else { continue };
         let refs: Vec<&crate::media::Item> = items.iter().collect();
         shots.push(crate::browse::make_shot(&first.group, &refs));
@@ -762,7 +763,8 @@ fn page_out(roots: &Roots, s: &Signer, page: &[&super::timeline::Entry]) -> Vec<
     let mut shots = vec![];
     for (i, e) in page.iter().enumerate() {
         let Some(root) = roots.root(e.lib) else { continue };
-        let items: Vec<crate::media::Item> = e.files.iter().filter_map(|r| crate::media::Item::from_path(&root.join(r))).collect();
+        let items: Vec<crate::media::Item> =
+            e.files.iter().filter_map(|r| crate::media::Item::from_path(&crate::relpath::under(root, r))).collect();
         let Some(first) = items.first() else { continue };
         let refs: Vec<&crate::media::Item> = items.iter().collect();
         shots.push(crate::browse::make_shot(&first.shot_id(), &refs));

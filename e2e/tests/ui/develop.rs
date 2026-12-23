@@ -33,6 +33,11 @@ pub(super) async fn steps(mut c: &mut Ctx) {
 /// D opens the develop panel; exposure re-renders the preview on the GPU (WebGL2).
 async fn develop_open(c: &mut Ctx) {
     let s = &c.s;
+    // The pixel checks read the canvas through a 2D one, which a WebGPU canvas answers with blank once its
+    // frame is shown: EMBA_E2E_NO_WEBGPU=1 has the app take its WebGL2 path instead.
+    if std::env::var_os("EMBA_E2E_NO_WEBGPU").is_some() {
+        s.js("Object.defineProperty(navigator, 'gpu', {value: undefined, configurable: true}); return 1").await;
+    }
     loupe_photo(s, 2).await;
     s.press("d").await;
     s.wait_js("!!document.querySelector('.develop')", 10, TRUE).await;
@@ -193,13 +198,13 @@ async fn drag_is_one_undo_step(c: &mut Ctx) {
     let exposure = tag(s, "document.querySelector('#slider-exposure')", "exposure-undo").await;
     let start = saved_edit(s, &path).await["exposure"].as_f64().unwrap();
     s.drag_paced(&exposure, (0.5, 0.5), (64.0, 0.0), Duration::from_millis(600)).await;
-    let end = s
-        .wait_js(&format!("(async () => (await window.__TAURI__.core.invoke('get_edit', {{path: {path}}})).exposure)()"), 10, |v| {
-            v.as_f64().is_some_and(|e| (e - start).abs() > 0.2)
-        })
-        .await
-        .as_f64()
-        .unwrap();
+    // Where the slider was let go, once that is saved: the saves made along the way land first.
+    let end = s.js("return +document.querySelector('#slider-exposure').value").await.as_f64().unwrap();
+    assert!((end - start).abs() > 0.2, "the drag moved the slider: {start} → {end}");
+    s.wait_js(&format!("(async () => (await window.__TAURI__.core.invoke('get_edit', {{path: {path}}})).exposure)()"), 10, |v| {
+        v.as_f64().is_some_and(|e| (e - end).abs() < 1e-6)
+    })
+    .await;
     println!("  drag: exposure {start} → {end}");
     s.press("Mod+z").await;
     let back = s
@@ -218,6 +223,12 @@ async fn drag_is_one_undo_step(c: &mut Ctx) {
     let toast = s.js("return document.querySelector('#toast')?.textContent ?? ''").await;
     println!("  redo toast: {toast}");
     assert!(toast.as_str().is_some_and(|t| t.contains("Exposure")), "undo names the change: {toast}");
+    // Back where it began, so the step can be repeated (a drag from the middle ends at the same value).
+    s.press("Mod+z").await;
+    s.wait_js(&format!("(async () => (await window.__TAURI__.core.invoke('get_edit', {{path: {path}}})).exposure)()"), 10, |v| {
+        v.as_f64().is_some_and(|e| (e - start).abs() < 1e-6)
+    })
+    .await;
 }
 
 /// Export from the Edit panel opens the Export sheet; Full size writes a JPEG with the camera's metadata.
@@ -722,6 +733,8 @@ async fn paste_to_selection(c: &mut Ctx) {
         assert!(e["crop"].is_null(), "the crop isn't pasted: {e}");
         assert!((e["exposure"].as_f64().unwrap() - from["exposure"].as_f64().unwrap()).abs() < 1e-6, "light is pasted: {e}");
     }
+    // The photos are saved a moment before the app has its answer and the paste is an undo step.
+    s.wait_js("document.querySelector('#toast')?.textContent ?? ''", 10, |v| v.as_str().is_some_and(|t| t.contains("Pasted"))).await;
     s.press("Mod+z").await;
     for k in &others {
         s.wait_js(&format!("(async () => (await window.__TAURI__.core.invoke('get_edit', {{path: {k}}})).angle)()"), 10, |v| {
@@ -897,9 +910,12 @@ async fn hand_spots_gpu_matches_rust(c: &mut Ctx) {
     println!("  source to the smoothest place nearby: {by}");
     spot_op(s, s.drag(".spots .source", (0.5, 0.5), (by["dx"].as_f64().unwrap(), by["dy"].as_f64().unwrap()))).await;
     wait_spots(s, &path, |h| h.len() == n && h[n - 1]["heal"]["fixed"] == json!(true), "source on the smooth place").await;
-    // A moment for the last save to be drawn.
+    // A moment for the last save to be drawn. Compared inside the spot, where the healed patch is
+    // smooth, not in the texture round it. The preview is brought to the render's size first: on a
+    // screen that scales it is drawn larger than the photo, and two ways of resampling the busiest
+    // texture differ by more than the two renders do.
     tokio::time::sleep(Duration::from_millis(600)).await;
-    s.js("window.__spotParity = null; (async () => { const cv = document.querySelector('#viewer-canvas'), path = cv.dataset.path; const edit = await window.__TAURI__.core.invoke('get_edit', {path}); const bare = {...edit, spots: edit.spots.filter(p => p.auto)}; const load = async (e) => { const im = new Image(); im.src = await window.__TAURI__.core.invoke('develop_preview', {path, edit: e, max: 2400}); await im.decode(); return im; }; const [rust, plain] = [await load(edit), await load(bare)]; const o = document.querySelector('.spots').getBoundingClientRect(); const P = 12; const patch = (src, cx, cy, r) => { const W = src.naturalWidth || src.width, H = src.naturalHeight || src.height; const k = document.createElement('canvas'); k.width = P; k.height = P; const g = k.getContext('2d'); g.imageSmoothingQuality = 'high'; const R = Math.max(2, 1.5 * r * W); g.drawImage(src, cx * W - R, cy * H - R, 2 * R, 2 * R, 0, 0, P, P); return g.getImageData(0, 0, P, P).data; }; const res = []; for (const b of document.querySelectorAll('.spots .spot')) { const r = b.getBoundingClientRect(), d = parseFloat(b.style.getPropertyValue('--d')) / 2; const cx = (r.left + r.width / 2 - o.left) / o.width, cy = (r.top + r.height / 2 - o.top) / o.height, rad = d / o.width; if (cx < 0.05 || cy < 0.05 || cx > 0.95 || cy > 0.95) continue; const a = patch(cv, cx, cy, rad), ru = patch(rust, cx, cy, rad), pl = patch(plain, cx, cy, rad); let dg = 0, dp = 0; const sg = [0, 0, 0]; for (let i = 0; i < a.length; i += 4) for (let k = 0; k < 3; k++) { dg += Math.abs(a[i + k] - ru[i + k]); dp += Math.abs(ru[i + k] - pl[i + k]); sg[k] += (a[i + k] - ru[i + k]) / (P * P); } res.push({gpuVsRust: dg / (P * P * 3), spotEffect: dp / (P * P * 3), signed: sg.map(v => +v.toFixed(2)), at: [+cx.toFixed(3), +cy.toFixed(3)], r: rad}); } window.__spotParity = {spots: res, gpu: [cv.width, cv.height], rust: [rust.naturalWidth, rust.naturalHeight]}; })().catch(e => window.__spotParity = {error: String(e)}); return 1").await;
+    s.js("window.__spotParity = null; (async () => { const cv = document.querySelector('#viewer-canvas'), path = cv.dataset.path; const edit = await window.__TAURI__.core.invoke('get_edit', {path}); const bare = {...edit, spots: edit.spots.filter(p => p.auto)}; const load = async (e) => { const im = new Image(); im.src = await window.__TAURI__.core.invoke('develop_preview', {path, edit: e, max: 2400}); await im.decode(); return im; }; const [rust, plain] = [await load(edit), await load(bare)]; const o = document.querySelector('.spots').getBoundingClientRect(); const P = 12; const patch = (src, cx, cy, r) => { const W = src.naturalWidth || src.width, H = src.naturalHeight || src.height; const k = document.createElement('canvas'); k.width = P; k.height = P; const g = k.getContext('2d'); g.imageSmoothingQuality = 'high'; const R = Math.max(2, 0.7 * r * W); g.drawImage(src, cx * W - R, cy * H - R, 2 * R, 2 * R, 0, 0, P, P); return g.getImageData(0, 0, P, P).data; }; const gpu = document.createElement('canvas'); gpu.width = rust.naturalWidth; gpu.height = rust.naturalHeight; const gg = gpu.getContext('2d'); gg.imageSmoothingQuality = 'high'; gg.drawImage(cv, 0, 0, gpu.width, gpu.height); const res = []; for (const b of document.querySelectorAll('.spots .spot')) { const r = b.getBoundingClientRect(), d = parseFloat(b.style.getPropertyValue('--d')) / 2; const cx = (r.left + r.width / 2 - o.left) / o.width, cy = (r.top + r.height / 2 - o.top) / o.height, rad = d / o.width; if (cx < 0.05 || cy < 0.05 || cx > 0.95 || cy > 0.95) continue; const a = patch(gpu, cx, cy, rad), ru = patch(rust, cx, cy, rad), pl = patch(plain, cx, cy, rad); let dg = 0, dp = 0; const sg = [0, 0, 0]; for (let i = 0; i < a.length; i += 4) for (let k = 0; k < 3; k++) { dg += Math.abs(a[i + k] - ru[i + k]); dp += Math.abs(ru[i + k] - pl[i + k]); sg[k] += (a[i + k] - ru[i + k]) / (P * P); } res.push({gpuVsRust: dg / (P * P * 3), spotEffect: dp / (P * P * 3), signed: sg.map(v => +v.toFixed(2)), at: [+cx.toFixed(3), +cy.toFixed(3)], r: rad}); } window.__spotParity = {spots: res, gpu: [cv.width, cv.height], rust: [rust.naturalWidth, rust.naturalHeight]}; })().catch(e => window.__spotParity = {error: String(e)}); return 1").await;
     let r = s.wait_js("window.__spotParity", 30, |v| !v.is_null()).await;
     println!("  hand spots, gpu vs rust: {r}");
     let spots = r["spots"].as_array().unwrap_or_else(|| panic!("{r}"));

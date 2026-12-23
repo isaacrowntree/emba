@@ -76,8 +76,11 @@ pub(crate) fn search_tag_now(lib: &Path, query: &str) -> Res<SearchResult> {
     };
     let store = emba::ml::Store::open(lib).map_err(err)?;
     // Streamed through the vector index with a top-k heap: no per-query load of every vector.
-    let hits: Vec<(f32, PathBuf)> =
-        emba::ml::search_tag(&store, t, &name, 600).map_err(err)?.into_iter().map(|(p, rel)| (p, lib.join(rel))).collect();
+    let hits: Vec<(f32, PathBuf)> = emba::ml::search_tag(&store, t, &name, 600)
+        .map_err(err)?
+        .into_iter()
+        .map(|(p, rel)| (p, emba::relpath::under(lib, &rel)))
+        .collect();
     let items: Vec<Item> = hits.iter().filter_map(|(_, p)| Item::from_path(p)).collect();
     let mut shots: Vec<Shot> = items.iter().map(|i| make_shot(&i.group, &[i])).collect();
     // Keep relevance order.

@@ -101,7 +101,9 @@ fn flags_since(library: &Path, since: Option<i64>) -> std::collections::HashMap<
 pub fn picks_since(library: &Path, since: Option<i64>) -> HashSet<PathBuf> {
     match since {
         None => library_picks(library),
-        Some(_) => flags_since(library, since).into_iter().filter(|(_, f)| f == "pick").map(|(r, _)| library.join(r)).collect(),
+        Some(_) => {
+            flags_since(library, since).into_iter().filter(|(_, f)| f == "pick").map(|(r, _)| crate::relpath::under(library, &r)).collect()
+        }
     }
 }
 

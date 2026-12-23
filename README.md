@@ -202,6 +202,7 @@ Emba installs and updates itself with [Velopack](https://velopack.io): a one-cli
 | AI runtime | ONNX Runtime from PyPI (+ NVIDIA CUDA/cuDNN/cuBLAS on NVIDIA) | MLX, built in |
 | AI model | onnx-community SigLIP 2 (fp16) | Google's SigLIP 2 weights (vision half, one range request) |
 | Face models | OpenCV YuNet (MIT) + MediaPipe Face Mesh (Apache-2.0), ~6 MB | Apple Vision, built into macOS |
+| Person cut-outs | BiRefNet-portrait (MIT) + SAM 3 (SAM License) + RTMO body pose (Apache-2.0), 1.5 GB | BiRefNet-portrait on PyTorch, kept to people by Apple Vision, 1.1 GB |
 | Lens profiles | lensfun database (CC BY-SA 3.0), ~5 MB | same |
 
 Policy: always the latest, no backwards compatibility, degrade gracefully when something is missing. Decisions and their measurements are in [docs/adr](docs/adr/README.md); the research behind culling, looks and levelling is in [docs/research](docs/research/README.md).
@@ -265,6 +266,6 @@ Dual-licensed under either of [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE)
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) (shipped with the app; also on the website's
 [licences page](https://isaacrowntree.com/emba/licenses.html)). Components downloaded on request keep their own
 licences: ffmpeg (LGPL build on Windows, GPL build on macOS, run as a separate program), ONNX Runtime (MIT), NVIDIA's
-CUDA libraries on NVIDIA PCs (NVIDIA's licence), SigLIP 2 (Apache-2.0), YuNet (MIT), MediaPipe face models (Apache-2.0).
+CUDA libraries on NVIDIA PCs (NVIDIA's licence), SigLIP 2 (Apache-2.0), BiRefNet (MIT), SAM 3 (Meta's SAM License), RTMO (Apache-2.0), YuNet (MIT), MediaPipe face models (Apache-2.0).
 
 Help: [SUPPORT.md](SUPPORT.md). Security reports: [SECURITY.md](SECURITY.md).

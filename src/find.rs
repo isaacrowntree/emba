@@ -363,7 +363,7 @@ pub fn sharp_files(library: &Path, cat: &Catalog, cache: &crate::cull::Cache) ->
     let mut out = HashSet::new();
     let o = crate::cull::Options::default();
     for recs in by_day.values() {
-        let keys: Vec<String> = recs.iter().map(|r| crate::cull::key_of(&library.join(&r.rel))).collect();
+        let keys: Vec<String> = recs.iter().map(|r| crate::cull::key_of(&crate::relpath::under(library, &r.rel))).collect();
         let signals = cache.lookup(&keys);
         let report = crate::cull::analyse(&signals, &o);
         for ((r, s), v) in recs.iter().zip(&signals).zip(&report.verdicts) {

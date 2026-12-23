@@ -329,7 +329,7 @@ fn info_for(path: &Path) -> anyhow::Result<VideoInfo> {
 }
 
 fn storyboard_for(path: &Path) -> anyhow::Result<video::Storyboard> {
-    let cache = dirs::cache_dir().unwrap_or_else(std::env::temp_dir).join("emba").join("storyboards");
+    let cache = emba::storage::cache_root().join("storyboards");
     video::storyboard(path, &info_for(path)?, &cache)
 }
 

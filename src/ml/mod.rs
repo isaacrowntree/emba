@@ -56,7 +56,7 @@ pub fn model_path() -> PathBuf {
 }
 
 /// The ONNX Runtime library: the downloaded component, else one placed in the models folder.
-fn runtime_path() -> PathBuf {
+pub(crate) fn runtime_path() -> PathBuf {
     crate::components::runtime_dir()
         .map(|d| d.join(runtime_file()))
         .filter(|p| p.is_file())
@@ -69,6 +69,41 @@ fn runtime_has_cuda() -> bool {
     let lib = runtime_path();
     let dir = lib.parent().unwrap_or(Path::new("."));
     ["onnxruntime_providers_cuda.dll", "libonnxruntime_providers_cuda.so"].iter().any(|f| dir.join(f).is_file())
+}
+
+/// The GPU's execution provider for this machine and runtime, and its name.
+pub(crate) fn gpu_providers() -> (&'static str, Vec<ort::ep::ExecutionProviderDispatch>) {
+    #[cfg(windows)]
+    if runtime_has_cuda() {
+        ("CUDA", vec![ort::ep::CUDA::default().build().error_on_failure()])
+    } else {
+        use ort::ep::directml::{DeviceFilter, PerformancePreference};
+        // The discrete GPU, not an integrated one that happens to drive the display.
+        let dml = ort::ep::DirectML::default()
+            .with_performance_preference(PerformancePreference::HighPerformance)
+            .with_device_filter(DeviceFilter::Gpu);
+        ("DirectML", vec![dml.build().error_on_failure()])
+    }
+    #[cfg(target_os = "macos")]
+    return ("Core ML", vec![ort::ep::CoreML::default().build()]);
+    #[cfg(all(unix, not(target_os = "macos")))]
+    return ("CUDA", vec![ort::ep::CUDA::default().build().error_on_failure()]);
+}
+
+/// [`gpu_providers`] for big models that share the GPU with the app and other programs: on CUDA they
+/// take only the memory they ask for. By default ONNX Runtime doubles its share each time it grows
+/// and tries every convolution with the largest workspace, which filled a 12 GB card.
+pub(crate) fn gpu_providers_lean() -> (&'static str, Vec<ort::ep::ExecutionProviderDispatch>) {
+    #[cfg(not(target_os = "macos"))]
+    if runtime_has_cuda() {
+        use ort::ep::{ArenaExtendStrategy, cuda::ConvAlgorithmSearch};
+        let cuda = ort::ep::CUDA::default()
+            .with_arena_extend_strategy(ArenaExtendStrategy::SameAsRequested)
+            .with_conv_algorithm_search(ConvAlgorithmSearch::Heuristic)
+            .with_conv_max_workspace(false);
+        return ("CUDA", vec![cuda.build().error_on_failure()]);
+    }
+    gpu_providers()
 }
 
 /// The tag vocabulary, built into emba (small, and tied to this build's model).

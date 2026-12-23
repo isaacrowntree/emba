@@ -127,6 +127,9 @@ pub struct Found {
     /// upright photo: hand in hand with a subject is a partner (DSC01001).
     #[serde(default)]
     pub hands: Vec<[f32; 2]>,
+    /// An engine drew their own mask (`masks::who`): a person even where no head was found.
+    #[serde(default)]
+    pub known: bool,
 }
 
 /// The people in a photo: a label per pixel of the matte's size (0 nobody), and each person.
@@ -158,7 +161,7 @@ fn smoothstep(a: f32, b: f32, x: f32) -> f32 {
 }
 
 /// Connected pieces of `on` (4-neighbours): a label per pixel (0 off) and each piece's pixel count.
-fn pieces(on: &[bool], w: usize, h: usize) -> (Vec<u32>, Vec<usize>) {
+pub(crate) fn pieces(on: &[bool], w: usize, h: usize) -> (Vec<u32>, Vec<usize>) {
     let mut label = vec![0u32; w * h];
     let mut sizes = vec![0usize];
     for start in 0..w * h {
@@ -230,6 +233,8 @@ pub struct Body {
     pub head: Option<[f32; 4]>,
     /// (name, where, confidence).
     pub joints: Vec<(String, [f32; 2], f32)>,
+    /// The whole body's box, where the engine draws one (RTMO; Vision doesn't).
+    pub whole: Option<[f32; 4]>,
 }
 
 /// Distance from `p` to the segment `a`–`b`.
@@ -261,9 +266,40 @@ struct Claim {
     limbs: Vec<([f32; 2], [f32; 2], f32)>,
     /// Hands, px, from joints at [`LIMB_GROW`].
     hands: Vec<[f32; 2]>,
+    /// The whole body's box, px (left, top, right, bottom): what's joined to the body in it is
+    /// theirs however far (a skirt, legs the skeleton doesn't reach).
+    whole: Option<[f32; 4]>,
+    /// Their own mask says which pixels are theirs, not these shapes.
+    known: bool,
 }
 
 impl Claim {
+    fn empty() -> Claim {
+        Claim {
+            segs: vec![],
+            quad: None,
+            head_box: None,
+            legs_from: None,
+            legs_x: (f32::MAX, f32::MIN),
+            head: 0.0,
+            reach: 0.0,
+            limbs: vec![],
+            hands: vec![],
+            whole: None,
+            known: false,
+        }
+    }
+
+    /// Points that are on the body: its shapes' ends and middles, and its head.
+    fn points(&self) -> Vec<[f32; 2]> {
+        let mid = |a: &[f32; 2], b: &[f32; 2]| [(a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0];
+        self.segs
+            .iter()
+            .flat_map(|(a, b, _)| [*a, mid(a, b), *b])
+            .chain(self.head_box.map(|b| [b[0] + b[2] / 2.0, b[1] + b[3] / 2.0]))
+            .collect()
+    }
+
     /// How far inside the claim a pixel is: ≤ 1 claimed (smaller is nearer the skeleton).
     fn at(&self, p: [f32; 2]) -> f32 {
         let mut d = f32::MAX;
@@ -385,7 +421,40 @@ fn claim(b: &Body, w: f32, h: f32) -> Option<Claim> {
             limbs.push((hp, k, width * 0.35));
         }
     }
-    Some(Claim { segs, quad, head_box, legs_from, legs_x, head: size / w.max(h), reach: width * 0.5, limbs, hands })
+    let whole = b.whole.map(|r| [r[0] * w, r[1] * h, (r[0] + r[2]) * w, (r[1] + r[3]) * h]);
+    Some(Claim { segs, quad, head_box, legs_from, legs_x, head: size / w.max(h), reach: width * 0.5, limbs, hands, whole, known: false })
+}
+
+/// The skeletons' claims put in the order of the people whose masks (`theirs`: their place + 1) they
+/// are in, one each, the skeleton most in the mask; a person with none has an empty claim. The
+/// skeletons in nobody's mask follow; a second one in a mask is that person seen twice.
+fn by_person(claims: Vec<Claim>, theirs: &[u8], people: usize, w: usize, h: usize) -> Vec<Claim> {
+    let mut best: Vec<Option<(f32, usize)>> = vec![None; people];
+    let mut alone = vec![];
+    for (k, c) in claims.iter().enumerate() {
+        let mut hits = vec![0usize; people + 1];
+        let points = c.points();
+        for p in &points {
+            if p[0] >= 0.0 && p[1] >= 0.0 && (p[0] as usize) < w && (p[1] as usize) < h {
+                hits[theirs[p[1] as usize * w + p[0] as usize] as usize] += 1;
+            }
+        }
+        let Some((who, n)) = hits.iter().copied().enumerate().skip(1).max_by_key(|(_, n)| *n) else { continue };
+        if n * 3 < points.len().max(1) {
+            alone.push(k);
+            continue;
+        }
+        let share = n as f32 / points.len() as f32 + points.len() as f32 * 0.01;
+        if best[who - 1].is_none_or(|(s, _)| share > s) {
+            best[who - 1] = Some((share, k));
+        }
+    }
+    let mut from: Vec<Option<Claim>> = claims.into_iter().map(Some).collect();
+    let mut out: Vec<Claim> =
+        best.iter().map(|b| Claim { known: true, ..b.and_then(|(_, k)| from[k].take()).unwrap_or_else(Claim::empty) }).collect();
+    out.extend(alone.into_iter().filter_map(|k| from[k].take()));
+    out.truncate(250);
+    out
 }
 
 /// Where the bodies reach, for bounding a person cut-out (`masks::combine`): each body's skeleton
@@ -415,18 +484,39 @@ pub fn reach(bodies: &[Body], w: f32, h: f32) -> Vec<crate::masks::combine::Caps
 /// claim goes to the nearer skeleton. What no body claims is a person per piece (no head: crowd,
 /// unless it scores). Pure, for tests.
 pub fn layout(segment: &GrayImage, saliency: Option<&GrayImage>, bodies: &[Body]) -> Layout {
+    layout_by(segment, saliency, bodies, None)
+}
+
+/// [`layout`], with each person's own mask where an engine draws them (`masks::who`): a pixel in
+/// one is theirs, the skeleton in it says how near they are and where their hands go, and the
+/// outline round them (hair, blur) goes to the nearest. A skeleton in nobody's mask still claims as
+/// in [`layout`].
+pub fn layout_by(segment: &GrayImage, saliency: Option<&GrayImage>, bodies: &[Body], who: Option<&crate::masks::who::Who>) -> Layout {
     let (w, h) = (segment.width() as usize, segment.height() as usize);
     let n = w * h;
     let on: Vec<bool> = segment.pixels().map(|p| p[0] > 127).collect();
-    let claims: Vec<Claim> = bodies.iter().filter_map(|b| claim(b, w as f32, h as f32)).take(200).collect();
+    let mut claims: Vec<Claim> = bodies.iter().filter_map(|b| claim(b, w as f32, h as f32)).take(200).collect();
     let mut labels = vec![0u8; n];
+    if let Some(who) = who.filter(|k| !k.people.is_empty()) {
+        let theirs = who.labels(w as u32, h as u32);
+        claims = by_person(claims, &theirs, who.people.len(), w, h);
+        for i in (0..n).filter(|&i| on[i]) {
+            labels[i] = theirs[i];
+        }
+    }
     let mut seed_head: Vec<f32> = vec![0.0];
     for i in 0..n {
-        if !on[i] {
+        if !on[i] || labels[i] != 0 {
             continue;
         }
         let p = [(i % w) as f32 + 0.5, (i / w) as f32 + 0.5];
-        let best = claims.iter().enumerate().map(|(k, c)| (k, c.at(p))).filter(|(_, d)| *d <= 1.0).min_by(|a, b| a.1.total_cmp(&b.1));
+        let best = claims
+            .iter()
+            .enumerate()
+            .filter(|(_, c)| !c.known)
+            .map(|(k, c)| (k, c.at(p)))
+            .filter(|(_, d)| *d <= 1.0)
+            .min_by(|a, b| a.1.total_cmp(&b.1));
         if let Some((k, _)) = best {
             labels[i] = (k + 1) as u8;
         }
@@ -454,11 +544,14 @@ pub fn layout(segment: &GrayImage, saliency: Option<&GrayImage>, bodies: &[Body]
         for &i in &front {
             let (x, y) = (i % w, i / w);
             let lab = labels[i];
-            if step > claims[lab as usize - 1].reach {
+            let c = &claims[lab as usize - 1];
+            let near = c.known || step <= c.reach;
+            if !near && c.whole.is_none() {
                 continue;
             }
+            let theirs = |x: f32, y: f32| near || c.whole.is_some_and(|b| x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3]);
             for (ok, j) in [(x > 0, i.wrapping_sub(1)), (x + 1 < w, i + 1), (y > 0, i.wrapping_sub(w)), (y + 1 < h, i + w)] {
-                if ok && on[j] && labels[j] == 0 {
+                if ok && on[j] && labels[j] == 0 && theirs((j % w) as f32, (j / w) as f32) {
                     labels[j] = lab;
                     next.push(j);
                 }
@@ -537,6 +630,7 @@ pub fn layout(segment: &GrayImage, saliency: Option<&GrayImage>, bodies: &[Body]
             score: 0.0,
             limbs,
             hands,
+            known: claimed.is_some_and(|c| c.known),
         });
     }
     let max_near = people.iter().map(|p| p.near).fold(0f32, f32::max).max(1e-6);
@@ -795,14 +889,53 @@ impl Layout {
 
     /// The labels lifted by `people` (each point's person, its role).
     pub fn lifted(&self, people: &[PersonRole]) -> Vec<u8> {
+        self.lifted_when(people, !crate::masks::vision_works())
+    }
+
+    /// As [`Layout::lifted`]. Points of both kinds on one person: with `any`, one that lifts is
+    /// enough, since the roles may have been found by an engine that splits people otherwise (a
+    /// Mac's edit on Windows: the crowd's point is on what is here the subject's own skirt); else
+    /// the last point's, as edits made on a Mac have always been drawn there.
+    fn lifted_when(&self, people: &[PersonRole], any: bool) -> Vec<u8> {
         let mut lift: HashMap<u8, bool> = HashMap::new();
         for p in people {
             if let Some(f) = self.at(p.at[0], p.at[1]) {
-                // A later point wins (an override sent after the found roles).
-                lift.insert(f.label, p.role.lifted());
+                let l = lift.entry(f.label).or_default();
+                *l = p.role.lifted() || (any && *l);
             }
         }
+        if any {
+            self.follow(&mut lift);
+        }
         lift.into_iter().filter(|(_, l)| *l).map(|(k, _)| k).collect()
+    }
+
+    /// People none of the edit's points is on, though they touch someone who has one: when the edit
+    /// was made they were one with them (a Mac's couple is one person, SAM 3's is two), so they
+    /// are lifted, or not, with whom they touch most. A piece of the outline neither a body nor a mask is on
+    /// is no one to follow: the photo's edges decide it ([`selected`]).
+    fn follow(&self, lift: &mut HashMap<u8, bool>) {
+        let w = self.w as usize;
+        let body = |k: u8| self.people.iter().any(|p| p.label == k && (p.known || p.head > 0.0 || !p.limbs.is_empty()));
+        let mut touch: HashMap<(u8, u8), usize> = HashMap::new();
+        for (i, &a) in self.labels.iter().enumerate() {
+            for j in [((i + 1) % w.max(1) != 0).then_some(i + 1), Some(i + w)].into_iter().flatten() {
+                let b = self.labels.get(j).copied().unwrap_or(0);
+                if a != 0 && b != 0 && a != b {
+                    *touch.entry((a, b)).or_default() += 1;
+                    *touch.entry((b, a)).or_default() += 1;
+                }
+            }
+        }
+        loop {
+            let next = touch
+                .iter()
+                .filter(|((a, b), _)| !lift.contains_key(a) && lift.contains_key(b) && body(*a))
+                .max_by_key(|((a, b), n)| (**n, std::cmp::Reverse((*a, *b))));
+            let Some(((a, b), _)) = next else { return };
+            let with = lift.get(b).copied().unwrap_or_default();
+            lift.insert(*a, with);
+        }
     }
 }
 
@@ -1391,7 +1524,7 @@ pub fn for_photo(file: &Path) -> Option<Arc<Layout>> {
         let mut mem = MEMORY.lock().unwrap_or_else(|p| p.into_inner());
         let mem = mem.get_or_insert_with(HashMap::new);
         let stale = match mem.get(&k) {
-            Some(h) if h.current(&file) => return h.value.clone(),
+            Some(h) if h.current(&file) && !(h.provisional && crate::masks::waits()) => return h.value.clone(),
             Some(_) => true,
             None => false,
         };
@@ -1470,7 +1603,8 @@ pub fn bodies_of(seen: &crate::faces::heads::Seen, img: &image::RgbImage) -> Vec
         .collect();
     let mut taken = vec![false; heads.len()];
     let mut out = vec![];
-    for p in &seen.poses {
+    for (n, p) in seen.poses.iter().enumerate() {
+        let whole = seen.boxes.get(n).map(|b| [b.rect[0] / w, b.rect[1] / h, b.rect[2] / w, b.rect[3] / h]);
         let joints: Vec<(String, [f32; 2], f32)> =
             p.joints.iter().filter(|j| j.score >= 0.1).map(|j| (j.name.clone(), [j.at[0] / w, j.at[1] / h], j.score)).collect();
         let face: Vec<[f32; 2]> = joints
@@ -1488,11 +1622,11 @@ pub fn bodies_of(seen: &crate::faces::heads::Seen, img: &image::RgbImage) -> Vec
             taken[k] = true;
             *b
         });
-        out.push(Body { head, joints });
+        out.push(Body { head, joints, whole });
     }
     for (k, b) in heads.iter().enumerate() {
         if !taken[k] {
-            out.push(Body { head: Some(*b), joints: vec![] });
+            out.push(Body { head: Some(*b), ..Default::default() });
         }
     }
     out
@@ -1501,31 +1635,28 @@ pub fn bodies_of(seen: &crate::faces::heads::Seen, img: &image::RgbImage) -> Vec
 /// Vision's layers of the photo's camera picture, lifted, as the matte sees it, with the people
 /// mask from `masks`, and whether that is a stand-in (not to be kept). (None, _): looked, no one;
 /// None: can't look.
-#[cfg_attr(not(target_os = "macos"), allow(unused_variables))]
 fn compute(file: &Path) -> Option<(Option<Layout>, bool)> {
-    #[cfg(target_os = "macos")]
-    {
-        if matches!(std::env::var("EMBA_FACES").as_deref(), Ok("onnx") | Ok("off")) || !crate::faces::vision::available() {
-            return None;
-        }
-        let aspect = super::subjects::aspect_of(file)?;
-        let d = super::decode_base(file, 1024, super::Base::Camera)?;
-        let img = super::autoface::lift(&crate::preview::orient(d.image, d.orientation));
-        let Some(found) = crate::masks::mask(&img, crate::masks::Concept::Person, Some(file)) else { return Some((None, false)) };
-        let provisional = found.provisional;
-        let Some(seg) = Some(found.mask).filter(|g| g.pixels().any(|p| p[0] > 127)) else { return Some((None, provisional)) };
-        let saliency = crate::faces::vision::saliency(&img).ok().flatten();
-        // Four turns, as the keep-outs look (a tilted dancer is upright in one of them).
-        let seen = crate::faces::heads::look(&img, None)?;
-        let (w, h) = super::matte::dims(aspect);
-        let seg = image::imageops::resize(&seg, w, h, image::imageops::FilterType::Triangle);
-        let sal = saliency.as_ref().map(|g| image::imageops::resize(g, w, h, image::imageops::FilterType::Triangle));
-        let bodies = bodies_of(&seen, &img);
-        let l = layout(&seg, sal.as_ref(), &bodies);
-        Some(((!l.people.is_empty()).then_some(l), provisional))
+    if !crate::masks::finds_people() {
+        return None;
     }
+    let aspect = super::subjects::aspect_of(file)?;
+    let d = super::decode_base(file, 1024, super::Base::Camera)?;
+    let img = super::autoface::lift(&crate::preview::orient(d.image, d.orientation));
+    let (found, provisional) = crate::masks::mask_or_waiting(&img, crate::masks::Concept::Person, Some(file));
+    let Some(found) = found else { return Some((None, provisional)) };
+    let Some(seg) = Some(found.mask).filter(|g| g.pixels().any(|p| p[0] > 127)) else { return Some((None, provisional)) };
+    #[cfg(target_os = "macos")]
+    let saliency = crate::faces::vision::saliency(&img).ok().flatten();
     #[cfg(not(target_os = "macos"))]
-    None
+    let saliency: Option<image::GrayImage> = None;
+    // Four turns, as the keep-outs look (a tilted dancer is upright in one of them).
+    let seen = crate::masks::bodies(&img)?;
+    let (w, h) = super::matte::dims(aspect);
+    let seg = image::imageops::resize(&seg, w, h, image::imageops::FilterType::Triangle);
+    let sal = saliency.as_ref().map(|g| image::imageops::resize(g, w, h, image::imageops::FilterType::Triangle));
+    let bodies = bodies_of(&seen, &img);
+    let l = layout_by(&seg, sal.as_ref(), &bodies, crate::masks::people(&img).as_deref());
+    Some(((!l.people.is_empty()).then_some(l), provisional))
 }
 
 /// The roles in a photo for an edit (see the module): its people judged in the edit's frame, with
@@ -1584,6 +1715,7 @@ mod tests {
                 joint("left_hip", cx - s * 0.6, top + s * 3.0),
                 joint("right_hip", cx + s * 0.6, top + s * 3.0),
             ],
+            whole: None,
         }
     }
 
@@ -1593,6 +1725,72 @@ mod tests {
             let (u, v) = (x as f32 / 400.0, y as f32 / 300.0);
             image::Luma([if shapes.iter().any(|s| u >= s.0 && u < s.0 + s.2 && v >= s.1 && v < s.1 + s.3) { 255 } else { 0 }])
         })
+    }
+
+    /// A skirt past the skeleton's reach is its wearer's where the engine boxes the whole body, a
+    /// person of its own where it doesn't; and a crowd point on it doesn't unlift her.
+    /// An edit made where a couple was one person has one point for both: where they are two, the
+    /// one it isn't on goes with the other; someone apart from them doesn't.
+    #[test]
+    fn a_partner_no_point_is_on_follows_who_they_touch() {
+        let labels: Vec<u8> = (0..100).map(|i| [1, 1, 1, 2, 2, 2, 0, 0, 3, 3][i % 10]).collect();
+        let person = |label: u8, x: f32| Found {
+            label,
+            at: [x, 0.5],
+            bbox: [0.0; 4],
+            area: 0.1,
+            saliency: 0.0,
+            head: 0.1,
+            near: 0.1,
+            score: 0.0,
+            limbs: vec![],
+            hands: vec![],
+            known: false,
+        };
+        let l = Layout { w: 10, h: 10, labels, saliency: vec![], people: vec![person(1, 0.15), person(2, 0.45), person(3, 0.9)] };
+        let at = |x: f32, role| PersonRole { at: [x, 0.5], role };
+        let up = |roles: &[PersonRole], any| {
+            let mut v = l.lifted_when(roles, any);
+            v.sort_unstable();
+            v
+        };
+        assert_eq!(up(&[at(0.15, LiftRole::Subject)], true), [1, 2]);
+        assert_eq!(up(&[at(0.15, LiftRole::Subject)], false), [1], "a Mac's edits stay as they were there");
+        assert_eq!(up(&[at(0.15, LiftRole::Subject), at(0.45, LiftRole::Crowd)], true), [1], "a point on them decides");
+    }
+
+    /// A couple in one piece of the outline: each one's own mask splits them where they meet, and
+    /// what's in neither (hair) goes to the nearer.
+    #[test]
+    fn a_couples_own_masks_split_them() {
+        use crate::masks::who::{One, Who};
+        let (w, h) = (200, 100);
+        let seg = GrayImage::from_fn(w, h, |x, y| image::Luma([if (40..160).contains(&x) && y > 5 { 255 } else { 0 }]));
+        let one = |x0: usize, x1: usize| One {
+            score: 0.9,
+            mask: (0..400).map(|i| if (x0..x1).contains(&(i % 20)) { 5.0 } else { -5.0 }).collect(),
+        };
+        let who = Who::new(20, vec![one(5, 12), one(12, 15)]);
+        let l = layout_by(&seg, None, &[body(0.42, 0.1, 0.07), body(0.68, 0.1, 0.07)], Some(&who));
+        let at = |x: usize| l.labels[50 * w as usize + x];
+        assert_eq!(l.people.len(), 2);
+        assert_eq!(at(60), at(115), "one person to where the other begins");
+        assert_ne!(at(115), at(125));
+        assert_eq!((at(42), at(158)), (at(60), at(125)), "the outline round them is theirs");
+        assert!(l.people.iter().all(|p| p.head > 0.0), "each has their own skeleton");
+    }
+
+    #[test]
+    fn a_whole_bodys_box_keeps_the_skirt_with_its_wearer() {
+        let mut her = body(0.3, 0.1, 0.1);
+        let seg = segment(&[(0.24, 0.1, 0.12, 0.35), (0.24, 0.44, 0.5, 0.2)]);
+        assert!(layout(&seg, None, &[her.clone()]).people.len() > 1);
+        her.whole = Some([0.2, 0.08, 0.56, 0.6]);
+        let l = layout(&seg, None, &[her]);
+        assert_eq!(l.people.len(), 1);
+        let roles = [PersonRole { at: [0.3, 0.3], role: LiftRole::Subject }, PersonRole { at: [0.7, 0.55], role: LiftRole::Crowd }];
+        assert_eq!(l.lifted_when(&roles, true).len(), 1);
+        assert_eq!(l.lifted_when(&roles, false).len(), 0, "a Mac's edits stay as they were");
     }
 
     /// DSC01001: the woman the frame is about, and a man beside her whom the segmentation joins to
@@ -1638,7 +1836,7 @@ mod tests {
     fn an_embrace_is_a_partner_and_the_crowd_behind_is_not() {
         let seg = segment(&[(0.2, 0.1, 0.2, 0.9), (0.4, 0.12, 0.2, 0.88), (0.8, 0.1, 0.06, 0.3)]);
         let sal = GrayImage::from_fn(400, 300, |x, _| image::Luma([if x < 160 { 220 } else { 40 }]));
-        let behind = Body { head: Some([0.81, 0.1, 0.04, 0.05]), joints: vec![] };
+        let behind = Body { head: Some([0.81, 0.1, 0.04, 0.05]), ..Default::default() };
         let l = layout(&seg, Some(&sal), &[body(0.3, 0.1, 0.07), body(0.5, 0.12, 0.065), behind]);
         let roles = l.roles(&Frame::default());
         let role_at = |u: f32| {

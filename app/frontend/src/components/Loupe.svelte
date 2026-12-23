@@ -1522,7 +1522,9 @@
     // Idle starts with the first pointer move (keys alone never fade the chrome, and nothing fades while
     // nobody has touched the mouse yet).
     // The stage changes size without the window (the filmstrip, the panels): the photo's box follows.
-    const stopSize = onResize([stage], () => { if (!zoomed) measure(); });
+    // Zoomed while a panel was still sliding away: the view grows after the zoom aimed, so it aims again
+    // (unless the person has moved it since).
+    const stopSize = onResize([stage], () => { if (!zoomed) measure(); else if (!developing && aim && unmoved()) place(aim.f, aim.at); });
     return () => { clearTimeout(idleTimer); clearTimeout(hudTimer); stopSize(); };
   });
 
