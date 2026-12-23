@@ -26,7 +26,11 @@ fn serial() -> MutexGuard<'static, ()> {
     CONFIG.get_or_init(|| {
         let d = tempfile::tempdir().unwrap();
         // SAFETY: set once, under LOCK, before any test in this binary reads the environment.
-        unsafe { std::env::set_var("EMBA_CONFIG", d.path().join("this-process.json")) };
+        unsafe {
+            std::env::set_var("EMBA_CONFIG", d.path().join("this-process.json"));
+            // Never this machine's own.
+            std::env::set_var("EMBA_LENS_PROFILES", d.path().join("lens-profiles"));
+        }
         d
     });
     guard
@@ -761,4 +765,97 @@ fn sync_carries_every_registered_store_and_faces_only_when_allowed() {
         assert!(!emba::ml::Store::open(&trav).unwrap().rels().unwrap().contains(&rel));
         assert!(!emba::people::Store::open(&trav).unwrap().rels().unwrap().contains(&rel));
     }
+}
+
+/// A sync moves house: besides photos and their marks, the main library gets the undo steps, waiting
+/// suggestions, collections, tool links, import history, preferences, watermarks and which gallery
+/// photo each photo became, every path translated to where the photo landed. What the main computer
+/// chose for itself stays, and what it deleted afterwards isn't put back by the next sync.
+#[test]
+fn the_whole_setup_travels_once_and_never_overrides_the_main_library() {
+    use emba::collections::{self, Collection, Query};
+    use emba::develop::export::watermark::SavedWatermark;
+    use emba::publish::records::{self, Record};
+    let _g = serial();
+    let t = tempfile::tempdir().unwrap();
+    let main = t.path().join("main/Photos");
+    // The same day is here already, renamed by its owner; and this computer has settings of its own.
+    write(&main.join("2026/2026-12-06 Bali/OTHER.JPG"), b"other");
+    write(&main.join(".emba/library-id"), b"main-photos");
+    write(&main.join(".emba/imported.tsv"), b"mine|1|x\t2026/a.JPG\ntorn|2");
+    let cfg = t.path().join("main.json");
+    main_settings(&cfg, Some(main.clone()), None);
+    let mut ms = Settings::load_from(&cfg);
+    ms.text_scale = Settings::default().text_scale + 10;
+    ms.watermarks = vec![SavedWatermark { name: "Logo".into(), text: Some("main's own".into()), ..Default::default() }];
+    ms.save_to(&cfg).unwrap();
+
+    let trav = t.path().join("travel/Photos");
+    let (a, b) = ("2026/2026-12-06/A.JPG", "2026/2026-12-06/A_cut.JPG");
+    write(&trav.join(a), b"photo a");
+    write(&trav.join(b), b"photo a without its background");
+    fs::create_dir_all(trav.join(".emba")).unwrap();
+    let edit = emba::develop::Edit { exposure: 0.7, ..Default::default() };
+    emba::develop::history::record(&trav, a, &Default::default(), &edit, 5).unwrap();
+    write(&trav.join(".emba/imported.tsv"), format!("A.JPG|7|t\t{a}\ngone.JPG|9|t\t2026/2026-12-06/gone.JPG\n").as_bytes());
+    let best = collections::put(&trav, Collection { id: String::new(), name: "Best".into(), query: Query::default() }).unwrap();
+    let hand = Query { list: Some(best.id.clone()), ..Default::default() };
+    collections::put(&trav, Collection { query: hand, ..best.clone() }).unwrap();
+    collections::set_list(&trav, &best.id, &[a.to_string()]).unwrap();
+    emba::tools::outputs::record(&trav, &trav.join(b), &trav.join(a), "cut", "1", &Default::default()).unwrap();
+    let png = t.path().join("fest.png");
+    image::RgbaImage::from_pixel(8, 8, image::Rgba([200, 10, 10, 128])).save(&png).unwrap();
+    let sent = Record::new("https://x", "bali", &trav.join(a).display().to_string(), "ph-1", "blake3:aa", "A.jpg");
+    records::remember(&records::default_path(), vec![sent]).unwrap();
+
+    let mut ts = travel_settings(trav.clone(), None);
+    ts.day_starts_at_hour = 7;
+    ts.text_scale = Settings::default().text_scale + 20;
+    ts.tether.password = "secret-ftp".into();
+    ts.watermarks = vec![
+        SavedWatermark { name: "logo".into(), text: Some("travel's".into()), ..Default::default() },
+        SavedWatermark { name: "Festival".into(), image: png.display().to_string(), ..Default::default() },
+    ];
+    let srv = serve(&cfg, sync::IDLE_TIMEOUT);
+    let peer = pair(&srv, &mut ts);
+    let rep = push(&srv.addr, &peer, &ts).unwrap();
+    assert!(rep.complete(), "{:?}", rep.failed);
+    let got = rep.setup.clone().unwrap();
+    assert_eq!((got.counts.watermarks, got.counts.published, got.library.collections, got.library.imported), (1, 1, 1, 2), "{got:?}");
+
+    let landed = "2026/2026-12-06 Bali/A.JPG";
+    assert_eq!(emba::develop::history::steps(&main, landed).last().unwrap().edit.exposure, 0.7, "undo steps came");
+    assert_eq!(collections::load_lists(&main)[&best.id], [landed], "a hand-picked photo by its path there");
+    let link = emba::tools::outputs::load(&main).into_values().next().unwrap();
+    assert_eq!((link.output.as_str(), link.original.as_str()), ("2026/2026-12-06 Bali/A_cut.JPG", landed));
+    let lib = emba::library::Library::open(&main, &[]).unwrap();
+    assert!(lib.in_ledger("gone.JPG|9|t") && lib.in_ledger("mine|1|x"), "a deleted photo isn't imported again from an old card");
+    assert_eq!(lib.ledger_path("A.JPG|7|t"), Some(main.join(landed)));
+    let r = records::load(&t.path().join("publish-records.json"));
+    assert_eq!((r.len(), &r[0].photo, r[0].remote_id.as_str()), (1, &main.join(landed).display().to_string(), "ph-1"));
+    let ms = Settings::load_from(&cfg);
+    assert_eq!(ms.day_starts_at_hour, 7, "a preference still at its default");
+    assert_eq!(ms.text_scale, Settings::default().text_scale + 10, "its own choice stays");
+    assert_eq!(ms.photos.dest.as_deref(), Some(main.as_path()));
+    assert!(ms.tether.password.is_empty() && ms.sync.role == Role::Main && ms.sync.peers.len() == 1);
+    assert_eq!(ms.watermarks.iter().map(|w| w.name.as_str()).collect::<Vec<_>>(), ["Logo", "Festival"]);
+    assert_eq!(ms.watermarks[0].text.as_deref(), Some("main's own"));
+    assert!(Path::new(&ms.watermarks[1].image).starts_with(t.path().join("watermarks")) && Path::new(&ms.watermarks[1].image).is_file());
+
+    // Removed on the main computer, set back to the default there: the next sync leaves both alone.
+    let mut ms = Settings::load_from(&cfg);
+    ms.watermarks.truncate(1);
+    ms.day_starts_at_hour = Settings::default().day_starts_at_hour;
+    ms.save_to(&cfg).unwrap();
+    collections::remove(&main, &best.id).unwrap();
+    let again = push(&srv.addr, &peer, &ts).unwrap();
+    assert!(again.complete(), "{:?}", again.failed);
+    assert_eq!(again.setup.as_ref().unwrap(), &sync::SetupReply::default(), "nothing new");
+    let ms = Settings::load_from(&cfg);
+    assert_eq!((ms.watermarks.len(), ms.day_starts_at_hour), (1, Settings::default().day_starts_at_hour));
+    assert!(collections::load(&main).is_empty() && !collections::load_lists(&main).contains_key(&best.id));
+
+    // Without the setup there, nothing is freed.
+    let lost = sync::Report { setup: None, ..again };
+    assert!(sync::free(&srv.addr, &peer, &lost, Keep::Free, 30).is_err() && trav.join(a).exists());
 }

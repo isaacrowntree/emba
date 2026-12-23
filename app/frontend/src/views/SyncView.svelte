@@ -153,6 +153,8 @@
                   <div class="btns"><button class="btn" type="button" disabled={sy.pushing} onclick={() => app.sync.push()}>Try again</button>
                     <button class="btn ghost" type="button" onclick={() => navigator.clipboard.writeText(d.failed.map(([f, why]) => `${f}\t${why}`).join("\n")).then(() => say.note(`Copied the list of ${d.failed.length}`)).catch((e) => say.fail("copy the list", e))}>Copy list</button></div></details>
               {/if}
+              {#if d.setup}<p class="muted">Your settings, watermarks, gallery records and collections went too. What {d.main} already had of its own stays.</p>{/if}
+              {#each d.setup_notes as n}<p class="muted">{n}</p>{/each}
               {#if d.kept_main}<p class="muted">{fmtN(d.kept_main)} marks were changed more recently on {d.main}; kept {d.main}'s.</p>{/if}
               {#if sy.freed}
                 <p class="ok">Freed {gb(sy.freed.bytes)} ({fmtN(sy.freed.files)} files). They're safe on {d.main}.</p>

@@ -10,13 +10,13 @@
 use crate::library::STATE_DIR;
 use crate::relpath::RelPath;
 use anyhow::Result;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 pub const FILE: &str = "tool-outputs.tsv";
 
-#[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
 #[serde(rename = "ToolLink")]
 pub struct Link {
     pub output: String,

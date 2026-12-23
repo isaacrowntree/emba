@@ -7,6 +7,9 @@
 //! the library, pictures by their bytes. By default it's written into the library itself
 //! (`.emba/setup.json`), so copying the folder is enough.
 //!
+//! Sync sends the same setup, with each library's own collections, clocks and import history
+//! ([`library`]), to the main library once its photos are there ([`fill_in`]).
+//!
 //! Never carried: passwords, sign-ins and pairings, folders and drives, and answers given for one
 //! computer. [`MOVES`] and [`STAYS`] name every setting; a test fails on one in neither.
 
@@ -19,8 +22,10 @@ use anyhow::{Context, Result, bail};
 use base64::Engine as _;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
+
+pub mod library;
 
 const FILE: &str = "setup.json";
 const VERSION: u32 = 1;
@@ -59,7 +64,7 @@ pub fn path_in(library: &Path) -> PathBuf {
     library.join(STATE_DIR).join(FILE)
 }
 
-#[derive(Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 struct Blob {
     /// The file's name (no folders).
     name: String,
@@ -67,14 +72,14 @@ struct Blob {
     data: String,
 }
 
-#[derive(Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 struct Mark {
     watermark: SavedWatermark,
     picture: Option<Blob>,
 }
 
 /// A photo sent to a gallery, by the library it's in and its path there.
-#[derive(Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 struct Sent {
     library: String,
     rel: RelPath,
@@ -82,8 +87,9 @@ struct Sent {
     record: Record,
 }
 
-#[derive(Serialize, Deserialize)]
-struct Setup {
+/// Everything carried, as it's written to a setup file or sent by sync.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Setup {
     version: u32,
     settings: Map<String, Value>,
     watermarks: Vec<Mark>,
@@ -93,7 +99,7 @@ struct Setup {
 }
 
 /// What a setup file holds, or what bringing it in did (or would do).
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, schemars::JsonSchema)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct Counts {
     /// Preferences carried, or changed here.
     pub settings: Vec<String>,
@@ -123,6 +129,22 @@ impl Places {
             lens_profiles: crate::lens::lcp::profiles_dir(),
             looks: Settings::path().with_file_name("looks.json"),
             records: records::default_path(),
+        }
+    }
+
+    /// The pieces of the computer whose settings are at `config`: this one's own, else all beside
+    /// that file (tests run two computers in one process).
+    pub fn of(config: &Path) -> Places {
+        if config == Settings::path() {
+            return Places::here();
+        }
+        let beside = |n: &str| config.with_file_name(n);
+        Places {
+            settings: config.into(),
+            watermarks: beside("watermarks"),
+            lens_profiles: beside("lens-profiles"),
+            looks: beside("looks.json"),
+            records: beside("publish-records.json"),
         }
     }
 }
@@ -164,8 +186,21 @@ fn libraries(s: &Settings, more: &[PathBuf]) -> Vec<(String, PathBuf)> {
 /// Gather this computer's setup and write it to `to` (not in a dry run).
 pub fn export(at: &Places, more: &[PathBuf], to: &Path, dry_run: bool) -> Result<Counts> {
     let s = Settings::load_from(&at.settings);
+    let libs = libraries(&s, more);
+    let (setup, c) = gather(at, &s, "aren't in a library that's here", |photo| {
+        libs.iter().find_map(|(id, root)| Some((id.clone(), RelPath::from_abs(root, photo)?)))
+    })?;
+    if !dry_run {
+        crate::photo_state::save(to, &serde_json::to_vec_pretty(&setup)?)?;
+    }
+    Ok(c)
+}
+
+/// This computer's setup. `find` names a published photo by its library and path where the setup
+/// is going; the ones it doesn't know are left out, and `missing` says why in the notes.
+pub fn gather(at: &Places, s: &Settings, missing: &str, find: impl Fn(&Path) -> Option<(String, RelPath)>) -> Result<(Setup, Counts)> {
     let mut c = Counts::default();
-    let all = serde_json::to_value(&s)?;
+    let all = serde_json::to_value(s)?;
     let settings: Map<String, Value> = MOVES.iter().filter_map(|k| Some((k.to_string(), all.get(k)?.clone()))).collect();
     c.settings = settings.keys().cloned().collect();
 
@@ -191,23 +226,154 @@ pub fn export(at: &Places, more: &[PathBuf], to: &Path, dry_run: bool) -> Result
     let looks: Option<Value> = std::fs::read(&at.looks).ok().and_then(|b| serde_json::from_slice(&b).ok());
     c.looks = looks.is_some();
 
-    let libs = libraries(&s, more);
     let (mut published, mut outside) = (vec![], 0usize);
     for r in records::load(&at.records) {
-        match libs.iter().find_map(|(id, root)| Some((id.clone(), RelPath::from_abs(root, Path::new(&r.photo))?))) {
+        match find(Path::new(&r.photo)) {
             Some((library, rel)) => published.push(Sent { library, rel, record: r }),
             None => outside += 1,
         }
     }
     c.published = published.len();
     if outside > 0 {
-        c.notes.push(format!("{outside} published photos aren't in a library that's here: left out."));
+        c.notes.push(format!("{outside} published photos {missing}: left out."));
     }
-    if !dry_run {
-        let setup = Setup { version: VERSION, settings, watermarks, lens_profiles, looks, published };
-        crate::photo_state::save(to, &serde_json::to_vec_pretty(&setup)?)?;
+    Ok((Setup { version: VERSION, settings, watermarks, lens_profiles, looks, published }, c))
+}
+
+/// What sync has already brought in from other computers (hashes, beside the settings): each thing
+/// comes once, so what the owner then changed or deleted here isn't put back by the next sync.
+pub struct Taken {
+    path: PathBuf,
+    seen: BTreeSet<String>,
+}
+
+impl Taken {
+    pub fn load(at: &Places) -> Taken {
+        let path = at.settings.with_file_name("sync-setup-taken.json");
+        let seen = std::fs::read(&path).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
+        Taken { path, seen }
     }
+
+    /// Is this the first time `what` arrives? (It's remembered.)
+    pub fn first(&mut self, kind: &str, what: &impl Serialize) -> bool {
+        let body = serde_json::to_vec(what).unwrap_or_default();
+        self.seen.insert(blake3::hash(&[kind.as_bytes(), b"\0", &body].concat()).to_hex().to_string())
+    }
+
+    pub fn save(&self) -> Result<()> {
+        crate::records::write_atomic(&self.path, &serde_json::to_vec(&self.seen)?)
+    }
+}
+
+/// Take `theirs` where this computer still has the default, setting by setting.
+fn fill(mine: &mut Value, theirs: &Value, default: &Value, name: &str, taken: &mut Taken, changed: &mut Vec<String>) {
+    if let (Value::Object(m), Value::Object(t)) = (&mut *mine, theirs) {
+        for (k, v) in t {
+            let slot = m.entry(k.clone()).or_insert(Value::Null);
+            fill(slot, v, default.get(k).unwrap_or(&Value::Null), &format!("{name}.{k}"), taken, changed);
+        }
+    } else if taken.first(name, theirs) && mine == default && mine != theirs {
+        *mine = theirs.clone();
+        changed.push(name.to_string());
+    }
+}
+
+/// Bring in a setup sent by sync. Unlike [`import`], this computer has a life of its own and syncs
+/// again and again: only what it doesn't have is taken (a preference still at its default, a
+/// watermark of a new name), and each thing only once ([`Taken`]). `libs`: the library names the
+/// sender used, and where they are here.
+pub fn fill_in(at: &Places, setup: Setup, libs: &HashMap<String, PathBuf>, taken: &mut Taken) -> Result<Counts> {
+    if setup.version != VERSION {
+        bail!("the two computers run different versions of Emba: update both, then send again");
+    }
+    let mut c = Counts::default();
+    let mut all = serde_json::to_value(Settings::load_from(&at.settings))?;
+    let default = serde_json::to_value(Settings::default())?;
+    let map = all.as_object_mut().context("settings aren't an object")?;
+    for (k, v) in setup.settings.iter().filter(|(k, _)| MOVES.contains(&k.as_str())) {
+        let slot = map.entry(k.clone()).or_insert(Value::Null);
+        fill(slot, v, default.get(k).unwrap_or(&Value::Null), k, taken, &mut c.settings);
+    }
+    let mut s: Settings = serde_json::from_value(all).context("the settings sent can't be read")?;
+    // By name and picture: a path on the other computer says nothing.
+    let marks = setup
+        .watermarks
+        .into_iter()
+        .filter(|m| taken.first("watermark", &(&m.watermark.name, &m.watermark.text, m.picture.as_ref().map(|p| &p.data))))
+        .filter(|m| !s.watermarks.iter().any(|o| o.name.eq_ignore_ascii_case(&m.watermark.name)))
+        .collect();
+    c.watermarks = with_tmp(|tmp| bring_marks(marks, &mut s.watermarks, tmp, &at.watermarks, false))?;
+    let lenses: Vec<Blob> = setup.lens_profiles.into_iter().filter(|p| taken.first("lens", &(&p.name, &p.data))).collect();
+    c.lens_profiles = bring_lenses(&lenses, &at.lens_profiles, false)?;
+    if let Some(l) = setup.looks.filter(|l| taken.first("looks", l)) {
+        bring_looks(&l, &at.looks, false, &mut c)?;
+    }
+    bring_records(setup.published, libs, &at.records, false, &mut c)?;
+    s.save_to(&at.settings)?;
     Ok(c)
+}
+
+/// Run `f` with a folder of its own, removed after.
+fn with_tmp<T>(f: impl FnOnce(&Path) -> Result<T>) -> Result<T> {
+    let tmp = std::env::temp_dir().join(format!("emba-setup-{}", uuid::Uuid::new_v4()));
+    std::fs::create_dir_all(&tmp)?;
+    let r = f(&tmp);
+    let _ = std::fs::remove_dir_all(&tmp);
+    r
+}
+
+/// Lens profiles whose file isn't here yet. Returns how many.
+fn bring_lenses(profiles: &[Blob], dir: &Path, dry_run: bool) -> Result<usize> {
+    let mut n = 0;
+    for p in profiles {
+        let to = dir.join(p.safe_name()?);
+        if to.exists() {
+            continue;
+        }
+        n += 1;
+        if !dry_run {
+            std::fs::create_dir_all(dir)?;
+            crate::records::write_atomic(&to, &p.bytes()?)?;
+        }
+    }
+    Ok(n)
+}
+
+/// Looks, only where there are none yet.
+fn bring_looks(l: &Value, to: &Path, dry_run: bool, c: &mut Counts) -> Result<()> {
+    if !to.exists() {
+        c.looks = true;
+        if !dry_run {
+            crate::records::write_atomic(to, &serde_json::to_vec_pretty(l)?)?;
+        }
+    } else if std::fs::read(to).ok().and_then(|b| serde_json::from_slice::<Value>(&b).ok()).as_ref() != Some(l) {
+        c.notes.push("This computer has looks of its own: they're kept, the other computer's aren't brought in.".into());
+    }
+    Ok(())
+}
+
+/// Which gallery photo each photo became, for the photos of `libs`.
+fn bring_records(published: Vec<Sent>, libs: &HashMap<String, PathBuf>, to: &Path, dry_run: bool, c: &mut Counts) -> Result<()> {
+    let have = records::load(to);
+    let (mut new, mut elsewhere) = (vec![], 0usize);
+    for sent in published {
+        let Some(root) = libs.get(&sent.library) else {
+            elsewhere += 1;
+            continue;
+        };
+        let r = Record { photo: sent.rel.to_abs(root).display().to_string(), ..sent.record };
+        // What's here already and as new (or newer) stays.
+        if !have.iter().any(|h| h.server == r.server && h.edition == r.edition && h.photo == r.photo && h.at >= r.at) {
+            new.push(r);
+        }
+    }
+    c.published = new.len();
+    if elsewhere > 0 {
+        c.notes.push(format!(
+            "{elsewhere} published photos are in a library this computer doesn't have yet: set its folder in Settings (or name it), and do this again."
+        ));
+    }
+    if dry_run { Ok(()) } else { records::remember(to, new) }
 }
 
 /// Add the setup file's watermarks to `list` (one of the same name replaced), their pictures copied
@@ -256,57 +422,15 @@ pub fn import(at: &Places, more: &[PathBuf], from: &Path, dry_run: bool) -> Resu
     }
     let mut s: Settings = serde_json::from_value(all).context("the setup file's settings can't be read")?;
 
-    // `store_picture` reads files: the pictures go through a folder of their own, removed below.
-    let tmp = std::env::temp_dir().join(format!("emba-setup-{}", uuid::Uuid::new_v4()));
-    std::fs::create_dir_all(&tmp)?;
-    let marks = bring_marks(setup.watermarks, &mut s.watermarks, &tmp, &at.watermarks, dry_run);
-    let _ = std::fs::remove_dir_all(&tmp);
-    c.watermarks = marks?;
-
-    for p in &setup.lens_profiles {
-        let to = at.lens_profiles.join(p.safe_name()?);
-        if to.exists() {
-            continue;
-        }
-        c.lens_profiles += 1;
-        if !dry_run {
-            std::fs::create_dir_all(&at.lens_profiles)?;
-            crate::records::write_atomic(&to, &p.bytes()?)?;
-        }
-    }
+    // `store_picture` reads files: the pictures go through a folder of their own.
+    c.watermarks = with_tmp(|tmp| bring_marks(setup.watermarks, &mut s.watermarks, tmp, &at.watermarks, dry_run))?;
+    c.lens_profiles = bring_lenses(&setup.lens_profiles, &at.lens_profiles, dry_run)?;
     if let Some(l) = &setup.looks {
-        if !at.looks.exists() {
-            c.looks = true;
-            if !dry_run {
-                crate::records::write_atomic(&at.looks, &serde_json::to_vec_pretty(l)?)?;
-            }
-        } else if std::fs::read(&at.looks).ok().and_then(|b| serde_json::from_slice::<Value>(&b).ok()).as_ref() != Some(l) {
-            c.notes.push("This computer has looks of its own: they're kept, the setup file's aren't brought in.".into());
-        }
+        bring_looks(l, &at.looks, dry_run, &mut c)?;
     }
-
     let libs: HashMap<String, PathBuf> = libraries(&s, more).into_iter().collect();
-    let have = records::load(&at.records);
-    let (mut new, mut elsewhere) = (vec![], 0usize);
-    for sent in setup.published {
-        let Some(root) = libs.get(&sent.library) else {
-            elsewhere += 1;
-            continue;
-        };
-        let r = Record { photo: sent.rel.to_abs(root).display().to_string(), ..sent.record };
-        // What's here already and as new (or newer) stays.
-        if !have.iter().any(|h| h.server == r.server && h.edition == r.edition && h.photo == r.photo && h.at >= r.at) {
-            new.push(r);
-        }
-    }
-    c.published = new.len();
-    if elsewhere > 0 {
-        c.notes.push(format!(
-            "{elsewhere} published photos are in a library this computer doesn't have yet: name its folder, or set it in Settings, and run this again."
-        ));
-    }
+    bring_records(setup.published, &libs, &at.records, dry_run, &mut c)?;
     if !dry_run {
-        records::remember(&at.records, new)?;
         s.save_to(&at.settings)?;
     }
     Ok(c)

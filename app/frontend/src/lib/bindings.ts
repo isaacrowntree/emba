@@ -5193,12 +5193,16 @@ export type ServerEvent = ServerEvent_Serialize | ServerEvent_Deserialize;
 /**  Events the server reports (to the UI). */
 export type ServerEvent_Deserialize = { kind: "paired"; name: string } | { kind: "receiving"; from: string; rel: string; size: number } | { kind: "received"; from: string; rel: string; existed: boolean; backup_error?: string | null } | { kind: "failed"; from: string; rel: string; error: string } | 
 /**  Photo records arrived; `kept`: values this computer kept because its change was newer. */
-{ kind: "meta"; from: string; photos: number; kept: number };
+{ kind: "meta"; from: string; photos: number; kept: number } | 
+/**  The travel machine's setup arrived (watermarks, preferences, gallery records, collections). */
+{ kind: "setup"; from: string };
 
 /**  Events the server reports (to the UI). */
 export type ServerEvent_Serialize = { kind: "paired"; name: string } | { kind: "receiving"; from: string; rel: string; size: number } | { kind: "received"; from: string; rel: string; existed: boolean; backup_error: string | null } | { kind: "failed"; from: string; rel: string; error: string } | 
 /**  Photo records arrived; `kept`: values this computer kept because its change was newer. */
-{ kind: "meta"; from: string; photos: number; kept: number };
+{ kind: "meta"; from: string; photos: number; kept: number } | 
+/**  The travel machine's setup arrived (watermarks, preferences, gallery records, collections). */
+{ kind: "setup"; from: string };
 
 export type Settings = Settings_Serialize | Settings_Deserialize;
 
@@ -5830,6 +5834,10 @@ export type SyncDone_Deserialize = {
 	failed: ([string, string])[],
 	/**  Photo values the main library kept because they were changed there more recently. */
 	kept_main: number,
+	/**  Settings, watermarks, gallery records and collections are there too. */
+	setup: boolean,
+	/**  What of those was left out, in words. */
+	setup_notes: string[],
 	error?: string | null,
 };
 
@@ -5853,6 +5861,10 @@ export type SyncDone_Serialize = {
 	failed: ([string, string])[],
 	/**  Photo values the main library kept because they were changed there more recently. */
 	kept_main: number,
+	/**  Settings, watermarks, gallery records and collections are there too. */
+	setup: boolean,
+	/**  What of those was left out, in words. */
+	setup_notes: string[],
 	error: string | null,
 };
 

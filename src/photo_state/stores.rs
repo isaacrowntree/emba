@@ -438,7 +438,7 @@ impl PhotoStore for Ledger {
         false
     }
     fn travels(&self) -> Travels {
-        Travels::Never("this library's import history (another library dedupes by content)")
+        Travels::Never("a library's import history: sync sends it whole, deleted photos too (`setup::library`)")
     }
     fn keys(&self, lib: &Path) -> BTreeSet<RelPath> {
         tsv_keys(lib, "imported.tsv", 1)
@@ -522,7 +522,7 @@ impl PhotoStore for ToolOutputs {
         false
     }
     fn travels(&self) -> Travels {
-        Travels::Never("links two paths in this library; the tool and its settings travel in the output's own XMP")
+        Travels::Never("links two paths in this library: sync sends it with both translated (`setup::library`)")
     }
     fn keys(&self, lib: &Path) -> BTreeSet<RelPath> {
         tsv_keys(lib, crate::tools::outputs::FILE, 0)
@@ -606,7 +606,7 @@ impl PhotoStore for CoverageLists {
         false
     }
     fn travels(&self) -> Travels {
-        Travels::Never("a shoot's list, kept by its day folder (not by any photo)")
+        Travels::Never("a shoot's list, kept by its day folder: sync sends it (`setup::library`)")
     }
     fn keys(&self, _lib: &Path) -> BTreeSet<RelPath> {
         BTreeSet::new() // folders, not photos: nothing for re-attaching to look for

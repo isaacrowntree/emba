@@ -52,6 +52,10 @@ behaviour. Dates are when the version was cut; releases are tagged `v<version>`.
 
 ### Added
 
+- **Sync brings everything.** Sending to the main library now also carries undo steps, waiting suggestions,
+  collections, camera clocks, tool links, the import history (an old card doesn't bring back photos you deleted),
+  watermarks, lens profiles, looks, preferences and which gallery photo each photo became. The main library keeps
+  what it already chose for itself. Update both computers: an older main library can't take the new part.
 - **`emba setup export` and `emba setup import`**: moving a library to another computer takes along what Emba keeps
   outside it: which gallery photo each photo became, watermarks with their pictures, lens profiles, looks and
   preferences. Never passwords, sign-ins, pairings or folders.

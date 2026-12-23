@@ -107,7 +107,7 @@ pub fn load(library: &Path) -> Vec<Collection> {
     std::fs::read(path(library)).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
 }
 
-fn save(library: &Path, all: &[Collection]) -> Result<()> {
+pub(crate) fn save(library: &Path, all: &[Collection]) -> Result<()> {
     crate::xmp::write_atomic(&path(library), &serde_json::to_vec_pretty(all)?)
 }
 
@@ -210,7 +210,7 @@ impl Meta {
 /// Hand-picked collections' photos: list id → library-relative paths, in the order given.
 pub const LISTS: &str = "collection-photos.json";
 
-type Lists = std::collections::BTreeMap<String, Vec<String>>;
+pub type Lists = std::collections::BTreeMap<String, Vec<String>>;
 
 /// Every hand-picked list of a library.
 pub fn load_lists(library: &Path) -> Lists {
@@ -220,7 +220,7 @@ pub fn load_lists(library: &Path) -> Lists {
         .unwrap_or_default()
 }
 
-fn save_lists(library: &Path, l: &Lists) -> Result<()> {
+pub(crate) fn save_lists(library: &Path, l: &Lists) -> Result<()> {
     crate::photo_state::save(&library.join(crate::library::STATE_DIR).join(LISTS), &serde_json::to_vec_pretty(l)?)
 }
 
@@ -250,7 +250,7 @@ impl crate::photo_state::PhotoStore for ListStore {
         true
     }
     fn travels(&self) -> crate::photo_state::Travels {
-        crate::photo_state::Travels::Never("belongs to this library's collections, which don't travel")
+        crate::photo_state::Travels::Never("goes with its collection: sync sends both (`setup::library`)")
     }
     fn keys(&self, lib: &Path) -> std::collections::BTreeSet<crate::relpath::RelPath> {
         load_lists(lib).values().flatten().filter_map(|k| crate::relpath::RelPath::parse(k).ok()).collect()

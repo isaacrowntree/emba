@@ -19,6 +19,7 @@
 //! | `POST /v2/have` | [`HaveRequest`]: stream + (hash, size) list | for each: the main library's path, or null |
 //! | `PUT /v2/file?stream&rel&hash&size&mtime` | file bytes | [`FileReply`]: where it landed |
 //! | `POST /v2/meta` | [`Meta`]: each photo's whole record (`records`: flags, stars, labels, keywords, IPTC, edit, with change times and clears) keyed by main-library paths, and `state`: every other registered per-photo store that travels (`photo_state`: AI index, clip thumbnails, faces and names when both computers allow) | [`MetaReply`]: what was kept because the main library's change is newer |
+//! | `POST /v2/setup` | [`SetupMessage`]: the travel machine's setup (gallery records, watermarks, lens profiles, looks, preferences: `setup`) and each library's own state (collections, clocks, import history…: `setup::library`), paths already the main library's | [`SetupReply`]: what was new here (only what the main library doesn't have is taken, each thing once) |
 //! | `POST /v2/verify` | [`VerifyRequest`]: files and their current records | for each: re-read from disk now, ok? and does the main library hold that record (or newer)? |
 //!
 //! Pairing is a PAKE (SPAKE2 over Ed25519, keyed by the code): someone watching the exchange
@@ -184,6 +185,23 @@ pub struct MetaReply {
     /// (main path, kind): the main library's own change was newer, so it kept its value (logged in
     /// its `.emba/sync-log.tsv`).
     pub kept: Vec<(String, String)>,
+}
+
+/// Everything that belongs to no single photo. `published` names its photos by stream and
+/// main-library path; `libraries` is keyed by stream.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SetupMessage {
+    pub setup: crate::setup::Setup,
+    pub libraries: HashMap<String, crate::setup::library::LibraryState>,
+}
+
+/// What of it the main library took in.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+pub struct SetupReply {
+    #[serde(flatten)]
+    pub counts: crate::setup::Counts,
+    #[serde(flatten)]
+    pub library: crate::setup::library::Got,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -849,6 +867,10 @@ pub enum ServerEvent {
         photos: usize,
         kept: usize,
     },
+    /// The travel machine's setup arrived (watermarks, preferences, gallery records, collections).
+    Setup {
+        from: String,
+    },
 }
 
 /// Serve the main library on the LAN until the process exits. Settings are re-read on each
@@ -1099,7 +1121,7 @@ impl Server {
         match (post, path) {
             (true, "/v2/pair/start") => return self.pair_start(&settings, body).unwrap_or_else(|e| refuse(400, format!("{e:#}"))),
             (true, "/v2/pair/finish") => return self.pair_finish(body).unwrap_or_else(|e| refuse(400, format!("{e:#}"))),
-            (true, "/v2/prove" | "/v2/have" | "/v2/meta" | "/v2/verify") => {}
+            (true, "/v2/prove" | "/v2/have" | "/v2/meta" | "/v2/setup" | "/v2/verify") => {}
             _ if h.method == "PUT" && path == "/v2/file" => {}
             _ => return refuse(404, "unknown call"),
         }
@@ -1299,6 +1321,42 @@ impl Server {
                     Ok(())
                 })?;
                 ev(ServerEvent::Meta { from: peer.name.clone(), photos: got.applied, kept: got.kept.len() });
+                reply(&got)
+            }
+            "/v2/setup" => {
+                let m: SetupMessage = serde_json::from_slice(bytes)?;
+                let at = crate::setup::Places::of(&self.config);
+                let mut got = SetupReply::default();
+                with_recv(&mut |r| {
+                    // Under the library's lock: two sends never bring things in at once.
+                    let mut taken = crate::setup::Taken::load(&at);
+                    let mut m = m.clone();
+                    let (mut libs, mut notes) = (HashMap::new(), vec![]);
+                    for st in [Stream::Photos, Stream::Videos] {
+                        let theirs = m.libraries.remove(st.name());
+                        match r.lib(st) {
+                            Ok(lib) => {
+                                libs.insert(st.name().to_string(), lib.root.clone());
+                                if let Some(s) = theirs {
+                                    let g = crate::setup::library::take_in(lib, s, &mut taken)?;
+                                    got.library.collections += g.collections;
+                                    got.library.imported += g.imported;
+                                }
+                            }
+                            Err(_) if theirs.is_some() => {
+                                notes.push(format!(
+                                    "There's no {} library here now: its collections and import history wait for the next send.",
+                                    st.name()
+                                ));
+                            }
+                            Err(_) => {}
+                        }
+                    }
+                    got.counts = crate::setup::fill_in(&at, m.setup, &libs, &mut taken)?;
+                    got.counts.notes.append(&mut notes);
+                    taken.save()
+                })?;
+                ev(ServerEvent::Setup { from: peer.name.clone() });
                 reply(&got)
             }
             "/v2/verify" => {
@@ -1591,6 +1649,9 @@ pub struct Report {
     /// Photo values the main library kept because its own change was newer: (main path, kind).
     #[serde(default)]
     pub kept_main: Vec<(String, String)>,
+    /// What the main library took in of this computer's setup; None: it didn't arrive.
+    #[serde(default)]
+    pub setup: Option<SetupReply>,
 }
 
 impl Report {
@@ -1601,12 +1662,19 @@ impl Report {
 
     /// Bytes that choice would free (before the main library re-checks each file).
     pub fn freeable_by(&self, keep: Keep, keep_days: u32) -> u64 {
+        if self.setup.is_none() {
+            return 0; // `free` would refuse
+        }
         candidates(self, keep, keep_days).iter().filter(|x| x.meta_ok).map(|x| x.size).sum()
     }
 
     /// Everything this machine has is now on the main library, nothing failed or left.
     pub fn complete(&self) -> bool {
-        self.failed.is_empty() && self.remaining == 0 && self.stopped.is_none() && self.sent.iter().all(|x| x.meta_ok)
+        self.setup.is_some()
+            && self.failed.is_empty()
+            && self.remaining == 0
+            && self.stopped.is_none()
+            && self.sent.iter().all(|x| x.meta_ok)
     }
 }
 
@@ -1882,7 +1950,40 @@ pub fn push(addr: &str, peer: &Peer, s: &Settings, progress: Progress, cancel: &
             }
         }
     }
+    // 6. What belongs to no single photo.
+    progress(total, total, done_bytes, total_bytes, "Settings, watermarks and collections");
+    match send_setup(&c, s, &rep) {
+        Ok(r) => rep.setup = Some(r),
+        Err(e) => rep.failed.push(("settings, watermarks, gallery records and collections".into(), format!("{e:#}"))),
+    }
     Ok(rep)
+}
+
+/// Send this computer's setup and each library's own state, every photo named by where the main
+/// library filed it.
+fn send_setup(c: &Client, s: &Settings, rep: &Report) -> Result<SetupReply> {
+    let mut there: HashMap<Stream, HashMap<String, String>> = HashMap::new();
+    for x in &rep.sent {
+        there.entry(x.stream).or_default().insert(x.rel.clone(), x.main_rel.clone());
+    }
+    let mut roots = vec![];
+    let mut libraries = HashMap::new();
+    for st in [Stream::Photos, Stream::Videos] {
+        let Some(root) = st.root(s).filter(|r| r.is_dir()) else { continue };
+        libraries.insert(st.name().to_string(), crate::setup::library::gather(&root, there.entry(st).or_default()));
+        roots.push((st, root));
+    }
+    let at = crate::setup::Places::here();
+    let (setup, mine) = crate::setup::gather(&at, s, "aren't on the main library", |photo| {
+        roots.iter().find_map(|(st, root)| {
+            let rel = crate::relpath::RelPath::from_abs(root, photo)?;
+            let main_rel = there.get(st)?.get(rel.as_str())?;
+            Some((st.name().to_string(), crate::relpath::RelPath::parse(main_rel).ok()?))
+        })
+    })?;
+    let mut r: SetupReply = c.post("/v2/setup", &SetupMessage { setup, libraries }, RESPONSE_WAIT)?;
+    r.counts.notes.splice(0..0, mine.notes);
+    Ok(r)
 }
 
 /// Every photo/video file in a library (not its `.emba` state, nor a library nested in it).
@@ -1966,6 +2067,10 @@ pub fn free(addr: &str, peer: &Peer, rep: &Report, keep: Keep, keep_days: u32) -
     let candidates = candidates(rep, keep, keep_days);
     if candidates.is_empty() {
         return Ok(out);
+    }
+    if rep.setup.is_none() {
+        // Freeing a photo drops it from this library's collections and tool links.
+        bail!("{}'s copy of this computer's settings and collections didn't arrive: send again first. Nothing was freed", peer.name);
     }
     // (3) first: local content unchanged since it was sent (re-hashed now, no cache).
     let (local, changed): (Vec<&Sent>, Vec<&Sent>) = candidates.into_iter().partition(|x| hash_file(&x.path).is_ok_and(|h| h == x.hash));

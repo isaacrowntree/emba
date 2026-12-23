@@ -83,7 +83,7 @@ impl Default for LibrarySettings {
     }
 }
 
-fn settings_path(library: &Path) -> PathBuf {
+pub(crate) fn settings_path(library: &Path) -> PathBuf {
     library.join(crate::library::STATE_DIR).join("library-settings.json")
 }
 

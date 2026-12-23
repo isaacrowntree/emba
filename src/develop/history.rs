@@ -2,8 +2,8 @@
 //! change was in words ("Exposure +0.70", "Crop"), and copying chosen tools from one edit to others.
 //!
 //! The history lives in `.emba/edit-history.json` (library-relative path → steps, newest last,
-//! at most [`MAX_STEPS`]), a registered per-photo store (ADR 0020) that follows renames and moves but
-//! doesn't travel: the edit itself travels; how this computer got there is local.
+//! at most [`MAX_STEPS`]), a registered per-photo store (ADR 0020) that follows renames, moves
+//! and sync.
 
 use super::{Edit, SLIDERS};
 use crate::photo_state::{Moves, PhotoStore, Travels};
@@ -264,7 +264,7 @@ impl PhotoStore for History {
         false // the edit (records) is the user's work; this is how it got there
     }
     fn travels(&self) -> Travels {
-        Travels::Never("how this computer reached an edit; the edit itself travels")
+        Travels::Always
     }
     fn keys(&self, lib: &Path) -> BTreeSet<RelPath> {
         load(lib).keys().filter_map(|k| RelPath::parse(k).ok()).collect()
@@ -295,6 +295,25 @@ impl PhotoStore for History {
             m.remove(r.as_str());
         }
         if m.len() != n { save(lib, &m) } else { Ok(()) }
+    }
+    fn export(&self, lib: &Path, rels: &[RelPath]) -> Result<BTreeMap<RelPath, serde_json::Value>> {
+        let m = load(lib);
+        rels.iter().filter_map(|r| m.get(r.as_str()).map(|v| Ok((r.clone(), serde_json::to_value(v)?)))).collect()
+    }
+    fn import(&self, lib: &Path, items: &BTreeMap<RelPath, serde_json::Value>) -> Result<usize> {
+        let mut m = load(lib);
+        let mut n = 0;
+        for (r, v) in items {
+            // Never replaces what this library has.
+            if !m.contains_key(r.as_str()) {
+                m.insert(r.as_str().to_string(), serde_json::from_value(v.clone())?);
+                n += 1;
+            }
+        }
+        if n > 0 {
+            save(lib, &m)?;
+        }
+        Ok(n)
     }
 }
 

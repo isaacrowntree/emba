@@ -9582,6 +9582,66 @@
           "not_on_main"
         ],
         "type": "object"
+      },
+      "SetupReply": {
+        "description": "What of it the main library took in.",
+        "properties": {
+          "collections": {
+            "format": "uint",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "imported": {
+            "description": "Entries of the import history that weren't known here.",
+            "format": "uint",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "lens_profiles": {
+            "format": "uint",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "looks": {
+            "type": "boolean"
+          },
+          "notes": {
+            "description": "Anything left out, in words.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "published": {
+            "description": "Which gallery photo each photo became.",
+            "format": "uint",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "settings": {
+            "description": "Preferences carried, or changed here.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "watermarks": {
+            "format": "uint",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "settings",
+          "watermarks",
+          "lens_profiles",
+          "looks",
+          "published",
+          "notes",
+          "collections",
+          "imported"
+        ],
+        "type": "object"
       }
     },
     "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -9643,6 +9703,17 @@
         "format": "uint",
         "minimum": 0,
         "type": "integer"
+      },
+      "setup": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/SetupReply"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "What the main library took in of this computer's settings, watermarks, gallery records and\ncollections (null: they didn't arrive)."
       },
       "stopped": {
         "type": [

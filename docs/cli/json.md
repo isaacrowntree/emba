@@ -1089,6 +1089,7 @@ Besides `schema` and `command`:
 | `on_main` | integer | Files the main library now has (sent this time or already there). |
 | `remaining` | integer | Not tried because the send stopped. |
 | `sent` | integer |  |
+| `setup` | SetupReply or null (may be absent) | What the main library took in of this computer's settings, watermarks, gallery records and collections (null: they didn't arrive). |
 | `stopped` | string or null (may be absent) |  |
 | `then` | string or null (may be absent) | What was freed here afterwards ("free", "recent", "keep" or null when nothing was chosen). |
 | `total` | integer |  |

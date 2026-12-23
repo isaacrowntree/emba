@@ -65,6 +65,9 @@ pub struct PushOut {
     pub stopped: Option<String>,
     /// Values the main library kept because its change was newer: (path, kind).
     pub kept_main: Vec<(String, String)>,
+    /// What the main library took in of this computer's settings, watermarks, gallery records and
+    /// collections (null: they didn't arrive).
+    pub setup: Option<emba::sync::SetupReply>,
     /// What was freed here afterwards ("free", "recent", "keep" or null when nothing was chosen).
     pub then: Option<String>,
     pub freed: Option<FreedOut>,
@@ -262,6 +265,21 @@ pub fn sync_cmd(cmd: SyncCmd) -> Result<()> {
             if !rep.kept_main.is_empty() {
                 say!("  {} values were changed more recently on {}: kept its.", rep.kept_main.len(), rep.main);
             }
+            if let Some(g) = &rep.setup {
+                let c = &g.counts;
+                say!(
+                    "  New there: {} settings, {} watermarks, {} lens profiles, {} gallery records, {} collections, {} import history entries.",
+                    c.settings.len(),
+                    c.watermarks,
+                    c.lens_profiles,
+                    c.published,
+                    g.library.collections,
+                    g.library.imported
+                );
+                for n in &c.notes {
+                    say!("  {n}");
+                }
+            }
             for (f, e) in &rep.failed {
                 eprintln!("  FAILED {f}: {e}");
             }
@@ -292,6 +310,7 @@ pub fn sync_cmd(cmd: SyncCmd) -> Result<()> {
                 remaining: rep.remaining,
                 stopped: rep.stopped.clone(),
                 kept_main: rep.kept_main.clone(),
+                setup: rep.setup.clone(),
                 then: then
                     .map(|t| match t {
                         ThenArg::Free => "free",

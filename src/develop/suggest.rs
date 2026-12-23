@@ -1088,7 +1088,7 @@ impl PhotoStore for Suggestions {
         false // a proposal; once applied it is the edit (records), which is the user's
     }
     fn travels(&self) -> Travels {
-        Travels::Never("a proposal for this library's owner to apply or dismiss; the applied edit travels")
+        Travels::Always
     }
     fn keys(&self, lib: &Path) -> BTreeSet<RelPath> {
         load(lib).keys().filter_map(|k| RelPath::parse(k).ok()).collect()
@@ -1115,6 +1115,25 @@ impl PhotoStore for Suggestions {
             m.remove(r.as_str());
         }
         if m.len() != n { save(lib, &m) } else { Ok(()) }
+    }
+    fn export(&self, lib: &Path, rels: &[RelPath]) -> Result<BTreeMap<RelPath, serde_json::Value>> {
+        let m = load(lib);
+        rels.iter().filter_map(|r| m.get(r.as_str()).map(|v| Ok((r.clone(), serde_json::to_value(v)?)))).collect()
+    }
+    fn import(&self, lib: &Path, items: &BTreeMap<RelPath, serde_json::Value>) -> Result<usize> {
+        let mut m = load(lib);
+        let mut n = 0;
+        for (r, v) in items {
+            // Never replaces what this library has.
+            if !m.contains_key(r.as_str()) {
+                m.insert(r.as_str().to_string(), serde_json::from_value(v.clone())?);
+                n += 1;
+            }
+        }
+        if n > 0 {
+            save(lib, &m)?;
+        }
+        Ok(n)
     }
 }
 

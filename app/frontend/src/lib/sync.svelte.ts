@@ -145,6 +145,10 @@ export class SyncFeature {
       }, 4000);
     } else if (e.kind === "meta" && e.kept) {
       say.note(`${e.from}: ${e.kept.toLocaleString()} marks were changed more recently here; kept this computer's.`);
+    } else if (e.kind === "setup") {
+      // Watermarks and preferences may be new: what's on screen follows.
+      commands.appInfo().then((i) => { this.app.info = i; }).catch(() => {});
+      this.app.refreshLibraries();
     } else if (e.kind === "failed") say.problem(e.rel ? `${e.from}: ${e.rel} failed (${e.error})` : `${e.from} tried to send: ${e.error}`);
   }
 }

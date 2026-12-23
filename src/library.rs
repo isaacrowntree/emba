@@ -160,6 +160,36 @@ impl Library {
         self.ledger.contains_key(key)
     }
 
+    /// A library's whole import ledger, read without opening it: key → where the file went (relative).
+    pub fn ledger_of(root: &Path) -> HashMap<String, String> {
+        std::fs::read(root.join(STATE_DIR).join("imported.tsv")).map(|b| parse_ledger(&b)).unwrap_or_default()
+    }
+
+    /// Take in another computer's import history: the keys not known here yet. Written whole
+    /// (atomic), without a torn last line. Returns how many were new.
+    pub fn learn_imported(&mut self, theirs: &std::collections::BTreeMap<String, String>) -> Result<usize> {
+        let bad = |s: &str| s.contains(['\t', '\n', '\r']);
+        let new: Vec<(&String, &String)> =
+            theirs.iter().filter(|(k, rel)| !k.is_empty() && !bad(k) && !bad(rel) && !self.ledger.contains_key(*k)).collect();
+        if new.is_empty() {
+            return Ok(0);
+        }
+        let p = self.root.join(STATE_DIR).join("imported.tsv");
+        let mut b = match std::fs::read(&p) {
+            Ok(b) => b,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => vec![],
+            Err(e) => return Err(e.into()),
+        };
+        b.truncate(b.iter().rposition(|&c| c == b'\n').map_or(0, |i| i + 1));
+        for (k, rel) in &new {
+            b.extend_from_slice(format!("{k}\t{rel}\n").as_bytes());
+        }
+        crate::photo_state::save(&p, &b)?;
+        let n = new.len();
+        self.ledger.extend(new.into_iter().map(|(k, r)| (k.clone(), r.clone())));
+        Ok(n)
+    }
+
     /// Where an imported file went (absolute), if the ledger knows.
     pub fn ledger_path(&self, key: &str) -> Option<PathBuf> {
         self.ledger.get(key).filter(|r| !r.is_empty()).map(|r| self.root.join(r))

@@ -374,6 +374,10 @@ pub struct SyncDone {
     pub failed: Vec<(String, String)>,
     /// Photo values the main library kept because they were changed there more recently.
     pub kept_main: usize,
+    /// Settings, watermarks, gallery records and collections are there too.
+    pub setup: bool,
+    /// What of those was left out, in words.
+    pub setup_notes: Vec<String>,
     pub error: Option<String>,
 }
 
@@ -392,6 +396,8 @@ impl SyncDone {
             freeable_recent: rep.freeable_by(crate::config::Keep::Recent, keep_days),
             failed: rep.failed.clone(),
             kept_main: rep.kept_main.len(),
+            setup: rep.setup.is_some(),
+            setup_notes: rep.setup.as_ref().map(|s| s.counts.notes.clone()).unwrap_or_default(),
             error: None,
         }
     }
@@ -409,6 +415,8 @@ impl SyncDone {
             freeable_recent: 0,
             failed: vec![],
             kept_main: 0,
+            setup: false,
+            setup_notes: vec![],
             error: Some(e),
         }
     }
