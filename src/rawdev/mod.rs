@@ -39,7 +39,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 /// Bumped when what a raw develop looks like changes (caches of developed pictures key on it).
-pub const VERSION: u32 = 5;
+pub const VERSION: u32 = 6;
 
 /// The long edge of the copies the camera match is fitted on.
 const FIT_LONG: u32 = 1024;

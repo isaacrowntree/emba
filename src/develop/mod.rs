@@ -1265,8 +1265,9 @@ impl Base {
 /// clipped keep their colour (`rawdev::fit::Model::apply`, ADR 0023). 5: a `people` lift is whole, with
 /// no edge the photo doesn't have, and adapts to how bright each person already is (`people::selected`,
 /// `matte::tame`, ADR 0027). 6: the crowd starts past a gradual change of hue too, and a hand in a
-/// subject's makes a partner (stream CROWDBLUR, ADR 0027 addendum).
-pub const RENDER_VERSION: u32 = 6;
+/// subject's makes a partner (stream CROWDBLUR, ADR 0027 addendum). 7: a raw's lights whiten only as far
+/// as the camera drew them, so the sun has no hard edge (`rawdev::fit::Model::trail`, ADR 0023).
+pub const RENDER_VERSION: u32 = 7;
 
 pub fn pixels_of(path: &Path) -> std::borrow::Cow<'_, Path> {
     pixels_for(path, Base::Best)

@@ -286,3 +286,25 @@ plus rotated copies (exiftool, Orientation 6 and 8).
 
 Still the camera's picture: the G9 RW2 sample (frame 0.95 px of 1024 off, as before). RW2's ISO (Panasonic's own tag)
 isn't read.
+
+## Addendum: the sun has no edge (2026-12-23)
+
+71 published photos of a Bali sunset had the sun as a hard, ragged white blot where the camera's JPEG rolls off
+smoothly. The edits weren't the cause: it was there on a photo with none. The fit was right too (DSC01877, just past the knee:
+camera .982/.947/.927, curve and cube .980/.948/.914, output .980/.974/.970). `Model::trail` whitened a light towards the
+**grey** of its brightest channel by how near the raw's middle channel was to clipping. That says nothing about the
+knee: a warm sky beside the sun crosses it with the middle channel at 0.75, so it went from the camera's colour to
+nearly full grey in one step, along the noisy contour where the red channel clips.
+
+- **Rule: whatever is mixed in above the knee must equal the per-channel mapping at the knee.** A light now whitens
+  towards the per-channel mapping itself, the camera's own rendering, so no sensor value can draw an edge there, and
+  nothing is whiter than the camera match draws it. A coloured light the raw holds keeps its colour as before.
+- Test: `no_light_gets_an_edge_or_a_white_the_camera_did_not_draw` (colours × every state of the sensor's channels;
+  it fails on the old maths). On real raws: `cargo run --release --example highlights -- [--detail] <raw>…` (the share of
+  the frame burnt white, or with an edge, where the camera's picture has neither). The 71: burnt up to 0.82% → 0 on
+  all, edges up to 0.48% → 0.08% at most (0.00% on the sun frames that showed it).
+- The core of a club light whose raw clipped in two channels fades to the camera's pale tint instead of flat white.
+- `rawdev::VERSION` 6, `develop::RENDER_VERSION` 7 (`upload --replace` sends the affected photos again).
+- **The loupe shows what is published.** It drew edits on the camera's picture, so the fault was only visible in the
+  Edit view and in the files. Edited pictures from the 2560 rung up (the loupe, its zoom) now start from
+  `Base::Best` (`thumbs::edited_base`); the grid's tiles keep the camera's picture.

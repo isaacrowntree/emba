@@ -7,6 +7,13 @@ behaviour. Dates are when the version was cut; releases are tagged `v<version>`.
 
 ## [Unreleased]
 
+### Fixed
+
+- **The sun no longer burns to a hard white blot** in photos developed from their raw (exports, Publish, the Edit
+  view): bright light rolls off as the camera drew it, and coloured club lights keep their colour.
+- The full-screen view of an edited photo, and its zoom, show the picture that exports and Publish make, not the
+  edit drawn over the camera's JPEG.
+
 ### Changed
 
 <!-- names: history -->

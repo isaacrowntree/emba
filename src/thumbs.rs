@@ -626,6 +626,16 @@ impl Thumbs {
     }
 }
 
+/// What an edited picture of a rung starts from (ADR 0023): the grid's tiles the camera's picture
+/// (fast); the loupe and its zoom the raw develop, as exports and Publish do, so what is looked at
+/// closely before publishing is what gets published.
+fn edited_base(rung: Rung) -> crate::develop::Base {
+    match rung {
+        Rung::Px(r) if r < 2560 => crate::develop::Base::Camera,
+        _ => crate::develop::Base::Best,
+    }
+}
+
 /// Whether an edited thumbnail is kept: not when it was drawn with a stand-in people mask
 /// (`provisional`), nor when a people mask landed for the photo while it was drawn (`landings`
 /// before and after, `develop::matte::landings`).
@@ -647,12 +657,15 @@ impl Thumbs {
         // What a `people` lift's mask comes from (the cut-out component or Vision alone): a
         // thumbnail drawn with one isn't the other's.
         let masks = crate::masks::person_tag();
+        let base = edited_base(rung);
+        // The larger ones follow the raw develop's version (and whether it's on) too.
+        let dev = if base.developed() && crate::rawdev::develops(path) { format!("|d{}", crate::rawdev::VERSION) } else { String::new() };
         let name = |s: &str| {
             let r = match rung {
                 Rung::Px(r) => r.to_string(),
                 Rung::Full => "full".into(),
             };
-            blake3::hash(format!("t5|e|{fp}|{r}|{s}|{masks}").as_bytes()).to_hex()[..32].to_string()
+            blake3::hash(format!("t5|e|{fp}|{r}|{s}|{masks}{dev}").as_bytes()).to_hex()[..32].to_string()
         };
         let in_mem = !matches!(rung, Rung::Px(r) if r < 1280);
         let cached = |n: &str| {
@@ -690,9 +703,7 @@ impl Thumbs {
         let edit = crate::develop::effective_edit(path);
         let key_file = crate::develop::edit_key(path);
         let landings = crate::develop::matte::landings(&key_file);
-        // Thumbnails start from the camera's picture (fast), never a raw develop (ADR 0023).
-        let img =
-            crate::develop::render_sized_from(path, &edit, &crate::develop::export::Size::LongEdge { px }, crate::develop::Base::Camera)?;
+        let img = crate::develop::render_sized_from(path, &edit, &crate::develop::export::Size::LongEdge { px }, base)?;
         let mut bytes = preview::encode_jpeg(&img, 82)?;
         bytes.shrink_to_fit();
         let b = Arc::new(bytes);
@@ -875,6 +886,18 @@ pub fn with_orientation(jpeg: &[u8], orientation: u16) -> Option<Vec<u8>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The loupe and its zoom show the picture that is exported and published; tiles stay fast.
+    #[test]
+    fn the_loupe_draws_edits_on_what_is_published() {
+        use crate::develop::Base;
+        for w in [160, 400, 1280] {
+            assert_eq!(edited_base(rung_for(w)), Base::Camera, "{w}");
+        }
+        for w in [2560, 8192] {
+            assert_eq!(edited_base(rung_for(w)), Base::Best, "{w}");
+        }
+    }
 
     #[test]
     fn edited_thumbnails_drawn_with_a_stand_in_mask_are_not_kept() {

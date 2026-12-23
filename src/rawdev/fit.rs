@@ -98,7 +98,7 @@ impl Model {
         if w <= 0.0 {
             return d;
         }
-        let t = self.trail(x, raw[1]);
+        let t = self.trail(x, raw[1], d);
         [0, 1, 2].map(|c| d[c] + (t[c] - d[c]) * w)
     }
 
@@ -129,18 +129,21 @@ impl Model {
     /// down to the knee (its brightest channel at the knee: the camera's own rendering of that colour,
     /// unclipped), then brightened in linear light so its brightest channel follows the curve. So
     /// above the knee hue and saturation stay those at the knee (equal there to the per-channel
-    /// mapping: no seam), a light grows brighter towards its core, and nothing leaves sRGB. It whitens,
-    /// by mixing towards the grey of its brightest channel (which keeps the hue), as the raw's middle
-    /// channel (`mid`) nears the sensor's clipping (from [`CORE_FROM`] to clipping: one channel
-    /// clipped still leaves a colour, two leave none, so the core of a light reads as its brightest
-    /// part, white), and well past the camera's white point ([`WHITEN_FROM`], over [`WHITEN_STOPS`]).
-    fn trail(&self, x: [f32; 3], mid: f32) -> [f32; 3] {
+    /// mapping: no seam), a light grows brighter towards its core, and nothing leaves sRGB. It whitens
+    /// as the raw's middle channel (`mid`) nears the sensor's clipping (from [`CORE_FROM`] to clipping:
+    /// one channel clipped still leaves a colour, two leave none), and well past the camera's white
+    /// point ([`WHITEN_FROM`], over [`WHITEN_STOPS`]).
+    ///
+    /// It whitens only as far as the camera did: towards `d`, the per-channel mapping of the same
+    /// pixel, never towards a grey of its own. `mid` says nothing about the knee (a warm sky beside the
+    /// sun crosses it with `mid` at 0.75), so whatever is mixed in must equal the unmixed colour there:
+    /// `d` does, and a grey drew the sun as a hard white blot (ADR 0023, the sun's addendum).
+    fn trail(&self, x: [f32; 3], mid: f32, d: [f32; 3]) -> [f32; 3] {
         let mx = x[0].max(x[1]).max(x[2]);
         let s = self.knee / mx;
         let at_knee = self.cubed(x.map(|v| self.curve(v * s))).map(srgb_to_linear);
         let gain = srgb_to_linear(self.curve(mx)) / srgb_to_linear(self.curve(self.knee)).max(1e-6);
         let lin = at_knee.map(|v| v * gain);
-        let top = lin[0].max(lin[1]).max(lin[2]);
         let smooth = |t: f32| {
             let t = t.clamp(0.0, 1.0);
             t * t * (3.0 - 2.0 * t)
@@ -149,7 +152,10 @@ impl Model {
         if self.white > 0.0 && mx > self.white {
             w = w.max(smooth(((mx / self.white).log2() - WHITEN_FROM) / WHITEN_STOPS));
         }
-        lin.map(|v| linear_to_srgb((v + (top - v) * w).clamp(0.0, 1.0)))
+        [0, 1, 2].map(|c| {
+            let to = srgb_to_linear(d[c]);
+            linear_to_srgb((lin[c] + (to - lin[c]) * w).clamp(0.0, 1.0))
+        })
     }
 
     /// [`Model::apply_raw`] over many pixels (`raw`: each one's [`raw_range`]), in place: the same arithmetic in the same order (so the
@@ -920,6 +926,36 @@ mod tests {
             }
         }
         assert!(old_sat < 0.5);
+    }
+
+    /// Whatever the sensor says about a pixel (any of its channels clipped or not), crossing the
+    /// knee draws no edge, and nothing above it is whiter than the camera match draws it: the sun's
+    /// glare in a warm sky became a hard white blot when either failed (Bali, DSC01877).
+    #[test]
+    fn no_light_gets_an_edge_or_a_white_the_camera_did_not_draw() {
+        let m = clipping_camera();
+        let colours = [[1.0f32, 0.76, 0.5], [1.0, 0.9, 0.7], [0.55, 0.08, 0.8], [0.3, 0.6, 1.0], [1.0, 0.2, 0.1], [1.0, 1.0, 1.0]];
+        for c in colours {
+            for mid in [0.0f32, 0.25, 0.5, 0.75, 0.9, 1.0] {
+                for lo in [0.0f32, 0.3, 0.5, 0.75, 1.0] {
+                    let raw = [lo.min(mid), mid];
+                    // The colour with its brightest channel (after the matrix) `stops` from the knee.
+                    let x = mul(&m.m, c);
+                    let mx = x[0].max(x[1]).max(x[2]);
+                    let at = |stops: f32| c.map(|v| v * m.knee / mx * 2f32.powf(stops));
+                    let (a, b) = (m.apply_raw(at(-0.001), raw), m.apply_raw(at(0.001), raw));
+                    for k in 0..3 {
+                        assert!((a[k] - b[k]).abs() < 0.004, "{c:?} raw {raw:?}: an edge at the knee, {a:?} to {b:?}");
+                    }
+                    for i in 0..=60 {
+                        let p = at(i as f32 * 0.1);
+                        let (got, camera) = (m.apply_raw(p, raw), m.cubed(m.base(p)));
+                        let low = |v: [f32; 3]| v[0].min(v[1]).min(v[2]);
+                        assert!(low(got) <= low(camera) + 0.01, "{c:?} raw {raw:?} +{i}: {got:?} whiter than {camera:?}");
+                    }
+                }
+            }
+        }
     }
 
     /// Where the raw itself clipped (every channel at the sensor's white), white stays neutral.
