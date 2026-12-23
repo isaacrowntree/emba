@@ -1,5 +1,7 @@
 //! Stream MATTEEDGE: a photo's person matte, its people's labels and the matte an edit lifts, as
-//! pictures in the upright photo (debugging the lift; read only).
+//! pictures in the upright photo (debugging the lift; read only), with what they were made from: the
+//! picture the models saw (`-input`), the people mask they gave (`-mask`), the labels as numbers
+//! (`-labels-raw`) and the people and roles (`-people.json`), to compare another platform's with.
 //!
 //! `cargo run --release --example mattedump -- <out dir> <photo>…`
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "a check run by hand: a panic is its error report")]
@@ -30,12 +32,23 @@ fn main() {
                 image::Rgb([data[i], dark[i] / 3, sel.bright.get(i).copied().unwrap_or(0)])
             })
         };
+        if let Some(d) = emba::develop::decode_base(&f, 1024, emba::develop::Base::Camera) {
+            let img = emba::develop::autoface::lift(&emba::preview::orient(d.image, d.orientation));
+            img.save(out.join(format!("{name}-input.png"))).unwrap();
+            if let Some(g) = emba::masks::mask(&img, emba::masks::Concept::Person, Some(&f)) {
+                assert!(!g.provisional, "{name}: a stand-in mask");
+                g.mask.save(out.join(format!("{name}-mask.png"))).unwrap();
+            }
+        }
         pic(&m.data, &m.dark).save(out.join(format!("{name}-matte.png"))).unwrap();
         if let Some(g) = &m.guide {
             g.save(out.join(format!("{name}-guide.png"))).unwrap();
         }
         pic(&sel.data, &sel.dark).save(out.join(format!("{name}-selected.png"))).unwrap();
         if let Some(l) = people::for_photo(&f) {
+            image::GrayImage::from_raw(l.w, l.h, l.labels.clone()).unwrap().save(out.join(format!("{name}-labels-raw.png"))).unwrap();
+            let facts = serde_json::json!({ "photo": f.file_name().unwrap().to_string_lossy(), "people": l.people, "roles": roles, "lifted": l.lifted(&roles) });
+            std::fs::write(out.join(format!("{name}-people.json")), serde_json::to_vec_pretty(&facts).unwrap()).unwrap();
             let pal = [
                 [0u8, 0, 0],
                 [230, 25, 75],
