@@ -37,7 +37,7 @@ own licences, listed first. A readable list is on the website: <https://isaacrow
 | Bricolage Grotesque (the wordmark; the website's headings) | google/fonts ofl/bricolagegrotesque (site/fonts/: Latin subset, WOFF2) | SIL Open Font License 1.1 | Copyright 2022 The Bricolage Grotesque Project Authors (https://github.com/ateliertriay/bricolage). Emba's wordmark is drawn in it (as outlines in the icons, installer art and website); the website serves a Latin subset for its headings. Its licence text is below. |
 | Compact ICC Profiles: sRGB and Display P3, v2 micro (built in) | saucecontrol/Compact-ICC-Profiles (assets/icc/) | CC0 1.0 (public domain) | By Clinton Ingram. The colour profile embedded in exported JPEGs; no notice required, credited with thanks. |
 
-## Rust crates (641)
+## Rust crates (643)
 
 | Package | Version | Licence |
 |---|---|---|
@@ -421,7 +421,7 @@ own licences, listed first. A readable list is on the website: <https://isaacrow
 | [ppv-lite86](https://crates.io/crates/ppv-lite86/0.2.21) | 0.2.21 | MIT OR Apache-2.0 |
 | [precomputed-hash](https://crates.io/crates/precomputed-hash/0.1.1) | 0.1.1 | MIT |
 | [primal-check](https://crates.io/crates/primal-check/0.3.4) | 0.3.4 | MIT OR Apache-2.0 |
-| [proc-macro-crate](https://crates.io/crates/proc-macro-crate/3.5.0) | 3.5.0 | MIT OR Apache-2.0 |
+| [proc-macro-crate](https://crates.io/crates/proc-macro-crate/1.3.1) | 1.3.1 | MIT OR Apache-2.0 |
 | [proc-macro2](https://crates.io/crates/proc-macro2/1.0.107) | 1.0.107 | MIT OR Apache-2.0 |
 | [profiling](https://crates.io/crates/profiling/1.0.18) | 1.0.18 | MIT OR Apache-2.0 |
 | [profiling-procmacros](https://crates.io/crates/profiling-procmacros/1.0.18) | 1.0.18 | MIT OR Apache-2.0 |
@@ -567,8 +567,9 @@ own licences, listed first. A readable list is on the website: <https://isaacrow
 | [tokio-stream](https://crates.io/crates/tokio-stream/0.1.19) | 0.1.19 | MIT |
 | [tokio-util](https://crates.io/crates/tokio-util/0.7.20) | 0.7.20 | MIT |
 | [toml](https://crates.io/crates/toml/1.2.1+spec-1.1.0) | 1.2.1+spec-1.1.0 | MIT OR Apache-2.0 |
+| [toml_datetime](https://crates.io/crates/toml_datetime/0.6.3) | 0.6.3 | MIT OR Apache-2.0 |
 | [toml_datetime](https://crates.io/crates/toml_datetime/1.1.3+spec-1.1.0) | 1.1.3+spec-1.1.0 | MIT OR Apache-2.0 |
-| [toml_edit](https://crates.io/crates/toml_edit/0.25.19+spec-1.1.0) | 0.25.19+spec-1.1.0 | MIT OR Apache-2.0 |
+| [toml_edit](https://crates.io/crates/toml_edit/0.19.15) | 0.19.15 | MIT OR Apache-2.0 |
 | [toml_parser](https://crates.io/crates/toml_parser/1.1.5+spec-1.1.0) | 1.1.5+spec-1.1.0 | MIT OR Apache-2.0 |
 | [toml_writer](https://crates.io/crates/toml_writer/1.2.0+spec-1.1.0) | 1.2.0+spec-1.1.0 | MIT OR Apache-2.0 |
 | [tower-service](https://crates.io/crates/tower-service/0.3.3) | 0.3.3 | MIT |
@@ -654,6 +655,7 @@ own licences, listed first. A readable list is on the website: <https://isaacrow
 | [windows_x86_64_gnu](https://crates.io/crates/windows_x86_64_gnu/0.52.6) | 0.52.6 | MIT OR Apache-2.0 |
 | [windows_x86_64_msvc](https://crates.io/crates/windows_x86_64_msvc/0.48.5) | 0.48.5 | MIT OR Apache-2.0 |
 | [windows_x86_64_msvc](https://crates.io/crates/windows_x86_64_msvc/0.52.6) | 0.52.6 | MIT OR Apache-2.0 |
+| [winnow](https://crates.io/crates/winnow/0.5.40) | 0.5.40 | MIT |
 | [winnow](https://crates.io/crates/winnow/1.0.5) | 1.0.5 | MIT |
 | [winreg](https://crates.io/crates/winreg/0.56.0) | 0.56.0 | MIT |
 | [winx](https://crates.io/crates/winx/0.36.4) | 0.36.4 | Apache-2.0 WITH LLVM-exception |
@@ -1366,7 +1368,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ````
 
-### adler2 2.0.1, ambient-authority 0.0.2, anyhow 1.0.104, async-trait 0.1.92, atomic-waker 1.1.2, camino 1.2.6, cap-primitives 4.0.3, cap-std 4.0.3, cargo-platform 0.1.9, cargo_metadata 0.19.2, curve25519-dalek-derive 0.1.1, displaydoc 0.2.7, dtoa 1.0.11, dyn-clone 1.0.20, erased-serde 0.3.31, erased-serde 0.4.11, fastrand 2.5.0, flume 0.11.1, fs-set-times 0.20.3, io-extras 0.19.0, io-lifetimes 2.0.4, io-lifetimes 3.0.1, itoa 1.0.19, jxl-bitstream 1.1.0, jxl-coding 1.0.1, jxl-color 0.11.0, jxl-frame 0.13.3, jxl-grid 0.6.2, jxl-image 0.13.0, jxl-jbr 0.2.1, jxl-modular 0.11.3, jxl-oxide 0.12.6, jxl-oxide-common 1.0.0, jxl-render 0.12.4, jxl-threadpool 1.0.0, jxl-vardct 0.11.1, lazy_static 1.5.1, minimal-lexical 0.2.1, num_enum 0.7.6, num_enum_derive 0.7.6, once_cell 1.21.4, paste 1.0.15, pastey 0.1.1, pin-project-lite 0.2.18, portable-atomic 1.15.0, proc-macro-crate 3.5.0, proc-macro2 1.0.107, quote 1.0.47, ref-cast 1.0.27, ref-cast-impl 1.0.27, rustc-hash 2.1.3, rustix 1.1.6, rustversion 1.0.23, semver 1.0.28, serde 1.0.229, serde-untagged 0.1.9, serde_core 1.0.229, serde_derive 1.0.229, serde_derive_internals 0.29.1, serde_derive_internals 0.30.0, serde_json 1.0.157, serde_repr 0.1.21, servo_arc 0.4.3, syn 1.0.109, syn 2.0.119, syn 3.0.10, thiserror 2.0.21, thiserror-impl 2.0.21, typed-path 0.12.4, typed-path 0.13.0, typeid 1.0.3, unicode-ident 1.0.27, utf8-zero 0.8.1, zmij 1.0.23
+### adler2 2.0.1, ambient-authority 0.0.2, anyhow 1.0.104, async-trait 0.1.92, atomic-waker 1.1.2, camino 1.2.6, cap-primitives 4.0.3, cap-std 4.0.3, cargo-platform 0.1.9, cargo_metadata 0.19.2, curve25519-dalek-derive 0.1.1, displaydoc 0.2.7, dtoa 1.0.11, dyn-clone 1.0.20, erased-serde 0.3.31, erased-serde 0.4.11, fastrand 2.5.0, flume 0.11.1, fs-set-times 0.20.3, io-extras 0.19.0, io-lifetimes 2.0.4, io-lifetimes 3.0.1, itoa 1.0.19, jxl-bitstream 1.1.0, jxl-coding 1.0.1, jxl-color 0.11.0, jxl-frame 0.13.3, jxl-grid 0.6.2, jxl-image 0.13.0, jxl-jbr 0.2.1, jxl-modular 0.11.3, jxl-oxide 0.12.6, jxl-oxide-common 1.0.0, jxl-render 0.12.4, jxl-threadpool 1.0.0, jxl-vardct 0.11.1, lazy_static 1.5.1, minimal-lexical 0.2.1, num_enum 0.7.6, num_enum_derive 0.7.6, once_cell 1.21.4, paste 1.0.15, pastey 0.1.1, pin-project-lite 0.2.18, portable-atomic 1.15.0, proc-macro-crate 1.3.1, proc-macro2 1.0.107, quote 1.0.47, ref-cast 1.0.27, ref-cast-impl 1.0.27, rustc-hash 2.1.3, rustix 1.1.6, rustversion 1.0.23, semver 1.0.28, serde 1.0.229, serde-untagged 0.1.9, serde_core 1.0.229, serde_derive 1.0.229, serde_derive_internals 0.29.1, serde_derive_internals 0.30.0, serde_json 1.0.157, serde_repr 0.1.21, servo_arc 0.4.3, syn 1.0.109, syn 2.0.119, syn 3.0.10, thiserror 2.0.21, thiserror-impl 2.0.21, typed-path 0.12.4, typed-path 0.13.0, typeid 1.0.3, unicode-ident 1.0.27, utf8-zero 0.8.1, zmij 1.0.23
 
 LICENSE-MIT:
 
@@ -1519,7 +1521,7 @@ no licence text in the package:
 Licensed under BSD-3-Clause; see https://crates.io/crates/alloc-stdlib/0.3.0.
 ````
 
-### anstream 1.0.0, anstyle 1.0.14, anstyle-parse 1.0.0, anstyle-query 1.1.5, anstyle-wincon 3.0.11, clap 4.6.9, clap_builder 4.6.7, clap_complete 4.6.12, clap_derive 4.6.9, clap_lex 1.1.2, colorchoice 1.0.5, is_terminal_polyfill 1.70.2, once_cell_polyfill 1.70.2, serde_spanned 1.1.3, toml 1.2.1+spec-1.1.0, toml_datetime 1.1.3+spec-1.1.0, toml_edit 0.25.19+spec-1.1.0, toml_parser 1.1.5+spec-1.1.0, toml_writer 1.2.0+spec-1.1.0
+### anstream 1.0.0, anstyle 1.0.14, anstyle-parse 1.0.0, anstyle-query 1.1.5, anstyle-wincon 3.0.11, clap 4.6.9, clap_builder 4.6.7, clap_complete 4.6.12, clap_derive 4.6.9, clap_lex 1.1.2, colorchoice 1.0.5, is_terminal_polyfill 1.70.2, once_cell_polyfill 1.70.2, serde_spanned 1.1.3, toml 1.2.1+spec-1.1.0, toml_datetime 1.1.3+spec-1.1.0, toml_edit 0.19.15, toml_parser 1.1.5+spec-1.1.0, toml_writer 1.2.0+spec-1.1.0
 
 LICENSE-MIT:
 
@@ -3738,7 +3740,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-### cfg-if 1.0.5, socket2 0.5.10, socket2 0.6.5, wait-timeout 0.2.1, wasm-bindgen 0.2.130, wasm-bindgen-macro 0.2.130, wasm-bindgen-macro-support 0.2.130, wasm-bindgen-shared 0.2.130
+### cfg-if 1.0.5, socket2 0.5.10, socket2 0.6.5, toml_datetime 0.6.3, wait-timeout 0.2.1, wasm-bindgen 0.2.130, wasm-bindgen-macro 0.2.130, wasm-bindgen-macro-support 0.2.130, wasm-bindgen-shared 0.2.130
 
 LICENSE-MIT:
 
@@ -14443,7 +14445,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-### winnow 1.0.5
+### winnow 0.5.40, winnow 1.0.5
 
 LICENSE-MIT:
 
