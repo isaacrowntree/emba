@@ -38,7 +38,7 @@ jobs:
           || '[{"os":"windows-latest","out":"target/velopack/Releases"}]') }}
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Version from Cargo.toml (must match the tag)
         id: version
         shell: bash
@@ -50,12 +50,12 @@ jobs:
           fi
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
         with: { version: 9 }
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with: { node-version: 22, cache: pnpm, cache-dependency-path: app/frontend/pnpm-lock.yaml }
       - run: pnpm --dir app/frontend install --frozen-lockfile
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with: { dotnet-version: "9.0.x" }
       - run: dotnet tool install -g vpk
       - name: macOS tools (Metal toolchain for MLX, tauri-cli, uv for dmgbuild, zstd for delta packages)
@@ -116,7 +116,7 @@ jobs:
           $u = Start-Process "$app\Update.exe" -ArgumentList 'uninstall', '--silent' -PassThru -Wait
           if ($u.ExitCode -ne 0) { throw "uninstall exited with $($u.ExitCode)" }
           if (Test-Path "$app\current\Emba.exe") { throw "Emba.exe is still there after uninstalling" }
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: packages-${{ runner.os }}
           path: |
@@ -133,8 +133,8 @@ jobs:
       id-token: write # sign the provenance attestation
       attestations: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with: { path: dist, merge-multiple: true }
       - name: Checksums
         run: cd dist && sha256sum -- * > SHA256SUMS.txt && cat SHA256SUMS.txt
@@ -147,7 +147,7 @@ jobs:
           upload-artifact: false
           upload-release-assets: false
       # Attestations need a public repository (or GitHub Enterprise Cloud); skipped while private.
-      - uses: actions/attest-build-provenance@v2
+      - uses: actions/attest-build-provenance@v4
         if: ${{ !github.event.repository.private }}
         with: { subject-path: "dist/*" }
       - name: Draft release
