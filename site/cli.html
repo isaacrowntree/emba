@@ -153,6 +153,7 @@
       <a class="chip" href="#emba-looks-favourite">emba looks favourite</a>
       <a class="chip" href="#emba-look">emba look</a>
       <a class="chip" href="#emba-suggest-edit">emba suggest-edit</a>
+      <a class="chip" href="#emba-suggest-studio">emba suggest-studio</a>
       <a class="chip" href="#emba-render">emba render</a>
       <a class="chip" href="#emba-migrate-keepouts">emba migrate-keepouts</a>
       <a class="chip" href="#emba-suggestions">emba suggestions</a>
@@ -221,6 +222,7 @@
       <li><a href="#emba-looks"><code>looks</code></a> Edit's looks (the Looks panel): list them, apply one to photos at an amount, save an edit as a look of yours, rename, delete or favour yours</li>
       <li><a href="#emba-look"><code>look</code></a> Editing as an agent: small previews of photos as they look now (their edit, cropped) in a temporary folder, with each frame's crop, subjects (the owner's marks, else detected faces, mapped into the cropped frame), exposure stats and any suggestion. Reads only</li>
       <li><a href="#emba-suggest-edit"><code>suggest-edit</code></a> Store a suggested edit for a photo: the colour and subject half (exposure, white balance, blacks, highlight roll-off, purple/skin, vibrance, the subject mask, pop, sheen, mist and halation), never its crop. The owner applies or dismisses it in the library</li>
+      <li><a href="#emba-suggest-studio"><code>suggest-studio</code></a> Suggest the studio finish for photos of a person before a backdrop, each with a crop where the frame has room to spare: closer when they're small in it, the camera's shape kept, never into them. A photo the owner has cropped keeps that crop. The finished pictures are made now and kept, so the library shows them at once; the owner applies or dismisses each there. An earlier suggestion for a photo is replaced</li>
       <li><a href="#emba-render"><code>render</code></a> Render a photo with its edit (or, with --suggested, its suggestion applied) to a JPEG, to check it</li>
       <li><a href="#emba-migrate-keepouts"><code>migrate-keepouts</code></a> Move face keep-outs saved in the cropped output's coordinates (edits before stream AUTOFACE) into the upright photo, through each edit's own crop, straighten and turns: the picture is unchanged, and a later turn or crop keeps them on the faces. Reading an edit does this in memory already; this writes it</li>
       <li><a href="#emba-suggestions"><code>suggestions</code></a> The suggested edits in a day folder (stale ones said: the crop changed since). Reads only</li>
@@ -1235,6 +1237,10 @@
       <dd>Replace a file of the same name (default: keep both, `photo-2.jpg`)</dd>
       <dt><code>--skip-existing</code></dt>
       <dd>Leave a file of the same name alone and skip that photo</dd>
+      <dt><code>--glossy</code></dt>
+      <dd>With the studio finish (`emba render --glossy`), denoised with RawNIND: a person before a clean backdrop, in their own skin. The edges are measured, and any to look at is said</dd>
+      <dt><code>--skin-from &lt;PHOTO&gt;</code></dt>
+      <dd>Well lit photos of the same person to take their skin from, so every photo has the same skin</dd>
       <dt><code>-n, --dry-run</code></dt>
       <dd>Say what would be written; write nothing</dd>
       <dt><code>-y, --yes</code></dt>
@@ -2392,6 +2398,29 @@
       <dd>Print help</dd>
     </dl>
   </article>
+  <article class="cli-cmd" id="emba-suggest-studio">
+    <h2><a href="#emba-suggest-studio">emba suggest-studio</a></h2>
+    <p>Suggest the studio finish for photos of a person before a backdrop, each with a crop where the frame has room to spare: closer when they're small in it, the camera's shape kept, never into them. A photo the owner has cropped keeps that crop. The finished pictures are made now and kept, so the library shows them at once; the owner applies or dismisses each there. An earlier suggestion for a photo is replaced</p>
+    <pre class="usage">emba suggest-studio [OPTIONS] &lt;FILES&gt;...</pre>
+    <dl>
+      <dt><code>&lt;FILES&gt;</code></dt>
+      <dd>The photos</dd>
+      <dt><code>--skin-from &lt;PHOTO&gt;</code></dt>
+      <dd>Well lit photos of the same person to take their skin from, so every photo has the same skin</dd>
+      <dt><code>--no-crop</code></dt>
+      <dd>Only the finish: suggest no crops</dd>
+      <dt><code>--cache &lt;FOLDER&gt;</code></dt>
+      <dd>Keep the finished pictures in this cache folder (another installation's `emba` cache on this computer)</dd>
+      <dt><code>-n, --dry-run</code></dt>
+      <dd>Make and keep the pictures and say what would be suggested; store no suggestion</dd>
+      <dt><code>-y, --yes</code></dt>
+      <dd>Don't ask</dd>
+      <dt><code>--json</code></dt>
+      <dd>Print the result as JSON (docs/cli/json.md); messages go to stderr</dd>
+      <dt><code>-h, --help</code></dt>
+      <dd>Print help</dd>
+    </dl>
+  </article>
   <article class="cli-cmd" id="emba-render">
     <h2><a href="#emba-render">emba render</a></h2>
     <p>Render a photo with its edit (or, with --suggested, its suggestion applied) to a JPEG, to check it</p>
@@ -2411,10 +2440,22 @@
       <dd>Also check the face keep-outs (always with --suggested)</dd>
       <dt><code>--hdr</code></dt>
       <dd>Write an HDR JPEG (ADR 0029): the SDR picture with a gain map, so HDR screens show the raw's lights above white (at the edit's HDR amount). A photo with nothing above white, or not developed from its raw, stays a plain JPEG</dd>
+      <dt><code>--denoise &lt;METHOD&gt;</code></dt>
+      <dd>Take the noise out of the raw's sensor data first: rawnind (the best; the raw-denoise component) or builtin (no download). Only this render: the photo's edit isn't changed <span class="muted">(one of <code>rawnind</code>, <code>builtin</code>)</span></dd>
+      <dt><code>--denoise-amount &lt;DENOISE_AMOUNT&gt;</code></dt>
+      <dd>How much of the noise to take out, 0-100 <span class="muted">(default: <code>100</code>)</span></dd>
+      <dt><code>--detail &lt;DETAIL&gt;</code></dt>
+      <dd>How far to strengthen fine detail (hair, lashes, cloth) once the noise is out, 0-100. Smooth skin is left alone <span class="muted">(default: <code>0</code>)</span></dd>
+      <dt><code>--colour &lt;COLOUR&gt;</code></dt>
+      <dd>The raw's colour: camera (matched to the camera's own picture) or adobe-color (Lightroom's default, from the Adobe files on this computer) <span class="muted">(default: <code>camera</code>; one of <code>camera</code>, <code>adobe-color</code>)</span></dd>
+      <dt><code>--glossy</code></dt>
+      <dd>The studio finish, for a person before a backdrop: a clean set, even light with the face at a set brightness, shine held back, one skin tone. In Adobe Color, from a raw. The edges are measured, and a halo, a colour fringe or a cut edge is said</dd>
+      <dt><code>--skin-from &lt;PHOTO&gt;</code></dt>
+      <dd>Well lit photos of the same person to take their skin from, as the camera drew it: every photo finished with them gets the same skin. Without it each keeps its own, however dark the frame is</dd>
       <dt><code>--json</code></dt>
       <dd>Print the result as JSON (docs/cli/json.md); messages go to stderr</dd>
       <dt><code>-h, --help</code></dt>
-      <dd>Print help</dd>
+      <dd>Print help (see a summary with '-h')</dd>
     </dl>
   </article>
   <article class="cli-cmd" id="emba-migrate-keepouts">

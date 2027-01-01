@@ -180,3 +180,7 @@ through the subject mask: a filter on the lens has no mask, and the faces want t
   (0.73, 0.16, 1.00 of 255 before and after), face fine-texture s.d. down 14–30%, face brightness within 1%.
 - Lightroom has no equivalent: Mist travels in `emba:Edit` only, and the sidecar write says so.
 - The club style (`suggest::club`) adds Mist 40 and lowers Pop from 35 to 20.
+
+## Since
+
+- ADR 0035 (2026-12-31): a suggestion Emba makes itself may hold a crop beside its look. An agent's JSON is still refused one.

@@ -4,7 +4,7 @@
 .SH NAME
 emba\-render \- Render a photo with its edit (or, with \-\-suggested, its suggestion applied) to a JPEG, to check it
 .SH SYNOPSIS
-\fBemba render\fR [\fB\-\-suggested\fR] [\fB\-\-size\fR] [\fB\-\-camera\-picture\fR] [\fB\-\-check\fR] [\fB\-\-hdr\fR] [\fB\-\-json\fR] [\fB\-h\fR|\fB\-\-help\fR] <\fB\-\-out\fR> <\fIFILE\fR> 
+\fBemba render\fR [\fB\-\-suggested\fR] [\fB\-\-size\fR] [\fB\-\-camera\-picture\fR] [\fB\-\-check\fR] [\fB\-\-hdr\fR] [\fB\-\-denoise\fR] [\fB\-\-denoise\-amount\fR] [\fB\-\-detail\fR] [\fB\-\-colour\fR] [\fB\-\-glossy\fR] [\fB\-\-skin\-from\fR] [\fB\-\-json\fR] [\fB\-h\fR|\fB\-\-help\fR] <\fB\-\-out\fR> <\fIFILE\fR> 
 .SH DESCRIPTION
 Render a photo with its edit (or, with \-\-suggested, its suggestion applied) to a JPEG, to check it
 .SH OPTIONS
@@ -27,11 +27,49 @@ Also check the face keep\-outs (always with \-\-suggested)
 \fB\-\-hdr\fR
 Write an HDR JPEG (ADR 0029): the SDR picture with a gain map, so HDR screens show the raw\*(Aqs lights above white (at the edit\*(Aqs HDR amount). A photo with nothing above white, or not developed from its raw, stays a plain JPEG
 .TP
+\fB\-\-denoise\fR \fI<METHOD>\fR
+Take the noise out of the raw\*(Aqs sensor data first: rawnind (the best; the raw\-denoise component) or builtin (no download). Only this render: the photo\*(Aqs edit isn\*(Aqt changed
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+rawnind: RawNIND\*(Aqs network (needs the raw\-denoise and ai\-runtime components)
+.IP \(bu 2
+builtin: LightCraft\*(Aqs block matching: no download, on the processor
+.RE
+.TP
+\fB\-\-denoise\-amount\fR \fI<DENOISE_AMOUNT>\fR [default: 100]
+How much of the noise to take out, 0\-100
+.TP
+\fB\-\-detail\fR \fI<DETAIL>\fR [default: 0]
+How far to strengthen fine detail (hair, lashes, cloth) once the noise is out, 0\-100. Smooth skin is left alone
+.TP
+\fB\-\-colour\fR \fI<COLOUR>\fR [default: camera]
+The raw\*(Aqs colour: camera (matched to the camera\*(Aqs own picture) or adobe\-color (Lightroom\*(Aqs default, from the Adobe files on this computer)
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+camera: The camera\*(Aqs own, matched photo by photo (ADR 0023)
+.IP \(bu 2
+adobe\-color: Lightroom\*(Aqs default, from the Adobe files on this computer (Sony A7 V so far)
+.RE
+.TP
+\fB\-\-glossy\fR
+The studio finish, for a person before a backdrop: a clean set, even light with the face at a set brightness, shine held back, one skin tone. In Adobe Color, from a raw. The edges are measured, and a halo, a colour fringe or a cut edge is said
+.TP
+\fB\-\-skin\-from\fR \fI<PHOTO>...\fR
+Well lit photos of the same person to take their skin from, as the camera drew it: every photo finished with them gets the same skin. Without it each keeps its own, however dark the frame is
+.TP
 \fB\-\-json\fR
 Print the result as JSON (docs/cli/json.md); messages go to stderr
 .TP
 \fB\-h\fR, \fB\-\-help\fR
-Print help
+Print help (see a summary with \*(Aq\-h\*(Aq)
 .TP
 <\fIFILE\fR>
 The photo

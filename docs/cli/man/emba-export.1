@@ -4,7 +4,7 @@
 .SH NAME
 emba\-export \- Export photos (or the picks under a folder) to JPEGs in a folder, as the Export sheet does: each with its edit, at a size, with your watermarks that are on (unless \-\-no\-watermark). Never changes the photos or their edits
 .SH SYNOPSIS
-\fBemba export\fR [\fB\-\-picks\fR] [\fB\-\-size\fR] [\fB\-\-quality\fR] [\fB\-\-sharpen\fR] [\fB\-\-no\-watermark\fR] [\fB\-\-replace\fR] [\fB\-\-skip\-existing\fR] [\fB\-n\fR|\fB\-\-dry\-run\fR] [\fB\-y\fR|\fB\-\-yes\fR] [\fB\-\-json\fR] [\fB\-h\fR|\fB\-\-help\fR] <\fB\-\-out\fR> [\fIFILES\fR] 
+\fBemba export\fR [\fB\-\-picks\fR] [\fB\-\-size\fR] [\fB\-\-quality\fR] [\fB\-\-sharpen\fR] [\fB\-\-no\-watermark\fR] [\fB\-\-replace\fR] [\fB\-\-skip\-existing\fR] [\fB\-\-glossy\fR] [\fB\-\-skin\-from\fR] [\fB\-n\fR|\fB\-\-dry\-run\fR] [\fB\-y\fR|\fB\-\-yes\fR] [\fB\-\-json\fR] [\fB\-h\fR|\fB\-\-help\fR] <\fB\-\-out\fR> [\fIFILES\fR] 
 .SH DESCRIPTION
 Export photos (or the picks under a folder) to JPEGs in a folder, as the Export sheet does: each with its edit, at a size, with your watermarks that are on (unless \-\-no\-watermark). Never changes the photos or their edits
 .SH OPTIONS
@@ -32,6 +32,12 @@ Replace a file of the same name (default: keep both, `photo\-2.jpg`)
 .TP
 \fB\-\-skip\-existing\fR
 Leave a file of the same name alone and skip that photo
+.TP
+\fB\-\-glossy\fR
+With the studio finish (`emba render \-\-glossy`), denoised with RawNIND: a person before a clean backdrop, in their own skin. The edges are measured, and any to look at is said
+.TP
+\fB\-\-skin\-from\fR \fI<PHOTO>...\fR
+Well lit photos of the same person to take their skin from, so every photo has the same skin
 .TP
 \fB\-n\fR, \fB\-\-dry\-run\fR
 Say what would be written; write nothing

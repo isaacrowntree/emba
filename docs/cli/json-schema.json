@@ -1233,6 +1233,78 @@
   },
   "export": {
     "$defs": {
+      "Edges": {
+        "description": "How the finished picture's edges measure, in L*a*b* steps.",
+        "properties": {
+          "at": {
+            "description": "Where the worst of it is, fractions of the upright picture.",
+            "items": {
+              "format": "float",
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "eaten": {
+            "description": "The largest piece that is plainly the person's in the photo and gone from the result (a finger, a hole in a\nhand), in pixels of a picture 3504 long.",
+            "format": "float",
+            "type": "number"
+          },
+          "fringe": {
+            "description": "Colour on the edge that neither the person nor the backdrop beside it has (99th percentile).",
+            "format": "float",
+            "type": "number"
+          },
+          "halo": {
+            "description": "Light or colour just outside the person that the clean backdrop doesn't have (95th percentile).",
+            "format": "float",
+            "type": "number"
+          },
+          "lines": {
+            "description": "A thin line along the outline, lighter than both sides, that the photo doesn't have: of the most\nvisible one, its length by how far it stands out.",
+            "format": "float",
+            "type": "number"
+          },
+          "ok": {
+            "description": "All of them within what can't be seen.",
+            "type": "boolean"
+          },
+          "patchy": {
+            "description": "Patches or bands of light and dark on skin that the photo doesn't have, in pixels of a picture 3504 long.",
+            "format": "float",
+            "type": "number"
+          },
+          "smeared": {
+            "description": "Edge pixels that were the person's own colour in the photo and aren't in the result, per cent of them. Told, not judged: lit\nanew, an edge that looks right can be some way off.",
+            "format": "float",
+            "type": "number"
+          },
+          "stained": {
+            "description": "Colour the photo doesn't have: marks laid on a clean backdrop, or something on the edge turned to another\ncolour (a yellow nail's tip gone pink). The most of it in one place, per cent.",
+            "format": "float",
+            "type": "number"
+          },
+          "torn": {
+            "description": "The longest hard step at the person where the photo has none, in pixels of a picture 3504 long.",
+            "format": "float",
+            "type": "number"
+          }
+        },
+        "required": [
+          "halo",
+          "fringe",
+          "eaten",
+          "smeared",
+          "torn",
+          "lines",
+          "stained",
+          "patchy",
+          "at",
+          "ok"
+        ],
+        "type": "object"
+      },
       "ExportedOut": {
         "description": "One photo's result.",
         "properties": {
@@ -1241,6 +1313,17 @@
               "string",
               "null"
             ]
+          },
+          "glossy": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Report"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What the studio finish did, and how its edges measure (--glossy)."
           },
           "note": {
             "description": "What a Lightroom edit couldn't carry, when the edit was Lightroom's read back.",
@@ -1267,6 +1350,143 @@
         "required": [
           "photo",
           "skipped"
+        ],
+        "type": "object"
+      },
+      "Framed": {
+        "description": "Where the person and their face are, in fractions of the upright picture: left, top, right, bottom.",
+        "properties": {
+          "face": {
+            "description": "None when they're turned away.",
+            "items": {
+              "format": "float",
+              "type": "number"
+            },
+            "maxItems": 4,
+            "minItems": 4,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "person": {
+            "items": {
+              "format": "float",
+              "type": "number"
+            },
+            "maxItems": 4,
+            "minItems": 4,
+            "type": "array"
+          }
+        },
+        "required": [
+          "person"
+        ],
+        "type": "object"
+      },
+      "Report": {
+        "description": "What was done.",
+        "properties": {
+          "backdrop_ev": {
+            "format": "float",
+            "type": "number"
+          },
+          "edges": {
+            "$ref": "#/$defs/Edges"
+          },
+          "face_ev": {
+            "description": "Stops the face and the backdrop were given.",
+            "format": "float",
+            "type": "number"
+          },
+          "framed": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Framed"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where the person is in the frame, for a crop."
+          },
+          "shape": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Shape"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How alive the finished skin looks. None with too little of the body bare to tell."
+          },
+          "skin": {
+            "$ref": "#/$defs/Skin",
+            "description": "The skin it kept to."
+          }
+        },
+        "required": [
+          "face_ev",
+          "backdrop_ev",
+          "skin",
+          "edges"
+        ],
+        "type": "object"
+      },
+      "Shape": {
+        "description": "How alive lit skin looks in a finished picture, measured on the body (L*a*b*). Lit skin has shade and shine, and its\ncolour turns with them, deep in the one and pale in the other; evened out it is matte.",
+        "properties": {
+          "lead": {
+            "description": "How much lighter the face is than the body. None where no face is seen.",
+            "format": "float",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "shade": {
+            "description": "How far the shade goes below the middle of it (5th percentile), and the shine above (95th).",
+            "format": "float",
+            "type": "number"
+          },
+          "shine": {
+            "format": "float",
+            "type": "number"
+          },
+          "turn": {
+            "description": "How much stronger the colour is in the shade than in the shine.",
+            "format": "float",
+            "type": "number"
+          }
+        },
+        "required": [
+          "shade",
+          "shine",
+          "turn"
+        ],
+        "type": "object"
+      },
+      "Skin": {
+        "description": "A person's own skin, as their camera drew it on a well lit face: lightness, colour strength and hue (L*C*h°).\nWhat the finish keeps to. There is no skin tone it aims at by itself: brown skin made light, or every\nundertone turned to one, is the commonest fault of retouching.",
+        "properties": {
+          "hue": {
+            "format": "float",
+            "type": "number"
+          },
+          "light": {
+            "format": "float",
+            "type": "number"
+          },
+          "strength": {
+            "format": "float",
+            "type": "number"
+          }
+        },
+        "required": [
+          "light",
+          "strength",
+          "hue"
         ],
         "type": "object"
       }
@@ -3063,6 +3283,29 @@
         ],
         "type": "object"
       },
+      "Skin": {
+        "description": "A person's own skin, as their camera drew it on a well lit face: lightness, colour strength and hue (L*C*h°).\nWhat the finish keeps to. There is no skin tone it aims at by itself: brown skin made light, or every\nundertone turned to one, is the commonest fault of retouching.",
+        "properties": {
+          "hue": {
+            "format": "float",
+            "type": "number"
+          },
+          "light": {
+            "format": "float",
+            "type": "number"
+          },
+          "strength": {
+            "format": "float",
+            "type": "number"
+          }
+        },
+        "required": [
+          "light",
+          "strength",
+          "hue"
+        ],
+        "type": "object"
+      },
       "Stats": {
         "description": "Measurements of a rendered (cropped) frame, for an agent and for [`auto`].",
         "properties": {
@@ -3123,6 +3366,23 @@
         ],
         "type": "object"
       },
+      "Studio": {
+        "description": "An edit's studio finish.",
+        "properties": {
+          "skin": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Skin"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The person's own skin, measured on well lit photos of them; None: as this photo has it."
+          }
+        },
+        "type": "object"
+      },
       "Subject": {
         "description": "One subject: its centre as fractions of the cropped output's width and height, its radius as a\nshare of the output's long edge.",
         "properties": {
@@ -3173,6 +3433,19 @@
             "description": "Who made it: \"agent\" or \"auto\".",
             "type": "string"
           },
+          "crop": {
+            "description": "A crop (x, y, width, height), proposed only where the owner hasn't cropped (`autocrop`).",
+            "items": {
+              "format": "float",
+              "type": "number"
+            },
+            "maxItems": 4,
+            "minItems": 4,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "geometry": {
             "$ref": "#/$defs/Geometry",
             "description": "The crop and straighten it was made for."
@@ -3183,6 +3456,17 @@
           "reason": {
             "description": "Why, in a few words (\"faces +1.1 EV for the flash, purple stage light tamed\").",
             "type": "string"
+          },
+          "studio": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Studio"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The studio finish."
           }
         },
         "required": [
@@ -7731,6 +8015,93 @@
         ],
         "type": "object"
       },
+      "Colour": {
+        "description": "The colour a raw is drawn in.",
+        "oneOf": [
+          {
+            "const": "camera",
+            "description": "The camera's own, matched photo by photo (ADR 0023).",
+            "type": "string"
+          },
+          {
+            "const": "adobe-color",
+            "description": "Lightroom's default, from the Adobe files on this computer (Sony A7 V so far).",
+            "type": "string"
+          }
+        ]
+      },
+      "Edges": {
+        "description": "How the finished picture's edges measure, in L*a*b* steps.",
+        "properties": {
+          "at": {
+            "description": "Where the worst of it is, fractions of the upright picture.",
+            "items": {
+              "format": "float",
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "eaten": {
+            "description": "The largest piece that is plainly the person's in the photo and gone from the result (a finger, a hole in a\nhand), in pixels of a picture 3504 long.",
+            "format": "float",
+            "type": "number"
+          },
+          "fringe": {
+            "description": "Colour on the edge that neither the person nor the backdrop beside it has (99th percentile).",
+            "format": "float",
+            "type": "number"
+          },
+          "halo": {
+            "description": "Light or colour just outside the person that the clean backdrop doesn't have (95th percentile).",
+            "format": "float",
+            "type": "number"
+          },
+          "lines": {
+            "description": "A thin line along the outline, lighter than both sides, that the photo doesn't have: of the most\nvisible one, its length by how far it stands out.",
+            "format": "float",
+            "type": "number"
+          },
+          "ok": {
+            "description": "All of them within what can't be seen.",
+            "type": "boolean"
+          },
+          "patchy": {
+            "description": "Patches or bands of light and dark on skin that the photo doesn't have, in pixels of a picture 3504 long.",
+            "format": "float",
+            "type": "number"
+          },
+          "smeared": {
+            "description": "Edge pixels that were the person's own colour in the photo and aren't in the result, per cent of them. Told, not judged: lit\nanew, an edge that looks right can be some way off.",
+            "format": "float",
+            "type": "number"
+          },
+          "stained": {
+            "description": "Colour the photo doesn't have: marks laid on a clean backdrop, or something on the edge turned to another\ncolour (a yellow nail's tip gone pink). The most of it in one place, per cent.",
+            "format": "float",
+            "type": "number"
+          },
+          "torn": {
+            "description": "The longest hard step at the person where the photo has none, in pixels of a picture 3504 long.",
+            "format": "float",
+            "type": "number"
+          }
+        },
+        "required": [
+          "halo",
+          "fringe",
+          "eaten",
+          "smeared",
+          "torn",
+          "lines",
+          "stained",
+          "patchy",
+          "at",
+          "ok"
+        ],
+        "type": "object"
+      },
       "Ellipse": {
         "description": "One subject's ellipse, in the cropped output: centre as fractions of its width and height,\nradii as shares of its long edge, `feather` the share of the radius over which the darkening\nfades in (0: a hard edge), `angle` its turn in degrees, clockwise (`rx` along the turned x axis;\n0: upright, the usual case: a face keep-out mapped through a straighten comes out turned).",
         "properties": {
@@ -7765,6 +8136,37 @@
           "cy",
           "rx",
           "ry"
+        ],
+        "type": "object"
+      },
+      "Framed": {
+        "description": "Where the person and their face are, in fractions of the upright picture: left, top, right, bottom.",
+        "properties": {
+          "face": {
+            "description": "None when they're turned away.",
+            "items": {
+              "format": "float",
+              "type": "number"
+            },
+            "maxItems": 4,
+            "minItems": 4,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "person": {
+            "items": {
+              "format": "float",
+              "type": "number"
+            },
+            "maxItems": 4,
+            "minItems": 4,
+            "type": "array"
+          }
+        },
+        "required": [
+          "person"
         ],
         "type": "object"
       },
@@ -7831,6 +8233,20 @@
         ],
         "type": "object"
       },
+      "Method": {
+        "oneOf": [
+          {
+            "const": "rawnind",
+            "description": "RawNIND's network (needs the raw-denoise and ai-runtime components).",
+            "type": "string"
+          },
+          {
+            "const": "builtin",
+            "description": "LightCraft's block matching: no download, on the processor.",
+            "type": "string"
+          }
+        ]
+      },
       "Region": {
         "description": "One place the check measured.",
         "properties": {
@@ -7881,6 +8297,112 @@
           "changed",
           "what",
           "kept_out"
+        ],
+        "type": "object"
+      },
+      "Report": {
+        "description": "What was done.",
+        "properties": {
+          "backdrop_ev": {
+            "format": "float",
+            "type": "number"
+          },
+          "edges": {
+            "$ref": "#/$defs/Edges"
+          },
+          "face_ev": {
+            "description": "Stops the face and the backdrop were given.",
+            "format": "float",
+            "type": "number"
+          },
+          "framed": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Framed"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where the person is in the frame, for a crop."
+          },
+          "shape": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Shape"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How alive the finished skin looks. None with too little of the body bare to tell."
+          },
+          "skin": {
+            "$ref": "#/$defs/Skin",
+            "description": "The skin it kept to."
+          }
+        },
+        "required": [
+          "face_ev",
+          "backdrop_ev",
+          "skin",
+          "edges"
+        ],
+        "type": "object"
+      },
+      "Shape": {
+        "description": "How alive lit skin looks in a finished picture, measured on the body (L*a*b*). Lit skin has shade and shine, and its\ncolour turns with them, deep in the one and pale in the other; evened out it is matte.",
+        "properties": {
+          "lead": {
+            "description": "How much lighter the face is than the body. None where no face is seen.",
+            "format": "float",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "shade": {
+            "description": "How far the shade goes below the middle of it (5th percentile), and the shine above (95th).",
+            "format": "float",
+            "type": "number"
+          },
+          "shine": {
+            "format": "float",
+            "type": "number"
+          },
+          "turn": {
+            "description": "How much stronger the colour is in the shade than in the shine.",
+            "format": "float",
+            "type": "number"
+          }
+        },
+        "required": [
+          "shade",
+          "shine",
+          "turn"
+        ],
+        "type": "object"
+      },
+      "Skin": {
+        "description": "A person's own skin, as their camera drew it on a well lit face: lightness, colour strength and hue (L*C*h°).\nWhat the finish keeps to. There is no skin tone it aims at by itself: brown skin made light, or every\nundertone turned to one, is the commonest fault of retouching.",
+        "properties": {
+          "hue": {
+            "format": "float",
+            "type": "number"
+          },
+          "light": {
+            "format": "float",
+            "type": "number"
+          },
+          "strength": {
+            "format": "float",
+            "type": "number"
+          }
+        },
+        "required": [
+          "light",
+          "strength",
+          "hue"
         ],
         "type": "object"
       },
@@ -7959,12 +8481,38 @@
         ],
         "description": "The keep-out check (with --suggested, or --check)."
       },
+      "colour": {
+        "$ref": "#/$defs/Colour",
+        "description": "The colour the raw was drawn in (--colour)."
+      },
+      "denoised": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/Method"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "How the raw was denoised (--denoise)."
+      },
       "file": {
         "type": "string"
       },
       "gain_map": {
         "description": "The file carries an HDR gain map (--hdr, and the photo has light above white to show).",
         "type": "boolean"
+      },
+      "glossy": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/Report"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "What the studio finish did, and how its edges measure (--glossy)."
       },
       "height": {
         "format": "uint32",
@@ -8002,7 +8550,8 @@
       "suggested",
       "stats",
       "keepouts",
-      "gain_map"
+      "gain_map",
+      "colour"
     ],
     "title": "RenderOut",
     "type": "object"
@@ -9148,6 +9697,469 @@
     "title": "SuggestOut",
     "type": "object"
   },
+  "suggest-studio": {
+    "$defs": {
+      "Ellipse": {
+        "description": "One subject's ellipse, in the cropped output: centre as fractions of its width and height,\nradii as shares of its long edge, `feather` the share of the radius over which the darkening\nfades in (0: a hard edge), `angle` its turn in degrees, clockwise (`rx` along the turned x axis;\n0: upright, the usual case: a face keep-out mapped through a straighten comes out turned).",
+        "properties": {
+          "angle": {
+            "format": "float",
+            "type": "number"
+          },
+          "cx": {
+            "format": "float",
+            "type": "number"
+          },
+          "cy": {
+            "format": "float",
+            "type": "number"
+          },
+          "feather": {
+            "default": 0.6000000238418579,
+            "format": "float",
+            "type": "number"
+          },
+          "rx": {
+            "format": "float",
+            "type": "number"
+          },
+          "ry": {
+            "format": "float",
+            "type": "number"
+          }
+        },
+        "required": [
+          "cx",
+          "cy",
+          "rx",
+          "ry"
+        ],
+        "type": "object"
+      },
+      "Geometry": {
+        "description": "Straighten and crop: where the cropped output sits in the photo. A suggestion records the\ngeometry it was made for; a different one now makes it stale (`suggest`).",
+        "properties": {
+          "angle": {
+            "format": "float",
+            "type": "number"
+          },
+          "crop": {
+            "items": {
+              "format": "float",
+              "type": "number"
+            },
+            "maxItems": 4,
+            "minItems": 4,
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "angle"
+        ],
+        "type": "object"
+      },
+      "LiftRole": {
+        "description": "What someone is to the photo.",
+        "oneOf": [
+          {
+            "const": "subject",
+            "description": "Who the photo is about: lifted.",
+            "type": "string"
+          },
+          {
+            "const": "partner",
+            "description": "With a subject (an embrace, a dance hold): lifted.",
+            "type": "string"
+          },
+          {
+            "const": "crowd",
+            "description": "Everyone else: left in the falloff.",
+            "type": "string"
+          }
+        ]
+      },
+      "Look": {
+        "additionalProperties": false,
+        "description": "The colour and subject half of an edit: everything but crop, straighten, spots and lens. What an\nagent may set; anything else in its JSON is refused (`deny_unknown_fields`), so it can never move\nthe owner's geometry. Units are the develop sliders' (`SLIDERS`).",
+        "properties": {
+          "blacks": {
+            "default": 0.0,
+            "format": "float",
+            "type": "number"
+          },
+          "contrast": {
+            "default": 0.0,
+            "format": "float",
+            "type": "number"
+          },
+          "exposure": {
+            "default": 0.0,
+            "format": "float",
+            "type": "number"
+          },
+          "halation": {
+            "default": 0.0,
+            "description": "Process 5: CineStill-style halation, a warm red-orange fringe around the brightest lights (skin,\nmid-tones and blacks untouched), 0…100.",
+            "format": "float",
+            "type": "number"
+          },
+          "highlights": {
+            "default": 0.0,
+            "format": "float",
+            "type": "number"
+          },
+          "mask": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Mask"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "mist": {
+            "default": 0.0,
+            "description": "Process 4: a Black Pro-Mist filter on the whole frame (highlights bloom, fine texture softens,\nblacks stay deep), 0…100.",
+            "format": "float",
+            "type": "number"
+          },
+          "pop": {
+            "default": 0.0,
+            "description": "Process 3: local contrast through the subject mask (Clarity), 0…100.",
+            "format": "float",
+            "type": "number"
+          },
+          "purple_lum": {
+            "default": 0.0,
+            "format": "float",
+            "type": "number"
+          },
+          "purple_sat": {
+            "default": 0.0,
+            "format": "float",
+            "type": "number"
+          },
+          "retouch": {
+            "description": "Process 6: the Face retouch (ADR 0032), 0…100 each: wrinkles on facial skin softened, and\nunder the eyes. Unset (None): the photo's own retouch is kept.",
+            "format": "float",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "retouch_eyes": {
+            "format": "float",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "rolloff": {
+            "default": 0.0,
+            "format": "float",
+            "type": "number"
+          },
+          "saturation": {
+            "default": 0.0,
+            "format": "float",
+            "type": "number"
+          },
+          "shadows": {
+            "default": 0.0,
+            "format": "float",
+            "type": "number"
+          },
+          "sheen": {
+            "default": 0.0,
+            "description": "Process 3: fine local contrast toward glints in dark surroundings (hair sheen; Texture), 0…100.",
+            "format": "float",
+            "type": "number"
+          },
+          "skin_hue": {
+            "default": 0.0,
+            "format": "float",
+            "type": "number"
+          },
+          "skin_lum": {
+            "default": 0.0,
+            "format": "float",
+            "type": "number"
+          },
+          "skin_sat": {
+            "default": 0.0,
+            "description": "Skin saturation and hue (Lightroom's Orange saturation and hue), −100…100.",
+            "format": "float",
+            "type": "number"
+          },
+          "temp": {
+            "default": 0.0,
+            "format": "float",
+            "type": "number"
+          },
+          "tint": {
+            "default": 0.0,
+            "format": "float",
+            "type": "number"
+          },
+          "vibrance": {
+            "default": 0.0,
+            "format": "float",
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "Mask": {
+        "description": "The subject mask: everything outside every ellipse is darkened by `ev` stops (a vignette\ncentred on the people). The face keep-outs (process 3) are the faces Pop and Sheen leave alone:\nSheen is for long hair, never faces or the wisps at their edge.\n\nKeep-outs live in `keepouts`, in the **upright photo** (before the edit's quarter turns,\nstraighten and crop: centre as fractions of its width and height, radii as shares of its long\nedge, `angle` clockwise), so a later turn or crop never moves them off the faces; every render\nmaps them into its output (`keepout::resolve`, mirrored in the GPU preview's uniforms, lib/gpu/geometry.ts). `faces` are keep-outs in\nthe cropped output's coordinates, as edits before stream AUTOFACE stored them (and as an agent may\nstill send them: `suggest` moves them into `keepouts` for the geometry they were made in); they\nrender where they are, and become `keepouts` when the edit is read (`keepout::migrate`).",
+        "properties": {
+          "ellipses": {
+            "items": {
+              "$ref": "#/$defs/Ellipse"
+            },
+            "type": "array"
+          },
+          "ev": {
+            "description": "Darkening outside, in EV (0…4; negative brightens the surround, −2 at most).",
+            "format": "float",
+            "type": "number"
+          },
+          "faces": {
+            "items": {
+              "$ref": "#/$defs/Ellipse"
+            },
+            "type": "array"
+          },
+          "keepouts": {
+            "description": "Face keep-outs in the upright photo (see above).",
+            "items": {
+              "$ref": "#/$defs/Ellipse"
+            },
+            "type": "array"
+          },
+          "people": {
+            "description": "In `people` mode, who the lift follows (stream AUTOFIX, `develop::people`): a point on each\nperson in the upright photo with their role; the subjects and partners are lifted, the crowd\nstays in the falloff. Empty: everyone the matte finds (edits made before this).",
+            "items": {
+              "$ref": "#/$defs/PersonRole"
+            },
+            "type": "array"
+          },
+          "subject": {
+            "$ref": "#/$defs/SubjectShape",
+            "description": "What is lifted: the ellipses (the default), or the people Vision outlines as well (`matte`;\nstream AUTOFACE: the lift follows the person, not only an ellipse)."
+          }
+        },
+        "required": [
+          "ellipses",
+          "ev"
+        ],
+        "type": "object"
+      },
+      "PersonRole": {
+        "description": "One person's role in an edit: a point on them in the upright photo (fractions of its width and\nheight, like `Mask::keepouts`) and the role. The person under the point gets the role.",
+        "properties": {
+          "at": {
+            "items": {
+              "format": "float",
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "role": {
+            "$ref": "#/$defs/LiftRole"
+          }
+        },
+        "required": [
+          "at",
+          "role"
+        ],
+        "type": "object"
+      },
+      "Skin": {
+        "description": "A person's own skin, as their camera drew it on a well lit face: lightness, colour strength and hue (L*C*h°).\nWhat the finish keeps to. There is no skin tone it aims at by itself: brown skin made light, or every\nundertone turned to one, is the commonest fault of retouching.",
+        "properties": {
+          "hue": {
+            "format": "float",
+            "type": "number"
+          },
+          "light": {
+            "format": "float",
+            "type": "number"
+          },
+          "strength": {
+            "format": "float",
+            "type": "number"
+          }
+        },
+        "required": [
+          "light",
+          "strength",
+          "hue"
+        ],
+        "type": "object"
+      },
+      "Studio": {
+        "description": "An edit's studio finish.",
+        "properties": {
+          "skin": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Skin"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The person's own skin, measured on well lit photos of them; None: as this photo has it."
+          }
+        },
+        "type": "object"
+      },
+      "StudioRow": {
+        "properties": {
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "file": {
+            "type": "string"
+          },
+          "suggestion": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Suggestion"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "type": "object"
+      },
+      "SubjectShape": {
+        "description": "What a subject mask lifts.",
+        "oneOf": [
+          {
+            "const": "ellipses",
+            "description": "Its ellipses.",
+            "type": "string"
+          },
+          {
+            "const": "people",
+            "description": "Its ellipses and the people's outline (the person matte, `matte`), on a Mac; elsewhere its\nellipses.",
+            "type": "string"
+          }
+        ]
+      },
+      "Suggestion": {
+        "description": "A suggestion for one photo.",
+        "properties": {
+          "at": {
+            "description": "When (seconds since 1970, UTC).",
+            "format": "int64",
+            "type": "integer"
+          },
+          "by": {
+            "description": "Who made it: \"agent\" or \"auto\".",
+            "type": "string"
+          },
+          "crop": {
+            "description": "A crop (x, y, width, height), proposed only where the owner hasn't cropped (`autocrop`).",
+            "items": {
+              "format": "float",
+              "type": "number"
+            },
+            "maxItems": 4,
+            "minItems": 4,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "geometry": {
+            "$ref": "#/$defs/Geometry",
+            "description": "The crop and straighten it was made for."
+          },
+          "look": {
+            "$ref": "#/$defs/Look"
+          },
+          "reason": {
+            "description": "Why, in a few words (\"faces +1.1 EV for the flash, purple stage light tamed\").",
+            "type": "string"
+          },
+          "studio": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Studio"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The studio finish."
+          }
+        },
+        "required": [
+          "look",
+          "reason",
+          "geometry",
+          "by",
+          "at"
+        ],
+        "type": "object"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "`suggest-studio --json`.",
+    "properties": {
+      "cropped": {
+        "description": "Of those, how many with a crop.",
+        "format": "uint",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "dry_run": {
+        "type": "boolean"
+      },
+      "failed": {
+        "format": "uint",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "photos": {
+        "items": {
+          "$ref": "#/$defs/StudioRow"
+        },
+        "type": "array"
+      },
+      "suggested": {
+        "format": "uint",
+        "minimum": 0,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "photos",
+      "suggested",
+      "cropped",
+      "failed",
+      "dry_run"
+    ],
+    "title": "SuggestStudioOut",
+    "type": "object"
+  },
   "suggestions": {
     "$defs": {
       "Ellipse": {
@@ -9432,6 +10444,46 @@
         ],
         "type": "object"
       },
+      "Skin": {
+        "description": "A person's own skin, as their camera drew it on a well lit face: lightness, colour strength and hue (L*C*h°).\nWhat the finish keeps to. There is no skin tone it aims at by itself: brown skin made light, or every\nundertone turned to one, is the commonest fault of retouching.",
+        "properties": {
+          "hue": {
+            "format": "float",
+            "type": "number"
+          },
+          "light": {
+            "format": "float",
+            "type": "number"
+          },
+          "strength": {
+            "format": "float",
+            "type": "number"
+          }
+        },
+        "required": [
+          "light",
+          "strength",
+          "hue"
+        ],
+        "type": "object"
+      },
+      "Studio": {
+        "description": "An edit's studio finish.",
+        "properties": {
+          "skin": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Skin"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The person's own skin, measured on well lit photos of them; None: as this photo has it."
+          }
+        },
+        "type": "object"
+      },
       "SubjectShape": {
         "description": "What a subject mask lifts.",
         "oneOf": [
@@ -9459,6 +10511,19 @@
             "description": "Who made it: \"agent\" or \"auto\".",
             "type": "string"
           },
+          "crop": {
+            "description": "A crop (x, y, width, height), proposed only where the owner hasn't cropped (`autocrop`).",
+            "items": {
+              "format": "float",
+              "type": "number"
+            },
+            "maxItems": 4,
+            "minItems": 4,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "geometry": {
             "$ref": "#/$defs/Geometry",
             "description": "The crop and straighten it was made for."
@@ -9469,6 +10534,17 @@
           "reason": {
             "description": "Why, in a few words (\"faces +1.1 EV for the flash, purple stage light tamed\").",
             "type": "string"
+          },
+          "studio": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Studio"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The studio finish."
           }
         },
         "required": [

@@ -57,7 +57,7 @@ pub(crate) async fn develop_preview(path: String, edit: emba::develop::Edit, max
         // only renders; the render itself is the library's one path (develop::render_decoded).
         // A raw is developed from its sensor data once per photo (ADR 0023), then only rendered.
         // Keyed by the profile too (ADR 0028): "Camera JPEG" starts from the camera's picture.
-        let key = format!("{path}|{:?}", edit.profile);
+        let key = format!("{path}|{:?}|{:?}", edit.profile, edit.studio);
         let src = {
             let mut c = DEV_CACHE.lock().unwrap_or_else(|p| p.into_inner());
             match c.iter().position(|(p, _)| *p == key) {
@@ -67,8 +67,12 @@ pub(crate) async fn develop_preview(path: String, edit: emba::develop::Edit, max
                     c[c.len() - 1].1.clone()
                 }
                 None => {
-                    let base = edit.base(emba::develop::Base::Best);
-                    let d = emba::develop::decode_base(&local, max.clamp(400, 2400), base).ok_or("Couldn't read this photo")?;
+                    let base = edit.base(emba::develop::Base::View);
+                    let px = max.clamp(400, 2400);
+                    let d = match base {
+                        emba::develop::Base::Studio(s, kept) => emba::develop::decode_studio(&local, px, s, kept).map_err(err)?,
+                        _ => emba::develop::decode_base(&local, px, base).ok_or("Couldn't read this photo")?,
+                    };
                     if c.len() >= DEV_CACHE_PHOTOS {
                         c.remove(0);
                     }
@@ -485,7 +489,7 @@ pub(crate) async fn get_suggestion(path: String) -> Option<SuggestionView> {
     tauri::async_runtime::spawn_blocking(move || {
         let p = local_path(&path)?;
         let status = emba::develop::suggest::get(&p)?;
-        let edit = status.suggestion.look.onto(&emba::develop::effective_edit(&p));
+        let edit = status.suggestion.onto(&emba::develop::effective_edit(&p));
         Some(SuggestionView { status, edit })
     })
     .await

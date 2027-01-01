@@ -102,6 +102,8 @@
       <dd>cloudflare/cloudflared GitHub releases · <b>Apache-2.0</b>. Downloaded on request, only once a tunnel mode is chosen for the phone library, checked against GitHub's published SHA-256, and run as a separate program; never linked or redistributed by Emba. Source: github.com/cloudflare/cloudflared.</dd>
       <dt>BiRefNet-portrait (person cut-outs)</dt>
       <dd>ZhengPeng7/BiRefNet-portrait and its ONNX export onnx-community/BiRefNet-portrait-ONNX on Hugging Face (weights), github.com/ZhengPeng7/BiRefNet (model code, vendored in assets/masks) · <b>MIT</b>. The model code is a trimmed copy of BiRefNet's (MIT, Copyright (c) 2024 ZhengPeng), shipped in the app as assets/masks/birefnet_torch.py; the weights are downloaded on request at a pinned revision and checked against their SHA-256. On Windows and Linux the ONNX export runs on the AI runtime. On macOS it runs with PyTorch, torchvision, NumPy and Pillow (BSD-3-Clause, BSD-3-Clause, BSD-3-Clause, MIT-CMU) and their own dependencies (SymPy, mpmath, NetworkX, Jinja2, MarkupSafe, fsspec: BSD-3-Clause; filelock: Unlicense; typing-extensions: PSF-2.0; setuptools: MIT; on Linux also Triton: MIT, and NVIDIA's CUDA libraries (nvidia-*, cuda-*) under NVIDIA's own licence terms), installed from PyPI by uv with hash-checked pins into the component's folder; those packages are never linked or redistributed by Emba.</dd>
+      <dt>RawNIND UtNet2 (raw denoise)</dt>
+      <dd>pch/rawmakase-models on Hugging Face (ONNX conversion by RAWmakase, weights unchanged), from Benoit Brummer's RawNIND checkpoint · <b>CC-BY-4.0</b>. RawNIND by Benoit Brummer (UCLouvain), licensed under Creative Commons Attribution 4.0 (creativecommons.org/licenses/by/4.0). Downloaded on request at a pinned revision and checked against its SHA-256.</dd>
       <dt>SAM 3 (telling people apart in person cut-outs, Windows and Linux)</dt>
       <dd>facebook/sam3 by Meta, as exported to ONNX by greenjava/sam3-onnx on Hugging Face · <b>SAM License</b>. Copyright (c) Meta Platforms, Inc. Downloaded on request at a pinned revision, checked against its SHA-256, with its licence beside it. Its text features for the word &quot;person&quot; (3 KB, assets/masks/sam3-person.f32) are built into Emba. Using it binds you to the SAM License, whose text is below: among other things, not for military, weapons, nuclear or espionage uses.</dd>
       <dt>RTMO-m body pose (person cut-outs, Windows and Linux)</dt>
@@ -139,7 +141,7 @@
     </dl>
   </article>
   <article class="cmd">
-    <h2>Rust crates (641)</h2>
+    <h2>Rust crates (673)</h2>
     <dl>
       <dt><a href="https://crates.io/crates/Inflector/0.11.4"><code>Inflector 0.11.4</code></a></dt>
       <dd>BSD-2-Clause</dd>
@@ -163,6 +165,8 @@
       <dd>BSD-3-Clause</dd>
       <dt><a href="https://crates.io/crates/alloc-stdlib/0.3.0"><code>alloc-stdlib 0.3.0</code></a></dt>
       <dd>BSD-3-Clause</dd>
+      <dt><a href="https://crates.io/crates/allocator-api2/0.2.22"><code>allocator-api2 0.2.22</code></a></dt>
+      <dd>MIT OR Apache-2.0</dd>
       <dt><a href="https://crates.io/crates/ambient-authority/0.0.2"><code>ambient-authority 0.0.2</code></a></dt>
       <dd>Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT</dd>
       <dt><a href="https://crates.io/crates/anstream/1.0.0"><code>anstream 1.0.0</code></a></dt>
@@ -191,6 +195,8 @@
       <dd>MIT OR Apache-2.0</dd>
       <dt><a href="https://crates.io/crates/ascii/1.1.0"><code>ascii 1.1.0</code></a></dt>
       <dd>Apache-2.0 OR MIT</dd>
+      <dt><a href="https://crates.io/crates/ash/0.38.0+1.3.281"><code>ash 0.38.0+1.3.281</code></a></dt>
+      <dd>MIT OR Apache-2.0</dd>
       <dt><a href="https://crates.io/crates/asn1-rs/0.7.2"><code>asn1-rs 0.7.2</code></a></dt>
       <dd>MIT OR Apache-2.0</dd>
       <dt><a href="https://crates.io/crates/asn1-rs-derive/0.6.0"><code>asn1-rs-derive 0.6.0</code></a></dt>
@@ -219,6 +225,8 @@
       <dd>MIT OR Apache-2.0</dd>
       <dt><a href="https://crates.io/crates/base64/0.23.1"><code>base64 0.23.1</code></a></dt>
       <dd>MIT OR Apache-2.0</dd>
+      <dt><a href="https://crates.io/crates/bit-set/0.10.0"><code>bit-set 0.10.0</code></a></dt>
+      <dd>Apache-2.0 OR MIT</dd>
       <dt><a href="https://crates.io/crates/bit-set/0.8.0"><code>bit-set 0.8.0</code></a></dt>
       <dd>Apache-2.0 OR MIT</dd>
       <dt><a href="https://crates.io/crates/bit-vec/0.8.0"><code>bit-vec 0.8.0</code></a></dt>
@@ -256,6 +264,8 @@
       <dt><a href="https://crates.io/crates/bumpalo/3.20.4"><code>bumpalo 3.20.4</code></a></dt>
       <dd>MIT OR Apache-2.0</dd>
       <dt><a href="https://crates.io/crates/bytemuck/1.25.2"><code>bytemuck 1.25.2</code></a></dt>
+      <dd>Zlib OR Apache-2.0 OR MIT</dd>
+      <dt><a href="https://crates.io/crates/bytemuck_derive/1.12.1"><code>bytemuck_derive 1.12.1</code></a></dt>
       <dd>Zlib OR Apache-2.0 OR MIT</dd>
       <dt><a href="https://crates.io/crates/byteorder/1.5.0"><code>byteorder 1.5.0</code></a></dt>
       <dd>Unlicense OR MIT</dd>
@@ -299,6 +309,8 @@
       <dd>MIT OR Apache-2.0</dd>
       <dt><a href="https://crates.io/crates/cocoa-foundation/0.1.2"><code>cocoa-foundation 0.1.2</code></a></dt>
       <dd>MIT OR Apache-2.0</dd>
+      <dt><a href="https://crates.io/crates/codespan-reporting/0.13.1"><code>codespan-reporting 0.13.1</code></a></dt>
+      <dd>Apache-2.0</dd>
       <dt><a href="https://crates.io/crates/colorchoice/1.0.5"><code>colorchoice 1.0.5</code></a></dt>
       <dd>MIT OR Apache-2.0</dd>
       <dt><a href="https://crates.io/crates/const-oid/0.10.3"><code>const-oid 0.10.3</code></a></dt>
@@ -519,6 +531,8 @@
       <dd>MIT OR Apache-2.0</dd>
       <dt><a href="https://crates.io/crates/glob/0.3.4"><code>glob 0.3.4</code></a></dt>
       <dd>MIT OR Apache-2.0</dd>
+      <dt><a href="https://crates.io/crates/gpu-allocator/0.28.0"><code>gpu-allocator 0.28.0</code></a></dt>
+      <dd>MIT OR Apache-2.0</dd>
       <dt><a href="https://crates.io/crates/h2/0.4.21"><code>h2 0.4.21</code></a></dt>
       <dd>MIT</dd>
       <dt><a href="https://crates.io/crates/half/2.7.1"><code>half 2.7.1</code></a></dt>
@@ -526,6 +540,8 @@
       <dt><a href="https://crates.io/crates/hashbrown/0.12.3"><code>hashbrown 0.12.3</code></a></dt>
       <dd>MIT OR Apache-2.0</dd>
       <dt><a href="https://crates.io/crates/hashbrown/0.14.5"><code>hashbrown 0.14.5</code></a></dt>
+      <dd>MIT OR Apache-2.0</dd>
+      <dt><a href="https://crates.io/crates/hashbrown/0.16.1"><code>hashbrown 0.16.1</code></a></dt>
       <dd>MIT OR Apache-2.0</dd>
       <dt><a href="https://crates.io/crates/hashbrown/0.17.1"><code>hashbrown 0.17.1</code></a></dt>
       <dd>MIT OR Apache-2.0</dd>
@@ -681,6 +697,8 @@
       <dd>BSD-3-Clause</dd>
       <dt><a href="https://crates.io/crates/libc/0.2.191"><code>libc 0.2.191</code></a></dt>
       <dd>MIT OR Apache-2.0</dd>
+      <dt><a href="https://crates.io/crates/libloading/0.8.9"><code>libloading 0.8.9</code></a></dt>
+      <dd>ISC</dd>
       <dt><a href="https://crates.io/crates/libloading/0.9.1"><code>libloading 0.9.1</code></a></dt>
       <dd>ISC</dd>
       <dt><a href="https://crates.io/crates/libm/0.2.16"><code>libm 0.2.16</code></a></dt>
@@ -689,6 +707,14 @@
       <dd>MIT</dd>
       <dt><a href="https://crates.io/crates/libunftp/0.23.1"><code>libunftp 0.23.1</code></a></dt>
       <dd>Apache-2.0</dd>
+      <dt><a href="https://crates.io/crates/lightcraft-color/0.24.0"><code>lightcraft-color 0.24.0</code></a></dt>
+      <dd>MIT OR Apache-2.0</dd>
+      <dt><a href="https://crates.io/crates/lightcraft-denoise-core/0.24.0"><code>lightcraft-denoise-core 0.24.0</code></a></dt>
+      <dd>MIT OR Apache-2.0</dd>
+      <dt><a href="https://crates.io/crates/lightcraft-geom/0.24.0"><code>lightcraft-geom 0.24.0</code></a></dt>
+      <dd>MIT OR Apache-2.0</dd>
+      <dt><a href="https://crates.io/crates/lightcraft-raster/0.24.0"><code>lightcraft-raster 0.24.0</code></a></dt>
+      <dd>MIT OR Apache-2.0</dd>
       <dt><a href="https://crates.io/crates/litemap/0.8.3"><code>litemap 0.8.3</code></a></dt>
       <dd>Unicode-3.0</dd>
       <dt><a href="https://crates.io/crates/litrs/1.0.1"><code>litrs 1.0.1</code></a></dt>
@@ -748,6 +774,10 @@
       <dt><a href="https://crates.io/crates/multiversion/0.8.1"><code>multiversion 0.8.1</code></a></dt>
       <dd>MIT OR Apache-2.0</dd>
       <dt><a href="https://crates.io/crates/multiversion-macros/0.8.1"><code>multiversion-macros 0.8.1</code></a></dt>
+      <dd>MIT OR Apache-2.0</dd>
+      <dt><a href="https://crates.io/crates/naga/30.0.2"><code>naga 30.0.2</code></a></dt>
+      <dd>MIT OR Apache-2.0</dd>
+      <dt><a href="https://crates.io/crates/naga-types/30.0.2"><code>naga-types 30.0.2</code></a></dt>
       <dd>MIT OR Apache-2.0</dd>
       <dt><a href="https://crates.io/crates/ndarray/0.17.2"><code>ndarray 0.17.2</code></a></dt>
       <dd>MIT OR Apache-2.0</dd>
@@ -831,6 +861,8 @@
       <dd>Zlib OR Apache-2.0 OR MIT</dd>
       <dt><a href="https://crates.io/crates/objc2-media-toolbox/0.3.2"><code>objc2-media-toolbox 0.3.2</code></a></dt>
       <dd>Zlib OR Apache-2.0 OR MIT</dd>
+      <dt><a href="https://crates.io/crates/objc2-metal/0.3.2"><code>objc2-metal 0.3.2</code></a></dt>
+      <dd>Zlib OR Apache-2.0 OR MIT</dd>
       <dt><a href="https://crates.io/crates/objc2-quartz-core/0.3.2"><code>objc2-quartz-core 0.3.2</code></a></dt>
       <dd>Zlib OR Apache-2.0 OR MIT</dd>
       <dt><a href="https://crates.io/crates/objc2-security/0.3.2"><code>objc2-security 0.3.2</code></a></dt>
@@ -851,6 +883,8 @@
       <dd>MIT</dd>
       <dt><a href="https://crates.io/crates/option-ext/0.2.0"><code>option-ext 0.2.0</code></a></dt>
       <dd>MPL-2.0</dd>
+      <dt><a href="https://crates.io/crates/ordered-float/5.5.1"><code>ordered-float 5.5.1</code></a></dt>
+      <dd>MIT</dd>
       <dt><a href="https://crates.io/crates/ort/2.0.0-rc.15"><code>ort 2.0.0-rc.15</code></a></dt>
       <dd>MIT OR Apache-2.0</dd>
       <dt><a href="https://crates.io/crates/ort-sys/2.0.0-rc.15"><code>ort-sys 2.0.0-rc.15</code></a></dt>
@@ -887,6 +921,8 @@
       <dd>MIT</dd>
       <dt><a href="https://crates.io/crates/png/0.18.1"><code>png 0.18.1</code></a></dt>
       <dd>MIT OR Apache-2.0</dd>
+      <dt><a href="https://crates.io/crates/pollster/0.4.0"><code>pollster 0.4.0</code></a></dt>
+      <dd>Apache-2.0/MIT</dd>
       <dt><a href="https://crates.io/crates/polycool/0.4.0"><code>polycool 0.4.0</code></a></dt>
       <dd>MIT OR Apache-2.0</dd>
       <dt><a href="https://crates.io/crates/portable-atomic/1.15.0"><code>portable-atomic 1.15.0</code></a></dt>
@@ -899,6 +935,8 @@
       <dd>MIT OR Apache-2.0</dd>
       <dt><a href="https://crates.io/crates/precomputed-hash/0.1.1"><code>precomputed-hash 0.1.1</code></a></dt>
       <dd>MIT</dd>
+      <dt><a href="https://crates.io/crates/presser/0.3.1"><code>presser 0.3.1</code></a></dt>
+      <dd>MIT OR Apache-2.0</dd>
       <dt><a href="https://crates.io/crates/primal-check/0.3.4"><code>primal-check 0.3.4</code></a></dt>
       <dd>MIT OR Apache-2.0</dd>
       <dt><a href="https://crates.io/crates/proc-macro-crate/3.5.0"><code>proc-macro-crate 3.5.0</code></a></dt>
@@ -933,12 +971,16 @@
       <dd>MIT OR Apache-2.0</dd>
       <dt><a href="https://crates.io/crates/rand_core/0.6.4"><code>rand_core 0.6.4</code></a></dt>
       <dd>MIT OR Apache-2.0</dd>
+      <dt><a href="https://crates.io/crates/range-alloc/0.1.5"><code>range-alloc 0.1.5</code></a></dt>
+      <dd>MIT OR Apache-2.0</dd>
       <dt><a href="https://crates.io/crates/rav1e/0.8.1"><code>rav1e 0.8.1</code></a></dt>
       <dd>BSD-2-Clause</dd>
       <dt><a href="https://crates.io/crates/ravif/0.13.0"><code>ravif 0.13.0</code></a></dt>
       <dd>BSD-3-Clause</dd>
       <dt><a href="https://crates.io/crates/raw-window-handle/0.6.2"><code>raw-window-handle 0.6.2</code></a></dt>
       <dd>MIT OR Apache-2.0 OR Zlib</dd>
+      <dt><a href="https://crates.io/crates/raw-window-metal/1.1.0"><code>raw-window-metal 1.1.0</code></a></dt>
+      <dd>MIT OR Apache-2.0</dd>
       <dt><a href="https://crates.io/crates/rawpointer/0.2.1"><code>rawpointer 0.2.1</code></a></dt>
       <dd>MIT/Apache-2.0</dd>
       <dt><a href="https://crates.io/crates/rayon/1.12.0"><code>rayon 1.12.0</code></a></dt>
@@ -957,6 +999,8 @@
       <dd>MIT OR Apache-2.0</dd>
       <dt><a href="https://crates.io/crates/regex-syntax/0.8.12"><code>regex-syntax 0.8.12</code></a></dt>
       <dd>MIT OR Apache-2.0</dd>
+      <dt><a href="https://crates.io/crates/renderdoc-sys/1.1.0"><code>renderdoc-sys 1.1.0</code></a></dt>
+      <dd>MIT OR Apache-2.0</dd>
       <dt><a href="https://crates.io/crates/resvg/0.50.0"><code>resvg 0.50.0</code></a></dt>
       <dd>Apache-2.0 OR MIT</dd>
       <dt><a href="https://crates.io/crates/rfd/0.17.2"><code>rfd 0.17.2</code></a></dt>
@@ -969,6 +1013,8 @@
       <dd>MIT OR Apache-2.0</dd>
       <dt><a href="https://crates.io/crates/rusqlite/0.43.0"><code>rusqlite 0.43.0</code></a></dt>
       <dd>MIT</dd>
+      <dt><a href="https://crates.io/crates/rustc-hash/1.1.0"><code>rustc-hash 1.1.0</code></a></dt>
+      <dd>Apache-2.0/MIT</dd>
       <dt><a href="https://crates.io/crates/rustc-hash/2.1.3"><code>rustc-hash 2.1.3</code></a></dt>
       <dd>Apache-2.0 OR MIT</dd>
       <dt><a href="https://crates.io/crates/rustfft/6.4.1"><code>rustfft 6.4.1</code></a></dt>
@@ -1089,7 +1135,11 @@
       <dd>MIT</dd>
       <dt><a href="https://crates.io/crates/spin/0.9.9"><code>spin 0.9.9</code></a></dt>
       <dd>MIT</dd>
+      <dt><a href="https://crates.io/crates/spirv/0.4.0+sdk-1.4.341.0"><code>spirv 0.4.0+sdk-1.4.341.0</code></a></dt>
+      <dd>Apache-2.0</dd>
       <dt><a href="https://crates.io/crates/stable_deref_trait/1.2.1"><code>stable_deref_trait 1.2.1</code></a></dt>
+      <dd>MIT OR Apache-2.0</dd>
+      <dt><a href="https://crates.io/crates/static_assertions/1.1.0"><code>static_assertions 1.1.0</code></a></dt>
       <dd>MIT OR Apache-2.0</dd>
       <dt><a href="https://crates.io/crates/strength_reduce/0.2.4"><code>strength_reduce 0.2.4</code></a></dt>
       <dd>MIT OR Apache-2.0</dd>
@@ -1237,6 +1287,8 @@
       <dd>(MIT OR Apache-2.0) AND Unicode-3.0</dd>
       <dt><a href="https://crates.io/crates/unicode-segmentation/1.13.3"><code>unicode-segmentation 1.13.3</code></a></dt>
       <dd>MIT OR Apache-2.0</dd>
+      <dt><a href="https://crates.io/crates/unicode-width/0.2.3"><code>unicode-width 0.2.3</code></a></dt>
+      <dd>MIT OR Apache-2.0</dd>
       <dt><a href="https://crates.io/crates/unicode-xid/0.2.6"><code>unicode-xid 0.2.6</code></a></dt>
       <dd>MIT OR Apache-2.0</dd>
       <dt><a href="https://crates.io/crates/untrusted/0.9.0"><code>untrusted 0.9.0</code></a></dt>
@@ -1294,6 +1346,20 @@
       <dt><a href="https://crates.io/crates/webview2-com-sys/0.39.1"><code>webview2-com-sys 0.39.1</code></a></dt>
       <dd>MIT</dd>
       <dt><a href="https://crates.io/crates/weezl/0.1.12"><code>weezl 0.1.12</code></a></dt>
+      <dd>MIT OR Apache-2.0</dd>
+      <dt><a href="https://crates.io/crates/wgpu/30.0.2"><code>wgpu 30.0.2</code></a></dt>
+      <dd>MIT OR Apache-2.0</dd>
+      <dt><a href="https://crates.io/crates/wgpu-core/30.0.2"><code>wgpu-core 30.0.2</code></a></dt>
+      <dd>MIT OR Apache-2.0</dd>
+      <dt><a href="https://crates.io/crates/wgpu-core-deps-apple/30.0.2"><code>wgpu-core-deps-apple 30.0.2</code></a></dt>
+      <dd>MIT OR Apache-2.0</dd>
+      <dt><a href="https://crates.io/crates/wgpu-core-deps-windows-linux-android/30.0.2"><code>wgpu-core-deps-windows-linux-android 30.0.2</code></a></dt>
+      <dd>MIT OR Apache-2.0</dd>
+      <dt><a href="https://crates.io/crates/wgpu-hal/30.0.2"><code>wgpu-hal 30.0.2</code></a></dt>
+      <dd>MIT OR Apache-2.0</dd>
+      <dt><a href="https://crates.io/crates/wgpu-naga-bridge/30.0.2"><code>wgpu-naga-bridge 30.0.2</code></a></dt>
+      <dd>MIT OR Apache-2.0</dd>
+      <dt><a href="https://crates.io/crates/wgpu-types/30.0.2"><code>wgpu-types 30.0.2</code></a></dt>
       <dd>MIT OR Apache-2.0</dd>
       <dt><a href="https://crates.io/crates/winapi-util/0.1.11"><code>winapi-util 0.1.11</code></a></dt>
       <dd>Unlicense OR MIT</dd>

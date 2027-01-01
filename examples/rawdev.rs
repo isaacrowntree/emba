@@ -180,11 +180,11 @@ fn profile(files: &[String]) {
         let o = emba::media::read_meta(p).map(|m| m.orientation).unwrap_or(1);
         let edit = Edit::default();
         let img = span("render_decoded full (lens, no edit)", || {
-            render_decoded(p, Decoded { image: d.image, orientation: o, developed: true, gain: None }, &edit)
+            render_decoded(p, Decoded { image: d.image, orientation: o, developed: true, fine: false, straight: false, gain: None }, &edit)
         });
         let _ = span("encode_jpeg q88 full", || emba::preview::encode_jpeg(&img, 88).unwrap());
         let himg = span("render_decoded half (lens, no edit)", || {
-            render_decoded(p, Decoded { image: hd.image, orientation: o, developed: true, gain: None }, &edit)
+            render_decoded(p, Decoded { image: hd.image, orientation: o, developed: true, fine: false, straight: false, gain: None }, &edit)
         });
         let _ = span("encode_jpeg q88 half", || emba::preview::encode_jpeg(&himg, 88).unwrap());
         let _ = span("render_sized 8192 (fit cached, all of it)", || {
@@ -305,7 +305,11 @@ fn identity(dir: &Path, files: &[String]) {
         let name = p.file_stem().unwrap().to_string_lossy().to_string();
         let d = rawdev::develop_with(p, emba::develop::FULL, Some(Route::CraftRaw)).unwrap();
         let o = emba::media::read_meta(p).map(|m| m.orientation).unwrap_or(1);
-        let r = render_decoded(p, Decoded { image: d.image.clone(), orientation: o, developed: true, gain: None }, &Edit::default());
+        let r = render_decoded(
+            p,
+            Decoded { image: d.image.clone(), orientation: o, developed: true, fine: false, straight: false, gain: None },
+            &Edit::default(),
+        );
         for (tag, img) in [("develop", &d.image), ("render", &r)] {
             let file = dir.join(format!("{name}_{tag}.rgb"));
             let head = format!("{}x{}\n", img.width(), img.height());
@@ -384,7 +388,8 @@ fn main() {
             continue;
         };
         let t_cam = t.elapsed();
-        let old = render_decoded(p, Decoded { image: cam, orientation: o, developed: false, gain: None }, &edit);
+        let old =
+            render_decoded(p, Decoded { image: cam, orientation: o, developed: false, fine: false, straight: false, gain: None }, &edit);
         println!(
             "== {name} ({}x{}, orientation {o}); camera picture decoded in {:.0} ms",
             old.width(),
@@ -420,7 +425,11 @@ fn main() {
             let _ = rawdev::develop_with(p, full, Some(route));
             let t_cached = t2.elapsed();
             let m = &d.model;
-            let new = render_decoded(p, Decoded { image: d.image, orientation: o, developed: true, gain: None }, &edit);
+            let new = render_decoded(
+                p,
+                Decoded { image: d.image, orientation: o, developed: true, fine: false, straight: false, gain: None },
+                &edit,
+            );
             let t_all = t.elapsed();
             // Below full size the two can round a pixel apart, and a reduced preview (Sony's 1616×1080)
             // isn't quite the frame's aspect: compare at the camera picture's size.

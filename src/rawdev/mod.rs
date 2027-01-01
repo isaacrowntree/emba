@@ -28,10 +28,14 @@
 //! Settings `develop_from_raw` (on by default) switches it; `EMBA_RAW_DEVELOP=0|1` overrides
 //! the setting (tests, comparisons).
 
+pub mod adobe;
 pub mod demosaic;
+pub mod denoise;
 pub mod fit;
+pub mod glossy;
 pub mod merge;
 pub mod sensor;
+pub mod studio;
 
 use image::{GrayImage, RgbImage};
 use rayon::prelude::*;
@@ -199,6 +203,253 @@ fn nr_for(iso: u32) -> (f32, f32, usize) {
         1601..=6400 => (0.30, 0.65, 3),
         _ => (0.40, 0.75, 4),
     }
+}
+
+/// The colour a raw is drawn in.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, clap::ValueEnum, serde::Serialize, schemars::JsonSchema)]
+#[serde(rename_all = "kebab-case")]
+pub enum Colour {
+    /// The camera's own, matched photo by photo (ADR 0023).
+    #[default]
+    Camera,
+    /// Lightroom's default, from the Adobe files on this computer (Sony A7 V so far).
+    AdobeColor,
+}
+
+/// How [`develop_as`] differs from a plain develop.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct How {
+    pub denoise: Option<denoise::Denoise>,
+    pub colour: Colour,
+    /// The studio finish ([`glossy`]), in Adobe Color.
+    pub glossy: bool,
+    /// The person's own skin for it ([`skin_of`]); None: as each photo has it.
+    pub skin: Option<glossy::Skin>,
+}
+
+impl How {
+    /// The studio finish as it was tuned: on the raw denoised with most of its noise out and its detail given back.
+    pub fn studio(skin: Option<glossy::Skin>) -> How {
+        let denoise = denoise::Denoise { method: denoise::Method::RawNind, amount: 0.75, detail: 0.5 };
+        How { denoise: Some(denoise), colour: Colour::AdobeColor, glossy: true, skin }
+    }
+}
+
+/// The photo developed from its sensor data as `how` says. An error says why it can't be; the plain
+/// picture is never given in its place. With what the studio finish did, when it was asked for.
+pub fn develop_as(path: &Path, max: u32, how: How) -> anyhow::Result<(RgbImage, Option<glossy::Report>)> {
+    use anyhow::Context;
+    if merge::set_of(path).is_some() {
+        anyhow::bail!("this frame belongs to a set the camera shot to be merged, and is developed with it");
+    }
+    let mut m = sensor::read(path).context("its sensor data can't be read here")?;
+    let wb = m.wb;
+    let iso = crate::media::read_meta(path).and_then(|m| m.iso).unwrap_or(100);
+    let mut chroma = nr_for(iso).2;
+    if let Some(d) = how.denoise {
+        m = timed("denoise", || denoise::clean(&m, d))?;
+        chroma = 0;
+    }
+    if how.glossy && how.colour != Colour::AdobeColor {
+        anyhow::bail!("the studio finish is made in Adobe Color");
+    }
+    match how.colour {
+        Colour::Camera => {
+            let model = match cached_model(path, Route::CraftRaw) {
+                Some(model) => model,
+                None => {
+                    from_sensor(path, FIT_LONG, 0).context("it can't be developed from its sensor data")?;
+                    cached_model(path, Route::CraftRaw).context("the camera match can't be fitted")?
+                }
+            };
+            Ok((develop_mosaic(path, &m, &model, max, chroma, false).0, None))
+        }
+        Colour::AdobeColor => {
+            let look = adobe::Look::load(&adobe::camera(path).context("it doesn't name its camera")?, wb)?;
+            if how.glossy {
+                let (image, report) = timed("studio finish", || develop_glossy(path, &m, &look, max, chroma, how.skin))?;
+                // An export's own picture serves for looking at, too: nobody waits for it to be made again.
+                if max as usize >= m.w.max(m.h) && how == How::studio(how.skin) {
+                    timed("kept for looking at", || studio::keep_made(path, studio::Studio { skin: how.skin }, &image, &report));
+                }
+                return Ok((image, Some(report)));
+            }
+            Ok((timed("Adobe Color", || develop_adobe(path, &m, &look, max, chroma)), None))
+        }
+    }
+}
+
+fn develop_adobe(path: &Path, m: &sensor::Mosaic, look: &adobe::Look, max: u32, chroma: usize) -> RgbImage {
+    let half = half_serves(max, m.w.max(m.h));
+    let dev = demosaic::Developer::new(m, if half { demosaic::Mode::Half } else { demosaic::Mode::Full }, chroma);
+    let (w, h) = (dev.width as usize, dev.height as usize);
+    let vig = Vignette::of(path, w as f32 / h as f32);
+    let mut out = RgbImage::new(dev.width, dev.height);
+    let mut y = 0;
+    while y < dev.height {
+        let y1 = (y + BAND).min(dev.height);
+        let rows = dev.rows(y, y1);
+        let band = &mut out.as_mut()[y as usize * w * 3..][..rows.len()];
+        band.par_chunks_mut(w * 3).zip(rows.par_chunks(w * 3)).enumerate().for_each(|(j, (d, s))| {
+            let v = (y as usize + j) as f32 + 0.5;
+            for (x, (o, p)) in d.as_chunks_mut::<3>().0.iter_mut().zip(s.as_chunks::<3>().0).enumerate() {
+                // Vignetting is corrected before the profile, and left for the lens step to do ([`write_rows`]).
+                let gain = vig.as_ref().map_or(1.0, |g| g.gain((x as f32 + 0.5) / w as f32, v / h as f32));
+                let c = look.apply(p.map(|c| c * gain));
+                *o = c.map(|c| (vig.as_ref().map_or(c, |g| g.divide(c, gain)) * 255.0 + 0.5).clamp(0.0, 255.0) as u8);
+            }
+        });
+        y = y1;
+    }
+    crate::preview::fit(out, max)
+}
+
+/// The skin of the person in `photos` as their camera drew it (its own picture, not our develop): the middle of them.
+pub fn skin_of(photos: &[std::path::PathBuf]) -> anyhow::Result<glossy::Skin> {
+    use anyhow::Context;
+    let engine = crate::faces::Engine::load().context("faces can't be found here: emba components --install --only face-models")?;
+    let mut all = vec![];
+    for p in photos {
+        let img = crate::preview::decode(p, FIND).with_context(|| format!("{} can't be read", p.display()))?;
+        let faces = outlines(&engine, &img)?;
+        all.push(glossy::Skin::of(&img, &faces).with_context(|| format!("no face with skin to measure in {}", p.display()))?);
+    }
+    glossy::Skin::middle(&all).context("no photo to take the skin from")
+}
+
+/// Every face's outline and lips, in fractions of the picture.
+fn outlines(engine: &crate::faces::Engine, img: &RgbImage) -> anyhow::Result<Vec<crate::faces::Regions>> {
+    let (w, h) = (img.width() as f32, img.height() as f32);
+    let share = |v: &[[f32; 2]]| v.iter().map(|p| [p[0] / w, p[1] / h]).collect::<Vec<_>>();
+    let found = engine.skin_faces(img)?.into_iter().filter_map(|f| f.regions);
+    Ok(found
+        .map(|r| crate::faces::Regions {
+            contour: share(&r.contour),
+            lips: share(&r.lips),
+            eyes: [share(&r.eyes[0]), share(&r.eyes[1])],
+            ..r
+        })
+        .collect())
+}
+
+/// Long edge of the picture the person and their face are found in.
+const FIND: u32 = 2048;
+
+/// [`develop_adobe`] with the studio finish. The lens is corrected in it, so not again after.
+fn develop_glossy(
+    path: &Path,
+    m: &sensor::Mosaic,
+    look: &adobe::Look,
+    max: u32,
+    chroma: usize,
+    skin: Option<glossy::Skin>,
+) -> anyhow::Result<(RgbImage, glossy::Report)> {
+    use crate::{faces, masks, preview};
+    use anyhow::Context;
+    let orientation = crate::media::read_meta(path).map(|m| m.orientation).unwrap_or(1);
+    let upright = timed("small picture", || {
+        let small = preview::orient(develop_adobe(path, m, look, FIND, chroma), orientation);
+        crate::lens::apply(path, crate::lens::LensMode::Auto, small, true, preview::Layer::Light, true)
+    });
+    let t = std::time::Instant::now();
+    let found = masks::finished(|| {
+        let person = masks::mask(&upright, masks::Concept::Person, None);
+        person.or_else(|| masks::mask(&upright, masks::Concept::Subject, None))
+    });
+    let mask = found.context("the person can't be cut out here: emba components --install --only person-cutout")?.mask;
+    let engine = faces::Engine::load().context("faces can't be found here: emba components --install --only face-models")?;
+    let faces = outlines(&engine, &upright)?;
+    tracing::debug!("rawdev: person and faces {} ms", t.elapsed().as_millis());
+
+    let t = std::time::Instant::now();
+    let half = half_serves(max, m.w.max(m.h));
+    let dev = demosaic::Developer::new(m, if half { demosaic::Mode::Half } else { demosaic::Mode::Full }, chroma);
+    let (w, h) = (dev.width as usize, dev.height as usize);
+    let mut px = Vec::with_capacity(w * h);
+    let mut y = 0;
+    while y < dev.height {
+        let y1 = (y + BAND).min(dev.height);
+        px.extend_from_slice(dev.rows(y, y1).as_chunks::<3>().0);
+        y = y1;
+    }
+    // The lens first: colours a lens laid beside each other would be fringes on every edge found here.
+    if let Some(c) = crate::lens::raw_correction(path, w as f64 / h as f64) {
+        px = crate::lens::correct_linear(&px, w, h, &c);
+    }
+    px.par_iter_mut().for_each(|p| *p = p.map(|c| c.clamp(0.0, 1.0)));
+    let (mut px, uw, uh) = turned(px, w, h, orientation);
+    tracing::debug!("rawdev: demosaic, lens, turn {} ms", t.elapsed().as_millis());
+    // Fingers, heels and laces want a closer look than the whole photo allows.
+    let close = masks::onnx::available();
+    let mask = if close {
+        let t = std::time::Instant::now();
+        let near = crate::backdrop::closer(&px, uw, uh, &|p| look.apply(p));
+        let mask = crate::backdrop::close_up(&near, &mask, masks::onnx::cut);
+        tracing::debug!("closer look at the outline in {} ms", t.elapsed().as_millis());
+        mask
+    } else {
+        mask
+    };
+    let card = look.for_card();
+    let finish = |px: &mut Vec<[f32; 3]>, moved| {
+        glossy::finish(px, uw, uh, &glossy::Found { mask: &mask, close, faces: &faces, moved }, skin, &|p| look.apply(p), Some(&card))
+    };
+    let photo = px.clone();
+    let mut report = finish(&mut px, None)?;
+    // A hard edge the photo doesn't have may be a hand that moved. What is made of it so is kept if it measures right:
+    // where nothing moved it would only be a guess.
+    if !report.edges.ok && report.edges.torn > 0.0 {
+        let mut again = photo;
+        match finish(&mut again, Some(report.edges.at)) {
+            Ok(r) if r.edges.ok => {
+                tracing::debug!("rawdev: a hand moved, its edge is made soft");
+                (px, report) = (again, r);
+            }
+            Ok(_) => tracing::debug!("rawdev: made soft the edge is no better, and stays"),
+            Err(why) => tracing::debug!("rawdev: {why}"),
+        }
+    }
+    // The turn back: a quarter turn's is the other one, the rest undo themselves.
+    let (px, _, _) = turned(
+        px,
+        uw,
+        uh,
+        match orientation {
+            6 => 8,
+            8 => 6,
+            o => o,
+        },
+    );
+    let mut out = RgbImage::new(w as u32, h as u32);
+    out.as_mut().as_chunks_mut::<3>().0.par_iter_mut().zip(px).enumerate().for_each(|(k, (o, p))| {
+        // A clean backdrop has no grain to hide 8-bit steps: half a step of noise does.
+        let n = ((k as u32).wrapping_mul(0x9E37_79B9) ^ (k as u32 >> 7)).wrapping_mul(0x85EB_CA6B);
+        let n = (n ^ (n >> 15)) as f32 / u32::MAX as f32;
+        *o = p.map(|c| (c * 255.0 + n).clamp(0.0, 255.0) as u8);
+    });
+    Ok((preview::fit(out, max), report))
+}
+
+/// Pixels turned as EXIF orientation `o` says, with their new width and height.
+fn turned(px: Vec<[f32; 3]>, w: usize, h: usize, o: u16) -> (Vec<[f32; 3]>, usize, usize) {
+    if o <= 1 || o > 8 {
+        return (px, w, h);
+    }
+    let (tw, th) = if o >= 5 { (h, w) } else { (w, h) };
+    let from = |x: usize, y: usize| match o {
+        2 => (w - 1 - x, y),
+        3 => (w - 1 - x, h - 1 - y),
+        4 => (x, h - 1 - y),
+        5 => (y, x),
+        6 => (y, h - 1 - x),
+        7 => (w - 1 - y, h - 1 - x),
+        _ => (w - 1 - y, x),
+    };
+    let out = (0..tw * th).into_par_iter().map(|k| {
+        let (x, y) = from(k % tw, k / tw);
+        px[y * w + x]
+    });
+    (out.collect(), tw, th)
 }
 
 /// [`develop`] without the switch or the memory, on a chosen route (None: the first that works).
@@ -677,7 +928,7 @@ pub fn half_serves(max: u32, long: usize) -> bool {
 }
 
 /// Log how long a step of a develop took (`EMBA_LOG=debug`).
-fn timed<T>(what: &str, f: impl FnOnce() -> T) -> T {
+pub(crate) fn timed<T>(what: &str, f: impl FnOnce() -> T) -> T {
     let t = std::time::Instant::now();
     let v = f();
     tracing::debug!("rawdev: {what} {:.0} ms", t.elapsed().as_secs_f64() * 1e3);

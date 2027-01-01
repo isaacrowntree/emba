@@ -13,6 +13,9 @@
     apply: (id: string, name: string) => void;
     amount: (pct: number, commit: boolean) => void;
     profile: (p: Profile) => void;
+    /** The studio finish as the starting picture (choosing a profile takes it off). */
+    studio: () => void;
+    studioBusy: boolean;
   };
 </script>
 
@@ -109,8 +112,10 @@
   {#if open}
     <div class="seg profiles" role="group" aria-label="Profile">
       {#each PROFILES as [id, label, tip] (id)}
-        <button type="button" data-profile={id} aria-pressed={(hooks.edit.profile ?? "matched") === id} title={tip} onclick={() => hooks.profile(id)}>{label}</button>
+        <button type="button" data-profile={id} aria-pressed={!hooks.edit.studio && (hooks.edit.profile ?? "matched") === id} title={tip} onclick={() => hooks.profile(id)}>{label}</button>
       {/each}
+      <button type="button" id="develop-studio" aria-pressed={!!hooks.edit.studio} aria-busy={hooks.studioBusy} onclick={() => hooks.studio()}
+        title="For a person in front of a backdrop: the backdrop cleaned, the noise taken out, the face and skin lit as for a magazine. Made on the graphics card the first time, which takes some seconds">{hooks.studioBusy && hooks.edit.studio ? "Making…" : "Studio finish"}</button>
     </div>
     <h4>Built-in</h4>
     <ul class="list">{#each built as l (l.id)}{@render look(l)}{/each}</ul>

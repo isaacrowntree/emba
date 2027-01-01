@@ -144,6 +144,23 @@ pub struct Suggestion {
     pub by: String,
     /// When (seconds since 1970, UTC).
     pub at: i64,
+    /// A crop (x, y, width, height), proposed only where the owner hasn't cropped (`autocrop`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[specta(optional)]
+    pub crop: Option<[f32; 4]>,
+    /// The studio finish.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[specta(optional)]
+    pub studio: Option<crate::rawdev::studio::Studio>,
+}
+
+impl Suggestion {
+    /// `now` with this applied. Anything of the owner's own frame stays.
+    pub fn onto(&self, now: &Edit) -> Edit {
+        let e = self.look.onto(now);
+        let (crop, studio) = (e.crop.or(self.crop), self.studio.or(e.studio));
+        Edit { crop, studio, ..e }.sanitize()
+    }
 }
 
 /// A photo's suggestion and whether it is stale.
@@ -195,11 +212,48 @@ pub fn suggest(file: &Path, look: &Look, reason: &str, by: &str) -> Result<Sugge
         geometry: now.geometry_of(),
         by: by.to_string(),
         at: chrono::Utc::now().timestamp(),
+        crop: None,
+        studio: None,
     };
     let mut m = load(&root);
     m.insert(rel, s.clone());
     save(&root, &m)?;
     Ok(s)
+}
+
+/// The studio finish for a photo, with a crop where its frame has room to spare and isn't the owner's own.
+pub fn studio(file: &Path, studio: crate::rawdev::studio::Studio, made: &crate::rawdev::glossy::Report, crop: bool) -> Suggestion {
+    let now = super::effective_edit(file);
+    let untouched = now.crop.is_none() && now.angle == 0.0 && now.quarter == 0;
+    let crop = made.framed.filter(|_| crop && untouched).and_then(|f| f.crop());
+    let mut reason = String::from("studio finish");
+    match crop {
+        Some([_, _, w, _]) => reason += &format!(", cropped to {:.0}% of the frame's width", w * 100.0),
+        None if !untouched => reason += ", your crop kept",
+        None => reason += ", the whole frame",
+    }
+    let look_at: Vec<&str> = made.edges.faults().into_iter().filter(|_| !made.edges.ok).chain(made.dull()).collect();
+    if !look_at.is_empty() {
+        let [x, y] = made.edges.at;
+        reason += &format!(". Look at {:.0}% across, {:.0}% down: {}", x * 100.0, y * 100.0, look_at.join(", "));
+    }
+    let (by, at) = ("auto".into(), chrono::Utc::now().timestamp());
+    Suggestion { look: Look::default(), reason, geometry: now.geometry_of(), by, at, crop, studio: Some(studio) }
+}
+
+/// Store suggestions made elsewhere, all in one write (each replaces any earlier one).
+pub fn store(all: &[(PathBuf, Suggestion)]) -> Result<()> {
+    let mut by_library: BTreeMap<PathBuf, Vec<(String, &Suggestion)>> = BTreeMap::new();
+    for (file, s) in all {
+        let (root, rel) = key_of(file)?;
+        by_library.entry(root).or_default().push((rel, s));
+    }
+    for (root, of) in by_library {
+        let mut m = load(&root);
+        m.extend(of.into_iter().map(|(k, s)| (k, s.clone())));
+        save(&root, &m)?;
+    }
+    Ok(())
 }
 
 /// Put a suggestion back as it was (undoing an apply or a dismiss).
@@ -225,7 +279,7 @@ pub fn get(file: &Path) -> Option<SuggestionStatus> {
 /// The photo's effective edit with its suggestion applied (for `render --suggested` and the loupe's
 /// before/after), whether stale or not.
 pub fn preview(file: &Path) -> Option<Edit> {
-    get(file).map(|st| st.suggestion.look.onto(&super::effective_edit(file)))
+    get(file).map(|st| st.suggestion.onto(&super::effective_edit(file)))
 }
 
 /// What [`apply`] did.
@@ -249,7 +303,7 @@ pub fn apply(file: &Path) -> Result<Applied> {
         bail!("the suggestion is stale: the crop or straighten changed since it was made (suggest again)");
     }
     let before = super::effective_edit(file);
-    let after = st.suggestion.look.onto(&before);
+    let after = st.suggestion.onto(&before);
     let what = super::save_edit(file, &after)?;
     dismiss(file)?;
     Ok(Applied { file: file.to_path_buf(), before, suggestion: st.suggestion, what })
@@ -585,6 +639,11 @@ pub fn see(file: &Path, faces: &[crate::faces::Face], size: u32) -> Option<Seen>
 /// [`see`] with a given edit (`render --suggested` sees the suggestion).
 pub fn see_with(file: &Path, edit: &Edit, faces: &[crate::faces::Face], size: u32) -> Option<Seen> {
     let image = super::render_sized(file, edit, &super::export::Size::LongEdge { px: size })?;
+    Some(see_image(file, edit, faces, image))
+}
+
+/// [`see_with`] on a picture already rendered from the edit.
+pub fn see_image(file: &Path, edit: &Edit, faces: &[crate::faces::Face], image: image::RgbImage) -> Seen {
     // Faces are found in the upright photo; the edit's quarter turns come before its straighten and
     // crop (`render_decoded`), so the boxes turn with them, and so does the aspect they're mapped in.
     let q = edit.quarter % 4;
@@ -597,7 +656,7 @@ pub fn see_with(file: &Path, edit: &Edit, faces: &[crate::faces::Face], size: u3
     let marked = !marked_now.is_empty();
     let subjects = if marked { marked_now } else { subjects_of(&boxes, image.width() as f32 / image.height().max(1) as f32) };
     let stats = stats(&image, &subjects);
-    Some(Seen { edit: edit.clone(), image, subjects, marked, faces: boxes, stats })
+    Seen { edit: edit.clone(), image, subjects, marked, faces: boxes, stats }
 }
 
 /// `suggest-edit --auto`: the default look for a photo from what [`see`] measures.
@@ -1199,6 +1258,42 @@ mod tests {
         // Dismiss forgets it.
         assert!(dismiss(&jpg).unwrap().is_some());
         assert!(get(&jpg).is_none() && dismiss(&jpg).unwrap().is_none());
+    }
+
+    /// The studio finish comes with a crop only where the owner has none; applied it is one change, and undone both go.
+    #[test]
+    fn a_studio_suggestion_crops_only_an_uncropped_photo() {
+        use crate::rawdev::{glossy, studio::Studio};
+        let (_t, _lib, jpg) = library();
+        let skin = glossy::Skin { light: 60.0, strength: 30.0, hue: 52.0 };
+        let edges = crate::backdrop::Edges {
+            halo: 0.0,
+            fringe: 0.0,
+            eaten: 0.0,
+            smeared: 0.0,
+            torn: 99.0,
+            lines: 0.0,
+            stained: 0.0,
+            patchy: 0.0,
+            at: [0.5, 0.25],
+            ok: false,
+        };
+        let framed = Some(crate::develop::autocrop::Framed { person: [0.4, 0.2, 0.65, 0.85], face: Some([0.49, 0.22, 0.55, 0.29]) });
+        let made = glossy::Report { face_ev: 0.0, backdrop_ev: 0.0, skin, edges, shape: None, framed };
+        let with = Studio { skin: Some(skin) };
+        let s = studio(&jpg, with, &made, true);
+        assert!(s.crop.is_some() && s.reason.contains("Look at 50% across, 25% down"), "{}", s.reason);
+        assert!(studio(&jpg, with, &made, false).crop.is_none());
+        store(&[(jpg.clone(), s.clone())]).unwrap();
+        let a = apply(&jpg).unwrap();
+        let now = crate::develop::edit_for(&jpg);
+        assert_eq!((now.crop, now.studio), (s.crop, Some(with)));
+        assert!(a.what.contains("2") || a.what.contains("Studio"), "{}", a.what);
+        assert!(a.before.crop.is_none() && a.before.studio.is_none());
+        // Cropped by now: that crop stays.
+        let again = studio(&jpg, with, &made, true);
+        assert!(again.crop.is_none() && again.reason.contains("your crop kept"), "{}", again.reason);
+        assert_eq!(again.onto(&now).crop, now.crop);
     }
 
     /// The agent's half never touches geometry: crop/angle in its JSON are refused.

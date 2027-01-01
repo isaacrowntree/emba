@@ -170,6 +170,7 @@ The error object, `error`:
 | [`emba editors`](#editors) | one object | no |
 | [`emba look`](#look) | one object | yes, no dry run: writes only small previews into a new temporary folder (or --out); the library isn't changed |
 | [`emba suggest-edit`](#suggest-edit) | one object | yes, `--dry-run` |
+| [`emba suggest-studio`](#suggest-studio) | one object | yes, `--dry-run` |
 | [`emba looks list`](#looks-list) | one object | no |
 | [`emba looks apply`](#looks-apply) | one object | yes, `--dry-run` |
 | [`emba looks save`](#looks-save) | one object | yes, `--dry-run` |
@@ -1629,6 +1630,21 @@ Besides `schema` and `command`:
 | `reason` | string |  |
 
 
+### suggest-studio
+
+`emba suggest-studio --json`: one object. `suggest-studio --json`.
+
+Besides `schema` and `command`:
+
+| field | type | |
+|---|---|---|
+| `cropped` | integer | Of those, how many with a crop. |
+| `dry_run` | boolean |  |
+| `failed` | integer |  |
+| `photos` | array of StudioRow |  |
+| `suggested` | integer |  |
+
+
 ### looks-list
 
 `emba looks list --json`: one object. `looks list --json`.
@@ -1718,8 +1734,11 @@ Besides `schema` and `command`:
 | field | type | |
 |---|---|---|
 | `check` | Check or null (may be absent) | The keep-out check (with --suggested, or --check). |
+| `colour` | Colour | The colour the raw was drawn in (--colour). |
+| `denoised` | Method or null (may be absent) | How the raw was denoised (--denoise). |
 | `file` | string |  |
 | `gain_map` | boolean | The file carries an HDR gain map (--hdr, and the photo has light above white to show). |
+| `glossy` | Report or null (may be absent) | What the studio finish did, and how its edges measure (--glossy). |
 | `height` | integer |  |
 | `keepouts` | array of Ellipse | The face keep-outs in the rendered frame's coordinates. |
 | `out` | string |  |

@@ -18,7 +18,7 @@
   import { app } from "../lib/state.svelte";
   import { marks as markStore } from "../lib/marks.svelte";
   import { commands, events, COPY_TOOLS, SLIDERS, type LensReport, type Step_Serialize, type Tool as CopyTool, type ToolMade } from "../lib/bindings";
-  import { developedUrl, gainUrl, thumbUrl } from "../lib/api";
+  import { developedUrl, gainUrl, studioUrl, thumbUrl } from "../lib/api";
   import { tileRung as gridRung } from "../lib/thumbsrc";
   import { preload, stampOf } from "../lib/editstamps.svelte"; // stream D2: previews show the edit
   import { FLAG_WORDS, LABEL_COLORS, fmtBytes, fmtN, kbd, plural, stars, store } from "../lib/format";
@@ -296,21 +296,35 @@
   // when they settle.
   let glMerge = "0,0,0,0";
   const mergeOf = (e: Edit) => [e.merge_ghost, e.merge_smooth, e.merge_highlights, e.merge_shadows].map((v) => Math.round(v ?? 0)).join(",");
-  const sourceUrl = (s: Shot, w: number, p: Profile) => (p === "camera_jpeg" ? thumbUrl(s.view, w) : developedUrl(s.view, w, isMerged(s) ? glMerge : undefined));
+  // The studio finish (ADR 0035) is a source of its own, whatever the profile: `glStudio` is its skin as the
+  // address has it (`Studio::query`), null without it. It follows what is drawn: a suggestion shown, else the edit.
+  let glStudio: string | null = null;
+  const studioOf = (e: Edit): string | null => (e.studio ? (e.studio.skin ? [e.studio.skin.light, e.studio.skin.strength, e.studio.skin.hue].join(",") : "own") : null);
+  let studioBusy = $state(false);
+  const sourceUrl = (s: Shot, w: number, p: Profile) => glStudio ? studioUrl(s.view, w, glStudio) : (p === "camera_jpeg" ? thumbUrl(s.view, w) : developedUrl(s.view, w, isMerged(s) ? glMerge : undefined));
   function loadGlSource(s: Shot, p: Profile) {
+    const st = glStudio = untrack(() => studioOf(drawnEdit()));
+    studioBusy = !!st;
     const im = new Image();
     im.crossOrigin = "anonymous";
     glMerge = untrack(() => (editFor === s ? mergeOf(edit) : "0,0,0,0"));
     im.src = sourceUrl(s, 2560, p); // as exports start (ADR 0023)
     glProfile = p;
     glFullFor = null; glFullAsked = null;
+    im.onerror = () => {
+      if (shot !== s || glStudio !== st || !st) return;
+      studioBusy = false;
+      // The preview command makes the same picture, and says why it can't.
+      commands.developPreview(s.view, { ...NO_EDIT, ...untrack(drawnEdit) } as Edit, 400).catch((e) => { if (shot === s) say.fail("make the studio finish", e); });
+    };
     im.onload = () => {
-      if (shot !== s || !gl || glProfile !== p) return;
+      if (shot !== s || !gl || glProfile !== p || glStudio !== st) return;
+      studioBusy = false;
       try { gl.setImage(im); gl.setLens(null); gl.setMatte(null); gl.setSkin(null); skinFor = null; gl.setGain(null); hdrReady = false; lensCorr = null; glShot = s; queueRender(); } catch { glFailed = true; queueRender(); }
       loadGain(s, p);
       matteKey = ""; // the person matte follows (the effect below)
-      // Lens correction table for this photo (lib/glens.ts); none until it arrives.
-      commands.lensCorrection(s.view, im.naturalWidth, im.naturalHeight, p).then((c) => { if (shot === s && gl && glProfile === p) { gl.setLens(c); lensCorr = c; queueRender(); } }).catch(() => {});
+      // Lens correction table for this photo (lib/glens.ts); none until it arrives. The studio finish has it done.
+      if (!st) commands.lensCorrection(s.view, im.naturalWidth, im.naturalHeight, p).then((c) => { if (shot === s && gl && glProfile === p && !glStudio) { gl.setLens(c); lensCorr = c; queueRender(); } }).catch(() => {});
       dustShow(s);
     };
   }
@@ -321,12 +335,12 @@
   let hdrReady = $state(false);
   let hdrOn = $state(true);
   function loadGain(s: Shot, p: Profile) {
-    if (p !== "matched" || gpuKind !== "webgpu") return;
+    if (p !== "matched" || glStudio || gpuKind !== "webgpu") return;
     const g = new Image();
     g.crossOrigin = "anonymous";
     g.src = gainUrl(s.view, 2560, isMerged(s) ? glMerge : undefined);
     g.onload = () => {
-      if (shot !== s || !gl || glProfile !== p || glFullFor === s) return;
+      if (shot !== s || !gl || glProfile !== p || glFullFor === s || glStudio) return;
       gl.setGain(g);
       hdrReady = gl.hdrAvailable;
       queueRender();
@@ -353,8 +367,9 @@
     queueRender();
   }
   $effect(() => {
-    const p = edit.profile ?? "matched";
-    untrack(() => { if (gl && !glFailed && developing && editable && editFor === shot && p !== glProfile) loadGlSource(shot, p); });
+    const e = showSuggestion && suggestion ? suggestion.edit : edit;
+    const p = e.profile ?? "matched", st = studioOf(e as Edit);
+    untrack(() => { if (gl && !glFailed && developing && editable && editFor === shot && (p !== glProfile || st !== glStudio)) loadGlSource(shot, p); });
   });
   // A merged set's Merge sliders: the source merged again once they've rested a moment.
   let mergeTimer: ReturnType<typeof setTimeout> | undefined;
@@ -370,7 +385,7 @@
     untrack(() => {
       commitCrop();
       flushSave();
-      if (s !== lastShot) { lastShot = s; origin = null; edit = { ...NO_EDIT }; editFor = null; crop = [0, 0, 1, 1]; devSrc = null; before = false; history = []; sizeNote = null; spotSel = -1; orient = 1; lensCorr = null; suggestion = null; showSuggestion = false; subjects = []; subjectsFor = null; subjSel = -1; lookApplied = null; }
+      if (s !== lastShot) { lastShot = s; origin = null; edit = { ...NO_EDIT }; editFor = null; crop = [0, 0, 1, 1]; devSrc = null; before = false; history = []; sizeNote = null; spotSel = -1; orient = 1; lensCorr = null; suggestion = null; showSuggestion = showSuggestion && !!s.suggestion; subjects = []; subjectsFor = null; subjSel = -1; lookApplied = null; }
     });
     if (!developing || !editable) { devSrc = null; return; }
     glShot = null;
@@ -465,7 +480,7 @@
     // The CPU route needs the lens table too, to place spots where the render draws them.
     if (spotTool && !gpu && !lensCorr && img?.naturalWidth) {
       const s = shot;
-      commands.lensCorrection(s.view, 1000, 1000, edit.profile ?? null).then((c) => { if (shot === s) lensCorr = c; }).catch(() => {});
+      commands.lensCorrection(s.view, 1000, 1000, edit.profile ?? null).then((c) => { if (shot === s && !edit.studio) lensCorr = c; }).catch(() => {});
     }
     announce(spotTool ? `Spot tool on. ${spotWords(handCount)}. Click the photo to take out a speck.` : "Spot tool off");
     queueRender();
@@ -552,7 +567,7 @@
 
   // ---- Suggested edits and marked subjects (stream AIEDIT, ADR 0019 addendum) ----
   // An agent (or `suggest-edit --auto`) leaves the colour/subject half of an edit with its reason; here
-  // the owner sees it over the photo (Y), applies it (Shift+Y: one undo step, the crop kept) or dismisses it.
+  // the owner sees it over the photo (Y; it stays on for the next photos), applies it (Shift+Y: one undo step, the crop kept) or dismisses it.
   let suggestion = $state<SuggestionView | null>(null);
   let showSuggestion = $state(false);
   /** What the view draws: the suggestion while it is shown, else the edit. */
@@ -713,7 +728,9 @@
     busy: lookBusy,
     apply: (id: string, name: string) => { applyLook(id, name); },
     amount: (pct: number, commit: boolean) => { lookAmount(pct, commit); },
-    profile: (p: Profile) => { lookApplied = null; changed({ ...($state.snapshot(edit) as Edit), profile: p }, true); },
+    profile: (p: Profile) => { lookApplied = null; changed({ ...($state.snapshot(edit) as Edit), profile: p, studio: undefined }, true); },
+    studio: () => { lookApplied = null; changed({ ...($state.snapshot(edit) as Edit), studio: edit.studio ?? {} }, true); },
+    studioBusy,
   });
   function queueRender() {
     if (gl && glShot === shot) {
@@ -1326,13 +1343,14 @@
     glFullAsked = s;
     const im = new Image();
     im.crossOrigin = "anonymous";
+    const st = glStudio;
     im.src = sourceUrl(s, 8192, glProfile);
     im.onload = () => {
-      if (shot !== s || !gl || glShot !== s) { glFullAsked = null; return; }
+      if (shot !== s || !gl || glShot !== s || st !== glStudio) { glFullAsked = null; return; }
       // The full-size develop has no gain plane at its size: HDR stays with the 2560 px one.
       try { gl.setImage(im); gl.setGain(null); hdrReady = false; glFullFor = s; } catch { return; }
       fullRatio = Math.max(1, Math.max(im.naturalWidth, im.naturalHeight) / 2560);
-      commands.lensCorrection(s.view, im.naturalWidth, im.naturalHeight, glProfile).then((c) => { if (shot === s && gl) { gl.setLens(c); lensCorr = c; queueRender(); } }).catch(() => {});
+      commands.lensCorrection(s.view, im.naturalWidth, im.naturalHeight, glProfile).then((c) => { if (shot === s && gl && !glStudio) { gl.setLens(c); lensCorr = c; queueRender(); } }).catch(() => {});
       queueRender();
     };
   }
@@ -1767,7 +1785,7 @@
       {#if marks.label}<span class="label" style:--label={LABEL_COLORS[marks.label]}>{marks.label}</span>{/if}
     </span>{/if}
     {#if before}<span class="before" id="viewer-before">Before</span>{/if}
-    {#if showSuggestion && suggestion && !before}<span class="before" id="viewer-suggestion">Suggested edit</span>{/if}
+    {#if showSuggestion && suggestion && !before}<span class="before" id="viewer-suggestion">{studioBusy ? "Making the studio finish…" : "Suggested edit"}</span>{/if}
     {#if toolsOpen && toolSrc}<span class="before" id="viewer-tool-state">{toolBefore ? "Before" : "Tool preview"}</span>{/if}
     <span class="spacer"></span>
     <span class="group">{#each slots.filter((x) => !folded.has(x)) as id (id)}<span class="slot" data-slot={id}>{@render slot(id)}</span>{/each}</span>

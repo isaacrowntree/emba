@@ -12,6 +12,8 @@ export const thumbUrl = (path: string, w = 480, p?: Lane, r = 0, stamp?: string 
 /** ADR 0023: the Edit view's source picture: a raw developed from its sensor data (the export's
  *  starting point), else the plain picture. `p`: the lane, for a grid tile's (`grid`). */
 export const developedUrl = (path: string, w = 2560, merge?: string, p?: Lane) => `${thumbUrl(path, w, p)}&d=1${merge && merge !== "0,0,0,0" ? `&mg=${merge}` : ""}`;
+/** ADR 0035: the photo with the studio finish (`rawdev::studio`), the source of an edit that has it. `st`: `studioKey`. */
+export const studioUrl = (path: string, w = 2560, st = "own") => `${thumbUrl(path, w)}&st=${encodeURIComponent(st)}`;
 /** ADR 0029: the raw develop's HDR gain plane at the same rung (grey PNG, rawdev's codes; 404 for none). */
 export const gainUrl = (path: string, w = 2560, merge?: string) => `${developedUrl(path, w, merge)}&g=1`;
 

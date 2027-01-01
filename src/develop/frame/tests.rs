@@ -26,7 +26,7 @@ fn every_layout_takes_the_same_steps() {
     let (rgb, grey) = grey_pair(61, 40);
     let e = busy_edit();
     for orientation in 1..=8 {
-        let at = Placement { path: Path::new("/nonexistent/DSC00001.ARW"), orientation, edit: &e, developed: false };
+        let at = Placement { path: Path::new("/nonexistent/DSC00001.ARW"), orientation, edit: &e, developed: false, fine: false };
         let a = at.place(rgb.clone(), Layer::Ratio);
         let b = at.place(grey.clone(), Layer::Ratio);
         assert_eq!(a.dimensions(), b.dimensions(), "orientation {orientation}");
@@ -42,7 +42,7 @@ fn every_layout_takes_the_same_steps() {
 fn without_dust_or_lens_light_and_ratio_place_alike() {
     let (rgb, _) = grey_pair(48, 32);
     let e = busy_edit();
-    let at = Placement { path: Path::new("/nonexistent/DSC00002.ARW"), orientation: 6, edit: &e, developed: false };
+    let at = Placement { path: Path::new("/nonexistent/DSC00002.ARW"), orientation: 6, edit: &e, developed: false, fine: false };
     assert_eq!(at.place(rgb.clone(), Layer::Light), at.place(rgb, Layer::Ratio));
 }
 
@@ -83,7 +83,7 @@ fn the_gain_plane_lands_where_its_pixels_land() {
     let picture = RgbImage::from_fn(w, h, |x, y| if lit(x, y) { Rgb([255, 250, 240]) } else { Rgb([20, 20, 20]) });
     let gain = GrayImage::from_fn(w, h, |x, y| Luma([if lit(x, y) { 200 } else { 0 }]));
     let e = busy_edit();
-    let at = Placement { path: Path::new("/nonexistent/DSC00003.ARW"), orientation: 8, edit: &e, developed: false };
+    let at = Placement { path: Path::new("/nonexistent/DSC00003.ARW"), orientation: 8, edit: &e, developed: false, fine: false };
     let out = Layers { picture, gain: Some(gain) }.place(&at).resize(44, 52);
     let g = out.gain.expect("the plane travels");
     assert_eq!(g.dimensions(), out.picture.dimensions());

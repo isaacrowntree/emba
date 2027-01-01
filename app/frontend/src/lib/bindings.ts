@@ -1603,6 +1603,11 @@ export type Edit_Deserialize = {
 	 *  sensor data and matched to the camera (the default), or the camera's own JPEG.
 	 */
 	profile?: Profile,
+	/**
+	 *  The studio finish (`rawdev::studio`, ADR 0035): the tools start from the raw developed with it, whatever
+	 *  the profile. The lens is corrected in it.
+	 */
+	studio?: Studio_Deserialize | null,
 };
 
 export type Edit_Serialize = {
@@ -1719,6 +1724,11 @@ export type Edit_Serialize = {
 	 *  sensor data and matched to the camera (the default), or the camera's own JPEG.
 	 */
 	profile?: Profile,
+	/**
+	 *  The studio finish (`rawdev::studio`, ADR 0035): the tools start from the raw developed with it, whatever
+	 *  the profile. The lens is corrected in it.
+	 */
+	studio?: Studio_Serialize,
 };
 
 export type Editor = "lightroom" | "lightcraft";
@@ -5530,6 +5540,17 @@ export type Size =
 { kind: "fit"; w: number; h: number };
 
 /**
+ *  A person's own skin, as their camera drew it on a well lit face: lightness, colour strength and hue (L*C*h°).
+ *  What the finish keeps to. There is no skin tone it aims at by itself: brown skin made light, or every
+ *  undertone turned to one, is the commonest fault of retouching.
+ */
+export type Skin = {
+	light: number,
+	strength: number,
+	hue: number,
+};
+
+/**
  *  A photo's skin map for the Edit view's GPU preview: `w`×`h`, `data` base64 of RGB bytes (red the
  *  skin, green the under-eyes), rows top first; `face` the main face's width as a share of the
  *  upright photo's long edge.
@@ -5712,6 +5733,21 @@ export type StreamSum_Serialize = {
 	backup_repair_bytes: number,
 };
 
+/**  An edit's studio finish. */
+export type Studio = Studio_Serialize | Studio_Deserialize;
+
+/**  An edit's studio finish. */
+export type Studio_Deserialize = {
+	/**  The person's own skin, measured on well lit photos of them; None: as this photo has it. */
+	skin?: Skin | null,
+};
+
+/**  An edit's studio finish. */
+export type Studio_Serialize = {
+	/**  The person's own skin, measured on well lit photos of them; None: as this photo has it. */
+	skin?: Skin,
+};
+
 /**
  *  One subject: its centre as fractions of the cropped output's width and height, its radius as a
  *  share of the output's long edge.
@@ -5793,6 +5829,10 @@ export type Suggestion_Deserialize = {
 	by: string,
 	/**  When (seconds since 1970, UTC). */
 	at: number,
+	/**  A crop (x, y, width, height), proposed only where the owner hasn't cropped (`autocrop`). */
+	crop?: [number, number, number, number] | null,
+	/**  The studio finish. */
+	studio?: Studio_Deserialize | null,
 };
 
 /**  A suggestion for one photo. */
@@ -5806,6 +5846,10 @@ export type Suggestion_Serialize = {
 	by: string,
 	/**  When (seconds since 1970, UTC). */
 	at: number,
+	/**  A crop (x, y, width, height), proposed only where the owner hasn't cropped (`autocrop`). */
+	crop?: [number, number, number, number],
+	/**  The studio finish. */
+	studio?: Studio_Serialize,
 };
 
 export type SyncDone = SyncDone_Serialize | SyncDone_Deserialize;

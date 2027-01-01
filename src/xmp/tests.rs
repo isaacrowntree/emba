@@ -685,6 +685,7 @@ fn every_field() -> Edit {
         skin: None,
         hdr: 40.0,
         profile: crate::develop::Profile::CameraJpeg,
+        studio: None,
     }
 }
 

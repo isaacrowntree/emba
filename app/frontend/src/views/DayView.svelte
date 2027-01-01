@@ -585,13 +585,13 @@
   {#if shots?.length || stream === "photos"}
   <div class="row tools">
   {#if shots?.length}
-    <FlagFilter bind:value={filter} suggested={{ count: counts.suggested, pending: facesPending }} />
+    <FlagFilter bind:value={filter} suggested={{ count: counts.suggested, pending: facesPending }} proposed={(shots ?? []).filter((s) => s.suggestion).length} />
     {#if counts.rejects && !day.outside}<button class="btn ghost" id="trash-rejects" type="button" onclick={trashRejects}>Move {plural(counts.rejects, "reject")} to {os.trash}…</button>{/if}
     <button class="btn ghost" id="dust-filter" type="button" aria-pressed={dustOnly} disabled={dustBusy} onclick={toggleDust}
       title="Show only the photos with sensor dust (specks in the same place across this day's photos from one camera); Remove dust then heals them all. One photo: Edit › Spots & dust"><span class="num">{dustBusy ? "Finding dust…" : dust && dustOnly ? `Dust · ${dust.photos.size}` : "Dust"}</span></button>
     {#if dustOnly && dust?.photos.size}<button class="btn ghost" id="dust-remove-day" type="button" disabled={dustBusy} onclick={removeDustDay} title="Heal the dust found on this day's photos (each photo's dust spots replace its earlier automatic ones; hand spots stay)">Remove dust</button>{/if}
     {#if counts.stacks}<button class="btn ghost" type="button" id="stacks-all" aria-pressed={allOpen} onclick={() => { allOpen = !allOpen; expanded = new Set(); }} title={`Open every stack (${kbd("bursts-all")}); ${kbd("bursts")} opens the selected one`}>{allOpen ? "Close stacks" : "Open stacks"} <kbd>{kbd("bursts-all")}</kbd></button>{/if}
-    {#if readySuggestions && !day.outside}<button class="btn ghost" id="apply-suggestions" type="button" onclick={applyAllSuggestions} title="Apply every suggested edit of this day (your crops stay; one Undo takes them all back)">Apply all suggestions · <span class="num">{fmtN(readySuggestions)}</span></button>{/if}<!-- stream AIEDIT -->
+    {#if readySuggestions && !day.outside}<button class="btn ghost" id="apply-suggestions" type="button" onclick={applyAllSuggestions} title="Apply every suggested edit of this day (crops you made stay; one Undo takes them all back)">Apply all suggestions · <span class="num">{fmtN(readySuggestions)}</span></button>{/if}<!-- stream AIEDIT -->
     {#if filter === "suggested" && counts.suggested && !day.outside}<button class="btn ghost" id="reject-suggested" type="button" onclick={rejectSuggested}>Reject these <span class="num">{fmtN(counts.suggested)}</span>…</button>{/if}
     {#if !day.outside && stream === "photos"}<button class="btn ghost" id="compare-btn" type="button" onclick={() => { const f = sel.focusShot(); openCompare(compareSet(f, stackTargets(), shots ?? []), f); }} title="Compare the selected stack or photos side by side">Compare <kbd>{kbd("compare")}</kbd></button>
       <Coverage day={day.path} tick={coverageTick} />

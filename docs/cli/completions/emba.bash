@@ -160,6 +160,9 @@ _emba() {
             emba,suggest-edit)
                 cmd="emba__subcmd__suggest__subcmd__edit"
                 ;;
+            emba,suggest-studio)
+                cmd="emba__subcmd__suggest__subcmd__studio"
+                ;;
             emba,suggestions)
                 cmd="emba__subcmd__suggestions"
                 ;;
@@ -381,6 +384,9 @@ _emba() {
                 ;;
             emba__subcmd__help,suggest-edit)
                 cmd="emba__subcmd__help__subcmd__suggest__subcmd__edit"
+                ;;
+            emba__subcmd__help,suggest-studio)
+                cmd="emba__subcmd__help__subcmd__suggest__subcmd__studio"
                 ;;
             emba__subcmd__help,suggestions)
                 cmd="emba__subcmd__help__subcmd__suggestions"
@@ -1166,7 +1172,7 @@ _emba() {
 
     case "${cmd}" in
         emba)
-            opts="-h -V --help --version import organize merge cull coverage stack unstack clocks profile dust picks search similar collections duplicates stats catalog reattach keywords mark completions index exports-reorg watch tether phone mobile segment export setup watermark config sync components lens info tools publish places people xmp lightroom edit looks look suggest-edit render migrate-keepouts migrate-name suggestions apply-suggestion dismiss-suggestion subjects editors open-in help"
+            opts="-h -V --help --version import organize merge cull coverage stack unstack clocks profile dust picks search similar collections duplicates stats catalog reattach keywords mark completions index exports-reorg watch tether phone mobile segment export setup watermark config sync components lens info tools publish places people xmp lightroom edit looks look suggest-edit suggest-studio render migrate-keepouts migrate-name suggestions apply-suggestion dismiss-suggestion subjects editors open-in help"
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 1 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
                 return 0
@@ -1792,7 +1798,7 @@ _emba() {
             return 0
             ;;
         emba__subcmd__export)
-            opts="-n -y -h --picks --out --size --quality --sharpen --no-watermark --replace --skip-existing --dry-run --yes --json --help"
+            opts="-n -y -h --picks --out --size --quality --sharpen --no-watermark --replace --skip-existing --glossy --skin-from --dry-run --yes --json --help"
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 2 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
                 return 0
@@ -1811,6 +1817,10 @@ _emba() {
                     return 0
                     ;;
                 --quality)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                --skin-from)
                     COMPREPLY=($(compgen -f "${cur}"))
                     return 0
                     ;;
@@ -1848,7 +1858,7 @@ _emba() {
             return 0
             ;;
         emba__subcmd__help)
-            opts="import organize merge cull coverage stack unstack clocks profile dust picks search similar collections duplicates stats catalog reattach keywords mark completions index exports-reorg watch tether phone mobile segment export setup watermark config sync components lens info tools publish places people xmp lightroom edit looks look suggest-edit render migrate-keepouts migrate-name suggestions apply-suggestion dismiss-suggestion subjects editors open-in help"
+            opts="import organize merge cull coverage stack unstack clocks profile dust picks search similar collections duplicates stats catalog reattach keywords mark completions index exports-reorg watch tether phone mobile segment export setup watermark config sync components lens info tools publish places people xmp lightroom edit looks look suggest-edit suggest-studio render migrate-keepouts migrate-name suggestions apply-suggestion dismiss-suggestion subjects editors open-in help"
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 2 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
                 return 0
@@ -3332,6 +3342,20 @@ _emba() {
             return 0
             ;;
         emba__subcmd__help__subcmd__suggest__subcmd__edit)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        emba__subcmd__help__subcmd__suggest__subcmd__studio)
             opts=""
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
@@ -6100,7 +6124,7 @@ _emba() {
             return 0
             ;;
         emba__subcmd__render)
-            opts="-h --suggested --out --size --camera-picture --check --hdr --json --help"
+            opts="-h --suggested --out --size --camera-picture --check --hdr --denoise --denoise-amount --detail --colour --glossy --skin-from --json --help"
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 2 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
                 return 0
@@ -6111,6 +6135,26 @@ _emba() {
                     return 0
                     ;;
                 --size)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                --denoise)
+                    COMPREPLY=($(compgen -W "rawnind builtin" -- "${cur}"))
+                    return 0
+                    ;;
+                --denoise-amount)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                --detail)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                --colour)
+                    COMPREPLY=($(compgen -W "camera adobe-color" -- "${cur}"))
+                    return 0
+                    ;;
+                --skin-from)
                     COMPREPLY=($(compgen -f "${cur}"))
                     return 0
                     ;;
@@ -6455,6 +6499,28 @@ _emba() {
                     return 0
                     ;;
                 --reason)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        emba__subcmd__suggest__subcmd__studio)
+            opts="-n -y -h --skin-from --no-crop --cache --dry-run --yes --json --help"
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 2 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                --skin-from)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                --cache)
                     COMPREPLY=($(compgen -f "${cur}"))
                     return 0
                     ;;

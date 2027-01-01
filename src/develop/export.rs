@@ -271,6 +271,28 @@ pub fn stem_for(naming: &Naming, photo: &Path, index: usize) -> String {
 
 /// Export one photo (the `index`th of the batch, for sequence names) into `dest_dir`.
 pub fn export(photo: &Path, edit: &Edit, dest_dir: &Path, opts: &Options, index: usize) -> Result<Outcome> {
+    export_as(photo, dest_dir, opts, index, || encode(photo, edit, opts))
+}
+
+/// [`export`] with the raw developed as `how` says (`rawdev::develop_as`), and what the studio finish did.
+pub fn export_how(
+    photo: &Path,
+    edit: &Edit,
+    dest_dir: &Path,
+    opts: &Options,
+    index: usize,
+    how: crate::rawdev::How,
+) -> Result<(Outcome, Option<crate::rawdev::glossy::Report>)> {
+    let mut report = None;
+    let done = export_as(photo, dest_dir, opts, index, || {
+        let (img, r) = super::render_sized_how(photo, edit, &opts.size, how)?;
+        report = r;
+        encode_image(photo, img, None, opts)
+    })?;
+    Ok((done, report))
+}
+
+fn export_as(photo: &Path, dest_dir: &Path, opts: &Options, index: usize, encode: impl FnOnce() -> Result<Vec<u8>>) -> Result<Outcome> {
     std::fs::create_dir_all(dest_dir).with_context(|| format!("creating {}", dest_dir.display()))?;
     let stem = stem_for(&opts.naming, photo, index);
     let mut out = dest_dir.join(format!("{stem}.jpg"));
@@ -287,7 +309,7 @@ pub fn export(photo: &Path, edit: &Edit, dest_dir: &Path, opts: &Options, index:
             }
         }
     }
-    let buf = encode(photo, edit, opts)?;
+    let buf = encode()?;
     // An exported JPEG, not library state: a temporary name then a rename, so Replace never leaves
     // half a file where the old one was.
     let part = dest_dir.join(format!(".{stem}.jpg.part"));
@@ -299,12 +321,20 @@ pub fn export(photo: &Path, edit: &Edit, dest_dir: &Path, opts: &Options, index:
 /// The file an export writes for `photo`: rendered, sharpened, watermarked, encoded with its metadata
 /// and, with [`Options::hdr`] and a raw develop, its gain map (`gainmap`).
 pub fn encode(photo: &Path, edit: &Edit, opts: &Options) -> Result<Vec<u8>> {
-    let (mut img, mut gains) = if opts.hdr {
+    if let Some(s) = edit.sanitize().studio {
+        // (Said why when it can't be made; it holds nothing above white, so no gain map.)
+        return encode_image(photo, super::render_sized_how(photo, edit, &opts.size, s.how())?.0, None, opts);
+    }
+    let (img, gains) = if opts.hdr {
         let r = render_sized_hdr(photo, edit, &opts.size).context("could not read the photo")?;
         (r.image, r.gain)
     } else {
         (render_sized(photo, edit, &opts.size).context("could not read the photo")?, None)
     };
+    encode_image(photo, img, gains, opts)
+}
+
+fn encode_image(photo: &Path, mut img: image::RgbImage, mut gains: Option<Vec<f32>>, opts: &Options) -> Result<Vec<u8>> {
     if opts.sharpen {
         img = image::imageops::unsharpen(&img, 0.7, 2);
     }

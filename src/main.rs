@@ -457,6 +457,13 @@ pub(crate) enum Cmd {
         /// Leave a file of the same name alone and skip that photo.
         #[arg(long)]
         skip_existing: bool,
+        /// With the studio finish (`emba render --glossy`), denoised with RawNIND: a person before a clean backdrop,
+        /// in their own skin. The edges are measured, and any to look at is said.
+        #[arg(long)]
+        glossy: bool,
+        /// Well lit photos of the same person to take their skin from, so every photo has the same skin.
+        #[arg(long, value_name = "PHOTO", num_args = 1.., requires = "glossy")]
+        skin_from: Vec<PathBuf>,
         /// Say what would be written; write nothing.
         #[arg(long, short = 'n')]
         dry_run: bool,
@@ -619,6 +626,30 @@ pub(crate) enum Cmd {
         #[arg(long, short = 'y')]
         yes: bool,
     },
+    /// Suggest the studio finish for photos of a person before a backdrop, each with a crop where the frame has room to
+    /// spare: closer when they're small in it, the camera's shape kept, never into them. A photo the owner has cropped
+    /// keeps that crop. The finished pictures are made now and kept, so the library shows them at once; the owner
+    /// applies or dismisses each there. An earlier suggestion for a photo is replaced.
+    SuggestStudio {
+        /// The photos.
+        #[arg(required = true)]
+        files: Vec<PathBuf>,
+        /// Well lit photos of the same person to take their skin from, so every photo has the same skin.
+        #[arg(long, value_name = "PHOTO", num_args = 1..)]
+        skin_from: Vec<PathBuf>,
+        /// Only the finish: suggest no crops.
+        #[arg(long)]
+        no_crop: bool,
+        /// Keep the finished pictures in this cache folder (another installation's `emba` cache on this computer).
+        #[arg(long, value_name = "FOLDER")]
+        cache: Option<PathBuf>,
+        /// Make and keep the pictures and say what would be suggested; store no suggestion.
+        #[arg(long, short = 'n')]
+        dry_run: bool,
+        /// Don't ask.
+        #[arg(long, short = 'y')]
+        yes: bool,
+    },
     /// Render a photo with its edit (or, with --suggested, its suggestion applied) to a JPEG, to check it.
     Render {
         /// The photo.
@@ -644,6 +675,29 @@ pub(crate) enum Cmd {
         /// not developed from its raw, stays a plain JPEG.
         #[arg(long)]
         hdr: bool,
+        /// Take the noise out of the raw's sensor data first: rawnind (the best; the raw-denoise component)
+        /// or builtin (no download). Only this render: the photo's edit isn't changed.
+        #[arg(long, value_name = "METHOD", conflicts_with_all = ["camera_picture", "hdr"])]
+        denoise: Option<emba::rawdev::denoise::Method>,
+        /// How much of the noise to take out, 0-100.
+        #[arg(long, default_value_t = 100, value_parser = clap::value_parser!(u8).range(0..=100), requires = "denoise")]
+        denoise_amount: u8,
+        /// How far to strengthen fine detail (hair, lashes, cloth) once the noise is out, 0-100. Smooth skin is left alone.
+        #[arg(long, default_value_t = 0, value_parser = clap::value_parser!(u8).range(0..=100), requires = "denoise")]
+        detail: u8,
+        /// The raw's colour: camera (matched to the camera's own picture) or adobe-color (Lightroom's default, from
+        /// the Adobe files on this computer).
+        #[arg(long, value_enum, default_value_t, conflicts_with_all = ["camera_picture", "hdr"])]
+        colour: emba::rawdev::Colour,
+        /// The studio finish, for a person before a backdrop: a clean set, even light with the face at a set
+        /// brightness, shine held back, one skin tone. In Adobe Color, from a raw. The edges are measured, and a
+        /// halo, a colour fringe or a cut edge is said
+        #[arg(long, conflicts_with_all = ["hdr", "camera_picture"])]
+        glossy: bool,
+        /// Well lit photos of the same person to take their skin from, as the camera drew it: every photo finished
+        /// with them gets the same skin. Without it each keeps its own, however dark the frame is
+        #[arg(long, value_name = "PHOTO", num_args = 1.., requires = "glossy")]
+        skin_from: Vec<PathBuf>,
     },
     /// Move face keep-outs saved in the cropped output's coordinates (edits before stream AUTOFACE)
     /// into the upright photo, through each edit's own crop, straighten and turns: the picture is
@@ -1846,7 +1900,21 @@ fn run(cmd: Cmd) -> Result<()> {
             }
             NexxaraCmd::Jobs => cli::publish::jobs(),
         },
-        Cmd::Export { files, picks, out, size, quality, sharpen, no_watermark, replace, skip_existing, dry_run, yes } => {
+        Cmd::Export {
+            files,
+            picks,
+            out,
+            size,
+            quality,
+            sharpen,
+            no_watermark,
+            replace,
+            skip_existing,
+            glossy,
+            skin_from,
+            dry_run,
+            yes,
+        } => {
             let clash = if replace {
                 emba::develop::export::Clash::Replace
             } else if skip_existing {
@@ -1854,7 +1922,11 @@ fn run(cmd: Cmd) -> Result<()> {
             } else {
                 emba::develop::export::Clash::KeepBoth
             };
-            cli::export::run(files, picks, out, size, quality, sharpen, no_watermark, clash, dry_run, yes)
+            let how = match glossy {
+                true => Some(emba::rawdev::How::studio(if skin_from.is_empty() { None } else { Some(emba::rawdev::skin_of(&skin_from)?) })),
+                false => None,
+            };
+            cli::export::run(files, picks, out, size, quality, sharpen, no_watermark, clash, how, dry_run, yes)
         }
         Cmd::Looks { cmd } => match cmd {
             LooksCmd::List => cli::looks::list(),
@@ -1910,8 +1982,37 @@ fn run(cmd: Cmd) -> Result<()> {
             };
             cli::aiedit::suggest_edit(file, params, auto, style, reason, !no_check, !no_fix, dry_run, yes)
         }
-        Cmd::Render { file, suggested, out, size, camera_picture, check, hdr } => {
-            cli::aiedit::render(file, suggested, out, size, camera_picture, check, hdr)
+        Cmd::SuggestStudio { files, skin_from, no_crop, cache, dry_run, yes } => {
+            if let Some(c) = cache {
+                // SAFETY: set once, before any other thread of this one-command process reads the environment.
+                unsafe { std::env::set_var("EMBA_RAWDEV_CACHE", c.join("rawdev")) };
+            }
+            let skin = if skin_from.is_empty() { None } else { Some(emba::rawdev::skin_of(&skin_from)?) };
+            cli::studio::suggest(files, emba::rawdev::studio::Studio { skin }, !no_crop, dry_run, yes)
+        }
+        Cmd::Render {
+            file,
+            suggested,
+            out,
+            size,
+            camera_picture,
+            check,
+            hdr,
+            denoise,
+            denoise_amount,
+            detail,
+            colour,
+            glossy,
+            skin_from,
+        } => {
+            let denoise = denoise.map(|method| emba::rawdev::denoise::Denoise {
+                method,
+                amount: denoise_amount as f32 / 100.0,
+                detail: detail as f32 / 100.0,
+            });
+            let skin = if skin_from.is_empty() { None } else { Some(emba::rawdev::skin_of(&skin_from)?) };
+            let colour = if glossy { emba::rawdev::Colour::AdobeColor } else { colour };
+            cli::aiedit::render(file, suggested, out, size, camera_picture, check, hdr, emba::rawdev::How { denoise, colour, glossy, skin })
         }
         Cmd::MigrateKeepouts { targets, dry_run, yes } => cli::aiedit::migrate_keepouts(targets, dry_run, yes),
         Cmd::MigrateName { libraries, dry_run, .. } => cli::migrate::migrate_name(libraries, dry_run),

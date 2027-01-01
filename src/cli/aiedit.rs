@@ -106,6 +106,13 @@ pub struct RenderOut {
     pub check: Option<Check>,
     /// The file carries an HDR gain map (--hdr, and the photo has light above white to show).
     pub gain_map: bool,
+    /// How the raw was denoised (--denoise).
+    pub denoised: Option<emba::rawdev::denoise::Method>,
+    /// The colour the raw was drawn in (--colour).
+    pub colour: emba::rawdev::Colour,
+    /// What the studio finish did, and how its edges measure (--glossy).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub glossy: Option<emba::rawdev::glossy::Report>,
 }
 
 /// `migrate-keepouts --json`.
@@ -269,7 +276,7 @@ pub fn look(targets: Vec<PathBuf>, picks: bool, size: u32, out_dir: Option<PathB
         let suggestion = suggest::get(f);
         let check = check.then(|| {
             let shown = match &suggestion {
-                Some(st) if !st.stale => st.suggestion.look.onto(&s.edit),
+                Some(st) if !st.stale => st.suggestion.onto(&s.edit),
                 _ => s.edit.clone(),
             };
             check_of(f, &shown, all, engine.as_ref())
@@ -430,7 +437,17 @@ pub fn suggest_edit(
     Ok(())
 }
 
-pub fn render(file: PathBuf, suggested: bool, out_file: PathBuf, size: u32, camera_picture: bool, check: bool, hdr: bool) -> Result<()> {
+#[allow(clippy::too_many_arguments)] // one per option of the command
+pub fn render(
+    file: PathBuf,
+    suggested: bool,
+    out_file: PathBuf,
+    size: u32,
+    camera_picture: bool,
+    check: bool,
+    hdr: bool,
+    how: emba::rawdev::How,
+) -> Result<()> {
     there(&file)?;
     if camera_picture {
         // SAFETY: set once, before any other thread of this one-command process reads the environment.
@@ -444,8 +461,20 @@ pub fn render(file: PathBuf, suggested: bool, out_file: PathBuf, size: u32, came
     } else {
         emba::develop::effective_edit(&file)
     };
-    let s = suggest::see_with(&file, &edit, &[], size.clamp(128, 8192))
-        .ok_or_else(|| fail(Code::Failed, format!("couldn't render {}", file.display())))?;
+    let px = size.clamp(128, 8192);
+    let how = edit.studio.filter(|_| how == Default::default() && !camera_picture).map_or(how, |s| s.how());
+    let mut glossy = None;
+    let s = match how != Default::default() {
+        true => {
+            let (image, report) = emba::develop::render_sized_how(&file, &edit, &emba::develop::export::Size::LongEdge { px }, how)
+                .map_err(|e| fail(Code::Failed, format!("couldn't develop {}: {e:#}", file.display())))?;
+            glossy = report;
+            suggest::see_image(&file, &edit, &[], image)
+        }
+        false => {
+            suggest::see_with(&file, &edit, &[], px).ok_or_else(|| fail(Code::Failed, format!("couldn't render {}", file.display())))?
+        }
+    };
     if let Some(d) = out_file.parent().filter(|d| !d.as_os_str().is_empty()) {
         std::fs::create_dir_all(d)?;
     }
@@ -466,6 +495,16 @@ pub fn render(file: PathBuf, suggested: bool, out_file: PathBuf, size: u32, came
     let gain_map = hdr && emba::develop::export::gainmap::has_gain_map(&bytes);
     std::fs::write(&out_file, bytes)?;
     say!("{}{}", out_file.display(), if hdr && !gain_map { " (no light above white to show: a plain JPEG)" } else { "" });
+    if let Some(g) = &glossy {
+        say!("studio finish: face {:+.1} EV, backdrop {:+.1} EV", g.face_ev, g.backdrop_ev);
+        let e = g.edges;
+        if !e.ok {
+            say!("look at {:.0}% across, {:.0}% down: {}", 100.0 * e.at[0], 100.0 * e.at[1], e.faults().join(", "));
+        }
+        if !g.dull().is_empty() {
+            say!("look at the skin: {}", g.dull().join(", "));
+        }
+    }
     let checked = if suggested || check {
         let engine = emba::faces::Engine::load();
         let (_, all) = faces(std::slice::from_ref(&file), engine.as_ref()).pop().unwrap_or_default();
@@ -490,6 +529,9 @@ pub fn render(file: PathBuf, suggested: bool, out_file: PathBuf, size: u32, came
                 keepouts,
                 check: checked,
                 gain_map,
+                denoised: how.denoise.map(|d| d.method),
+                colour: how.colour,
+                glossy,
             },
         )?;
     }
@@ -556,7 +598,7 @@ pub fn apply_suggestion(files: Vec<PathBuf>, day: Option<PathBuf>, dry_run: bool
         if dry_run {
             let now = emba::develop::effective_edit(f);
             if let Some(st) = suggest::get(f) {
-                done.push(DoneRow { file: f.clone(), what: emba::develop::history::describe(&now, &st.suggestion.look.onto(&now)) });
+                done.push(DoneRow { file: f.clone(), what: emba::develop::history::describe(&now, &st.suggestion.onto(&now)) });
             }
             continue;
         }

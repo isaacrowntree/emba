@@ -81,6 +81,8 @@ assert.equal(ff.passes("rejects", shotOf(), m("reject")), true);
 assert.equal(ff.passes("unflagged", shotOf(), m("pick")), false);
 assert.equal(ff.passes("rated", shotOf(), m(null, 3)), true);
 assert.equal(ff.passes("edited", shotOf(true), m(null)), true);
+assert.equal(ff.passes("proposed", { ...shotOf(), suggestion: "ready" }, m(null)), true);
+assert.equal(ff.passes("proposed", shotOf(), m(null)), false);
 assert.equal(ff.passes("suggested", shotOf(), m(null), true), true);
 assert.equal(ff.passes("suggested", shotOf(), m("pick"), true), false, "a flagged photo is no longer a suggestion");
 assert.equal(ff.monthFilter.get("photos:2026-11"), "all");

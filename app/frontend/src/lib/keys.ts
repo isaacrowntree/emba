@@ -111,7 +111,7 @@ export const SHORTCUTS: Shortcut[] = [
   { id: "subject-tool", scope: "develop", label: "Subjects: click the photo to mark a subject, drag to size it, drag a mark to move it (again: off)", hint: "subjects", combos: [{ key: "o" }] },
   { id: "hdr", scope: "develop", label: "HDR: show the photo's light above white on an HDR screen (again: as SDR)", hint: "hdr", combos: [{ key: "h", shift: true }] },
   { id: "suggestion-show", scope: "develop", label: "Suggested edit: show it (again: back to the photo's edit)", hint: "suggestion", combos: [{ key: "y" }] },
-  { id: "suggestion-apply", scope: "develop", label: "Suggested edit: apply it (one undo step; your crop stays)", hint: "apply", combos: [{ key: "y", shift: true }] },
+  { id: "suggestion-apply", scope: "develop", label: "Suggested edit: apply it (one undo step; a crop you made stays)", hint: "apply", combos: [{ key: "y", shift: true }] },
 
   // ---- Spot tool (J5-11; before the star keys, which [ ] share; Lightroom's Q, H and [ ]) ----
   { id: "spot-tool", scope: "develop", label: "Spot tool: click the photo to take out a speck, drag a spot to move it, its source to choose where it heals from (again: off)", hint: "spots", combos: [{ key: "q" }] },

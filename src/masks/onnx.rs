@@ -128,7 +128,9 @@ fn load(name: &str, gpu: bool) -> Result<Net> {
     let p = file(name);
     let build = |eps: Vec<ort::ep::ExecutionProviderDispatch>| -> Result<Session> {
         // Half the cores: on the CPU a cut-out takes many seconds, and the app stays usable.
-        let threads = std::thread::available_parallelism().map_or(4, |n| (n.get() / 2).max(1));
+        // (On the graphics card they'd only wait for it, and waiting they keep a core busy each: the picture work's.)
+        let on_card = !eps.is_empty();
+        let threads = if on_card { 1 } else { std::thread::available_parallelism().map_or(4, |n| (n.get() / 2).max(1)) };
         Session::builder(crate::ml::init_runtime()?)
             .map_err(e)?
             .with_execution_providers(eps)
@@ -138,6 +140,8 @@ fn load(name: &str, gpu: bool) -> Result<Net> {
             .with_parallel_execution(false)
             .map_err(e)?
             .with_intra_threads(threads)
+            .map_err(e)?
+            .with_intra_op_spinning(!on_card)
             .map_err(e)?
             .commit_from_file(&p)
             .map_err(e)
@@ -162,7 +166,9 @@ fn load(name: &str, gpu: bool) -> Result<Net> {
 /// Run `f` with the model, loading it if needed; one that fails on the GPU (out of memory) is run
 /// again on the CPU.
 fn with_net<R>(slot: &Mutex<Option<Net>>, name: &str, mut f: impl FnMut(&mut Session) -> Result<R>) -> Result<R> {
+    let t = Instant::now();
     let mut g = slot.lock().unwrap_or_else(|p| p.into_inner());
+    let waited = t.elapsed().as_millis();
     if g.is_none() {
         *g = Some(load(name, true)?);
         start_reaper();
@@ -181,6 +187,7 @@ fn with_net<R>(slot: &Mutex<Option<Net>>, name: &str, mut f: impl FnMut(&mut Ses
         r => r,
     };
     if let Some(n) = g.as_mut() {
+        tracing::debug!("{name}: waited {waited} ms, ran {} ms", n.used.elapsed().as_millis());
         n.used = Instant::now();
     }
     r
@@ -214,7 +221,7 @@ pub fn stop() {
 
 /// BiRefNet's cut-out of `img`, its size: the Mac worker's pre- and post-processing
 /// (`assets/masks/birefnet_worker.py`).
-pub(super) fn cut(img: &RgbImage) -> Result<GrayImage> {
+pub(crate) fn cut(img: &RgbImage) -> Result<GrayImage> {
     let small = image::imageops::resize(img, CUT_PX, CUT_PX, FilterType::Lanczos3);
     let max = small.as_raw().iter().copied().max().unwrap_or(0).max(1) as f32;
     const MEAN: [f32; 3] = [0.485, 0.456, 0.406];

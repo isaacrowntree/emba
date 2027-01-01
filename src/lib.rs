@@ -16,11 +16,13 @@ pub mod api;
 #[cfg(target_os = "macos")]
 pub mod apple;
 pub mod awake;
+pub mod backdrop;
 pub mod browse;
 pub mod card;
 pub mod catalog;
 pub mod collections;
 pub mod components;
+pub mod compute;
 pub mod config;
 pub mod coverage;
 pub mod cull;

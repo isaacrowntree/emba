@@ -7,6 +7,37 @@ behaviour. Dates are when the version was cut; releases are tagged `v<version>`.
 
 ## [Unreleased]
 
+### Added
+
+- **Raw denoise**: `emba render --denoise rawnind` takes the noise out of a raw's sensor data before it's developed, with
+  RawNIND's network (a 31 MB component), or `--denoise builtin` with LightCraft's block matching (no download).
+  `--denoise-amount` leaves some of the grain in (brightness only), and `--detail` strengthens hair, lashes and cloth
+  while leaving smooth skin alone.
+- **Adobe Color**: `emba render --colour adobe-color` draws a Sony A7 V raw in Lightroom's default colour, from the
+  Adobe profile files already on the computer.
+- **Studio finish**: `emba render --glossy` (and `emba export --glossy`) gives a studio portrait a clean backdrop (creases, marks and cast shadows
+  gone, the shade under the feet kept) and magazine light on the person, from the raw. Skin keeps the person's own
+  depth and undertone; `--skin-from` takes them from well lit photos so a whole set matches. Every edge is measured
+  against the photo, and the command says where to look when one isn't right. The skin is measured too: flat, matte, of
+  one colour all over, or a face darker than the body is said.
+- **Studio finish in Edit**: a choice beside the profiles (Looks). It's part of the photo's edit, so exports, Publish and
+  Copy picture have it. The first look at a photo takes some seconds; after that its picture is kept.
+- **Fingers, heels and laces cut out properly**: the studio finish looks at the outline a second time from close by, so
+  gaps between fingers are open, and a clear heel or a loose lace stays. Skin a coloured floor lights is skin down to the
+  fingertips, and an arm lying on white paper keeps its soft shade.
+- **Even skin in the studio finish**: skin a coloured floor lights is lit as skin, without patches or bands; veins and marks
+  are softened as a whole instead of left as shiny beads; and skin falls away into a dark floor without a pale line. Patches
+  the photo doesn't have are now found by the edge check.
+- **A hand that moved** before a coloured backdrop keeps the soft edge the photo has, with the backdrop seen between its
+  fingers, instead of a hard, bumpy one with specks in it.
+- **Crop suggestions**: `emba suggest-studio` leaves the studio finish and a crop on each photo for you to look through: Y
+  shows it (and stays on from photo to photo), Shift+Y applies it. It crops closer when the person is small in the frame,
+  keeps the camera's shape and never cuts into them; a photo you've cropped keeps your crop.
+- **Suggested edits** in a day's Show bar: only the photos with one waiting.
+- **Exports of raws developed on the command line** work on up to three photos at once, as memory allows.
+- **The studio finish works on the graphics card** for its longest steps, about twice as fast after the cut-outs; an export
+  keeps its picture for the Edit view too, so it isn't made again there.
+
 ### Fixed
 
 - **Sending to a main library with many photos** no longer gives up after two minutes while it looks through its drive;

@@ -345,7 +345,7 @@ pub fn make(file: &Path, id: &str, mode: Mode, engine: Option<&crate::faces::Eng
             }
             let f = suggest::finish(&file, &before, &suggest::Look::of(&e), None, &all, true, true, engine);
             // `finish` sets the look's half; the profile and lens the look carries stay.
-            let edit = super::Edit { profile: e.profile, lens: e.lens, ..f.edit };
+            let edit = super::Edit { profile: e.profile, studio: e.studio, lens: e.lens, ..f.edit };
             (edit, why, f.check, f.fixed)
         } else {
             if let Some(m) = e.mask.as_mut().filter(|_| s.tools.contains(&Tool::Mask)) {

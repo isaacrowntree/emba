@@ -95,10 +95,15 @@ craft-develop = { git = "https://github.com/storytold/craft-libs", rev = "092a2c
 craft-metadata = { git = "https://github.com/storytold/craft-libs", rev = "092a2c6be3e16c3fd9f34e5c8e1ab475d87bf16a" }
 jxl-oxide = { version = "0.12.6", features = ["image"] }
 little_exif = "0.6.23"
+# Raw denoise (src/rawdev/denoise.rs): LightCraft's tiling and its block-matching denoiser (MIT OR Apache-2.0).
+lightcraft-denoise-core = { git = "https://github.com/storytold/lightcraft", rev = "a6e37924dd4f13fae72a0b0d7b94e90ef517766c" }
 # Text watermarks on exports (src/develop/export/watermark.rs): glyph outlines and coverage, pure Rust.
 ab_glyph = { version = "0.2.32", default-features = false, features = ["std"] }
 ort = { version = "2.0.0-rc.15", default-features = false, features = ["std", "ndarray", "half", "load-dynamic", "api-24", "directml", "coreml", "cuda"] }
 rayon = "1.12.0"
+# Picture sums on the graphics card (src/card): DirectX on Windows, Metal on a Mac, Vulkan on Linux.
+pollster = "0.4"
+wgpu = { version = "30", default-features = false, features = ["std", "parking_lot", "dx12", "metal", "vulkan", "wgsl"] }
 rustfft = "6.4.1"
 rusqlite = { version = "0.43.0", features = ["bundled"] }
 serde = { version = "1.0.229", features = ["derive"] }
@@ -175,7 +180,7 @@ libc = "0.2"
 trash = "5.4.0"
 
 [target."cfg(windows)".dependencies]
-windows-sys = { version = "0.61.2", features = ["Win32_Storage_FileSystem", "Win32_System_Power", "Win32_System_Threading", "Win32_System_Console"] }
+windows-sys = { version = "0.61.2", features = ["Win32_Storage_FileSystem", "Win32_System_Power", "Win32_System_SystemInformation", "Win32_System_Threading", "Win32_System_Console"] }
 # USB tethering (Windows Portable Devices).
 windows = { version = "0.62.2", features = ["Win32_Devices_PortableDevices", "Win32_Foundation", "Win32_System_Com", "Win32_System_Com_StructuredStorage", "Win32_System_Variant", "Foundation", "Foundation_Collections", "Graphics_Imaging", "Media_Ocr", "Security_Cryptography", "Storage_Streams", "Win32_System_WinRT", "ApplicationModel_DataTransfer", "Storage", "Win32_UI_Shell"] }
 windows-collections = "0.3.2" # IIterable from a Vec (Windows Share's storage items)

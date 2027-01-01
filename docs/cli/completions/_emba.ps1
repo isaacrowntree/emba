@@ -71,6 +71,7 @@ Register-ArgumentCompleter -Native -CommandName 'emba' -ScriptBlock {
             [CompletionResult]::new('looks', 'looks', [CompletionResultType]::ParameterValue, 'Edit''s looks (the Looks panel): list them, apply one to photos at an amount, save an edit as a look of yours, rename, delete or favour yours')
             [CompletionResult]::new('look', 'look', [CompletionResultType]::ParameterValue, 'Editing as an agent: small previews of photos as they look now (their edit, cropped) in a temporary folder, with each frame''s crop, subjects (the owner''s marks, else detected faces, mapped into the cropped frame), exposure stats and any suggestion. Reads only')
             [CompletionResult]::new('suggest-edit', 'suggest-edit', [CompletionResultType]::ParameterValue, 'Store a suggested edit for a photo: the colour and subject half (exposure, white balance, blacks, highlight roll-off, purple/skin, vibrance, the subject mask, pop, sheen, mist and halation), never its crop. The owner applies or dismisses it in the library')
+            [CompletionResult]::new('suggest-studio', 'suggest-studio', [CompletionResultType]::ParameterValue, 'Suggest the studio finish for photos of a person before a backdrop, each with a crop where the frame has room to spare: closer when they''re small in it, the camera''s shape kept, never into them. A photo the owner has cropped keeps that crop. The finished pictures are made now and kept, so the library shows them at once; the owner applies or dismisses each there. An earlier suggestion for a photo is replaced')
             [CompletionResult]::new('render', 'render', [CompletionResultType]::ParameterValue, 'Render a photo with its edit (or, with --suggested, its suggestion applied) to a JPEG, to check it')
             [CompletionResult]::new('migrate-keepouts', 'migrate-keepouts', [CompletionResultType]::ParameterValue, 'Move face keep-outs saved in the cropped output''s coordinates (edits before stream AUTOFACE) into the upright photo, through each edit''s own crop, straighten and turns: the picture is unchanged, and a later turn or crop keeps them on the faces. Reading an edit does this in memory already; this writes it')
             [CompletionResult]::new('migrate-name', 'migrate-name', [CompletionResultType]::ParameterValue, 'The product''s old name, once: a library''s state folder moved to `.emba` and its sidecars'' Emba properties moved to the new XMP namespace (only those; every other byte stays). Without a LIBRARY, this computer''s settings, data, caches, logs and keychain entries, then the libraries in Settings. The app and a release CLI do this by themselves at start')
@@ -767,10 +768,12 @@ Register-ArgumentCompleter -Native -CommandName 'emba' -ScriptBlock {
             [CompletionResult]::new('--out', '--out', [CompletionResultType]::ParameterName, 'The folder the JPEGs go to (made if missing)')
             [CompletionResult]::new('--size', '--size', [CompletionResultType]::ParameterName, 'full, web (2560 px), sharing (2048) or a long edge in pixels')
             [CompletionResult]::new('--quality', '--quality', [CompletionResultType]::ParameterName, 'JPEG quality, 30 to 100')
+            [CompletionResult]::new('--skin-from', '--skin-from', [CompletionResultType]::ParameterName, 'Well lit photos of the same person to take their skin from, so every photo has the same skin')
             [CompletionResult]::new('--sharpen', '--sharpen', [CompletionResultType]::ParameterName, 'A light sharpen for screens after resizing')
             [CompletionResult]::new('--no-watermark', '--no-watermark', [CompletionResultType]::ParameterName, 'Leave your watermarks off')
             [CompletionResult]::new('--replace', '--replace', [CompletionResultType]::ParameterName, 'Replace a file of the same name (default: keep both, `photo-2.jpg`)')
             [CompletionResult]::new('--skip-existing', '--skip-existing', [CompletionResultType]::ParameterName, 'Leave a file of the same name alone and skip that photo')
+            [CompletionResult]::new('--glossy', '--glossy', [CompletionResultType]::ParameterName, 'With the studio finish (`emba render --glossy`), denoised with RawNIND: a person before a clean backdrop, in their own skin. The edges are measured, and any to look at is said')
             [CompletionResult]::new('-n', '-n', [CompletionResultType]::ParameterName, 'Say what would be written; write nothing')
             [CompletionResult]::new('--dry-run', '--dry-run', [CompletionResultType]::ParameterName, 'Say what would be written; write nothing')
             [CompletionResult]::new('-y', '-y', [CompletionResultType]::ParameterName, 'Don''t ask')
@@ -1741,16 +1744,35 @@ Register-ArgumentCompleter -Native -CommandName 'emba' -ScriptBlock {
             [CompletionResult]::new('--help', '--help', [CompletionResultType]::ParameterName, 'Print help')
             break
         }
+        'emba;suggest-studio' {
+            [CompletionResult]::new('--skin-from', '--skin-from', [CompletionResultType]::ParameterName, 'Well lit photos of the same person to take their skin from, so every photo has the same skin')
+            [CompletionResult]::new('--cache', '--cache', [CompletionResultType]::ParameterName, 'Keep the finished pictures in this cache folder (another installation''s `emba` cache on this computer)')
+            [CompletionResult]::new('--no-crop', '--no-crop', [CompletionResultType]::ParameterName, 'Only the finish: suggest no crops')
+            [CompletionResult]::new('-n', '-n', [CompletionResultType]::ParameterName, 'Make and keep the pictures and say what would be suggested; store no suggestion')
+            [CompletionResult]::new('--dry-run', '--dry-run', [CompletionResultType]::ParameterName, 'Make and keep the pictures and say what would be suggested; store no suggestion')
+            [CompletionResult]::new('-y', '-y', [CompletionResultType]::ParameterName, 'Don''t ask')
+            [CompletionResult]::new('--yes', '--yes', [CompletionResultType]::ParameterName, 'Don''t ask')
+            [CompletionResult]::new('--json', '--json', [CompletionResultType]::ParameterName, 'Print the result as JSON (docs/cli/json.md); messages go to stderr')
+            [CompletionResult]::new('-h', '-h', [CompletionResultType]::ParameterName, 'Print help')
+            [CompletionResult]::new('--help', '--help', [CompletionResultType]::ParameterName, 'Print help')
+            break
+        }
         'emba;render' {
             [CompletionResult]::new('--out', '--out', [CompletionResultType]::ParameterName, 'The JPEG to write')
             [CompletionResult]::new('--size', '--size', [CompletionResultType]::ParameterName, 'Long edge, px')
+            [CompletionResult]::new('--denoise', '--denoise', [CompletionResultType]::ParameterName, 'Take the noise out of the raw''s sensor data first: rawnind (the best; the raw-denoise component) or builtin (no download). Only this render: the photo''s edit isn''t changed')
+            [CompletionResult]::new('--denoise-amount', '--denoise-amount', [CompletionResultType]::ParameterName, 'How much of the noise to take out, 0-100')
+            [CompletionResult]::new('--detail', '--detail', [CompletionResultType]::ParameterName, 'How far to strengthen fine detail (hair, lashes, cloth) once the noise is out, 0-100. Smooth skin is left alone')
+            [CompletionResult]::new('--colour', '--colour', [CompletionResultType]::ParameterName, 'The raw''s colour: camera (matched to the camera''s own picture) or adobe-color (Lightroom''s default, from the Adobe files on this computer)')
+            [CompletionResult]::new('--skin-from', '--skin-from', [CompletionResultType]::ParameterName, 'Well lit photos of the same person to take their skin from, as the camera drew it: every photo finished with them gets the same skin. Without it each keeps its own, however dark the frame is')
             [CompletionResult]::new('--suggested', '--suggested', [CompletionResultType]::ParameterName, 'With the photo''s suggested edit applied')
             [CompletionResult]::new('--camera-picture', '--camera-picture', [CompletionResultType]::ParameterName, 'Start from the camera''s own JPEG instead of developing the raw''s sensor data (to compare; Settings `develop_from_raw` sets the default)')
             [CompletionResult]::new('--check', '--check', [CompletionResultType]::ParameterName, 'Also check the face keep-outs (always with --suggested)')
             [CompletionResult]::new('--hdr', '--hdr', [CompletionResultType]::ParameterName, 'Write an HDR JPEG (ADR 0029): the SDR picture with a gain map, so HDR screens show the raw''s lights above white (at the edit''s HDR amount). A photo with nothing above white, or not developed from its raw, stays a plain JPEG')
+            [CompletionResult]::new('--glossy', '--glossy', [CompletionResultType]::ParameterName, 'The studio finish, for a person before a backdrop: a clean set, even light with the face at a set brightness, shine held back, one skin tone. In Adobe Color, from a raw. The edges are measured, and a halo, a colour fringe or a cut edge is said')
             [CompletionResult]::new('--json', '--json', [CompletionResultType]::ParameterName, 'Print the result as JSON (docs/cli/json.md); messages go to stderr')
-            [CompletionResult]::new('-h', '-h', [CompletionResultType]::ParameterName, 'Print help')
-            [CompletionResult]::new('--help', '--help', [CompletionResultType]::ParameterName, 'Print help')
+            [CompletionResult]::new('-h', '-h', [CompletionResultType]::ParameterName, 'Print help (see more with ''--help'')')
+            [CompletionResult]::new('--help', '--help', [CompletionResultType]::ParameterName, 'Print help (see more with ''--help'')')
             break
         }
         'emba;migrate-keepouts' {
@@ -1867,6 +1889,7 @@ Register-ArgumentCompleter -Native -CommandName 'emba' -ScriptBlock {
             [CompletionResult]::new('looks', 'looks', [CompletionResultType]::ParameterValue, 'Edit''s looks (the Looks panel): list them, apply one to photos at an amount, save an edit as a look of yours, rename, delete or favour yours')
             [CompletionResult]::new('look', 'look', [CompletionResultType]::ParameterValue, 'Editing as an agent: small previews of photos as they look now (their edit, cropped) in a temporary folder, with each frame''s crop, subjects (the owner''s marks, else detected faces, mapped into the cropped frame), exposure stats and any suggestion. Reads only')
             [CompletionResult]::new('suggest-edit', 'suggest-edit', [CompletionResultType]::ParameterValue, 'Store a suggested edit for a photo: the colour and subject half (exposure, white balance, blacks, highlight roll-off, purple/skin, vibrance, the subject mask, pop, sheen, mist and halation), never its crop. The owner applies or dismisses it in the library')
+            [CompletionResult]::new('suggest-studio', 'suggest-studio', [CompletionResultType]::ParameterValue, 'Suggest the studio finish for photos of a person before a backdrop, each with a crop where the frame has room to spare: closer when they''re small in it, the camera''s shape kept, never into them. A photo the owner has cropped keeps that crop. The finished pictures are made now and kept, so the library shows them at once; the owner applies or dismisses each there. An earlier suggestion for a photo is replaced')
             [CompletionResult]::new('render', 'render', [CompletionResultType]::ParameterValue, 'Render a photo with its edit (or, with --suggested, its suggestion applied) to a JPEG, to check it')
             [CompletionResult]::new('migrate-keepouts', 'migrate-keepouts', [CompletionResultType]::ParameterValue, 'Move face keep-outs saved in the cropped output''s coordinates (edits before stream AUTOFACE) into the upright photo, through each edit''s own crop, straighten and turns: the picture is unchanged, and a later turn or crop keeps them on the faces. Reading an edit does this in memory already; this writes it')
             [CompletionResult]::new('migrate-name', 'migrate-name', [CompletionResultType]::ParameterValue, 'The product''s old name, once: a library''s state folder moved to `.emba` and its sidecars'' Emba properties moved to the new XMP namespace (only those; every other byte stays). Without a LIBRARY, this computer''s settings, data, caches, logs and keychain entries, then the libraries in Settings. The app and a release CLI do this by themselves at start')
@@ -2315,6 +2338,9 @@ Register-ArgumentCompleter -Native -CommandName 'emba' -ScriptBlock {
             break
         }
         'emba;help;suggest-edit' {
+            break
+        }
+        'emba;help;suggest-studio' {
             break
         }
         'emba;help;render' {

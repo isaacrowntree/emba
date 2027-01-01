@@ -11,6 +11,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
+pub mod autocrop;
 pub mod autoface;
 pub mod export;
 pub mod frame;
@@ -540,6 +541,11 @@ pub struct Edit {
     #[serde(skip_serializing_if = "Profile::is_matched")]
     #[specta(optional)]
     pub profile: Profile,
+    /// The studio finish (`rawdev::studio`, ADR 0035): the tools start from the raw developed with it, whatever
+    /// the profile. The lens is corrected in it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[specta(optional)]
+    pub studio: Option<crate::rawdev::studio::Studio>,
 }
 
 /// The base rendering of a photo, before an edit's tools (ADR 0028). Only what the raw path gives
@@ -621,6 +627,7 @@ impl Default for Edit {
             merge_smooth: 0.0,
             merge_ghost: 0.0,
             profile: Profile::Matched,
+            studio: None,
         }
     }
 }
@@ -724,8 +731,11 @@ impl Edit {
     /// The pixels a render of this edit starts from when `base` is asked for: the camera's picture
     /// for the Camera JPEG profile, else `base` with the edit's Merge sliders (a merged set's).
     pub fn base(&self, base: Base) -> Base {
+        if let Some(s) = self.studio.filter(|_| base.developed()) {
+            return Base::Studio(s, base == Base::View);
+        }
         match self.profile.base(base) {
-            Base::Best => Base::Merged(crate::rawdev::merge::Params::of(self)),
+            Base::Best | Base::View => Base::Merged(crate::rawdev::merge::Params::of(self)),
             b => b,
         }
     }
@@ -739,6 +749,7 @@ impl Edit {
         }
         e.crop = self.crop.and_then(clamp_crop);
         e.quarter = self.quarter % 4;
+        e.studio = self.studio.map(|s| s.sanitize());
         e.spots = self.spots.iter().filter_map(crate::dust::Spot::sanitize).take(crate::dust::remove::MAX_SPOTS).collect();
         e.process = self.process.clamp(1, PROCESS);
         // A mask that darkens nothing still says where Pop and Sheen act, and carries the person
@@ -1228,7 +1239,7 @@ pub fn spots(img: &mut RgbImage, e: &Edit, orientation: u16) {
 }
 
 /// Which pixels a render starts from (ADR 0023).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Base {
     /// The best there is: the raw's sensor data developed (`rawdev`, when switched on and readable),
     /// else the camera's picture. Exports, Publish, Copy picture, the Edit view, `emba render`.
@@ -1237,6 +1248,10 @@ pub enum Base {
     Camera,
     /// [`Base::Best`] with a merged set's sliders (`rawdev::merge`; Best uses their defaults).
     Merged(crate::rawdev::merge::Params),
+    /// [`Base::Best`] to look at, not to keep: a studio finish may come from its kept picture.
+    View,
+    /// The studio finish, and whether its kept picture will do ([`Base::View`]).
+    Studio(crate::rawdev::studio::Studio, bool),
 }
 
 impl Base {
@@ -1294,6 +1309,10 @@ pub struct Decoded {
     pub image: RgbImage,
     pub orientation: u16,
     pub developed: bool,
+    /// The lens step resamples with a sharper filter (a denoised develop, which has no grain to bring out).
+    pub fine: bool,
+    /// The lens is corrected in it already (the studio finish).
+    pub straight: bool,
     /// The raw develop's HDR gain plane (ADR 0029), the image's size; None for other pictures.
     pub gain: Option<image::GrayImage>,
 }
@@ -1318,11 +1337,15 @@ pub fn decode_for_render(path: &Path, max: u32) -> Option<Decoded> {
 /// [`decode_for_render`] from a chosen [`Base`]: a raw's sensor data developed (falling back to the
 /// camera's picture when it can't be), or the camera's picture.
 pub fn decode_base(path: &Path, max: u32, base: Base) -> Option<Decoded> {
+    if let Base::Studio(s, kept) = base {
+        // Never another picture in its place: one without the finish would pass for it.
+        return decode_studio(path, max, s, kept).inspect_err(|e| tracing::warn!("{}: no studio finish: {e:#}", path.display())).ok();
+    }
     // An HDR HEIF (Sony's HLG stills) brings its own gain plane, as a raw develop does (`heif`).
     if crate::preview::is_heif(path)
         && let Some(h) = crate::heif::decode(path, max)
     {
-        return Some(Decoded { image: h.image, orientation: 1, developed: false, gain: h.gain });
+        return Some(Decoded { image: h.image, orientation: 1, developed: false, fine: false, straight: false, gain: h.gain });
     }
     // A frame of a set the camera shot to be merged: the set merged (`rawdev::merge`).
     if base.developed()
@@ -1331,16 +1354,38 @@ pub fn decode_base(path: &Path, max: u32, base: Base) -> Option<Decoded> {
         && let Some((image, gain)) = crate::rawdev::develop_merged(&set, base.merge(), max)
     {
         let orientation = crate::media::read_meta(path).map(|m| m.orientation).unwrap_or(1);
-        return Some(Decoded { image, orientation, developed: true, gain: Some(gain) });
+        return Some(Decoded { image, orientation, developed: true, fine: false, straight: false, gain: Some(gain) });
     }
     if base.developed()
         && let Some((image, gain)) = crate::rawdev::develop_planes(path, max)
     {
         let orientation = crate::media::read_meta(path).map(|m| m.orientation).unwrap_or(1);
-        return Some(Decoded { image, orientation, developed: true, gain: Some(gain) });
+        return Some(Decoded { image, orientation, developed: true, fine: false, straight: false, gain: Some(gain) });
     }
     let (image, orientation) = crate::preview::decode_unoriented(&pixels_for(path, Base::Camera), max, max)?;
-    Some(Decoded { image, orientation, developed: false, gain: None })
+    Some(Decoded { image, orientation, developed: false, fine: false, straight: false, gain: None })
+}
+
+/// The studio finish's picture, from the kept one where that will do.
+pub fn decode_studio(path: &Path, max: u32, s: crate::rawdev::studio::Studio, kept: bool) -> Result<Decoded> {
+    use crate::rawdev::studio;
+    let o = crate::media::read_meta(path).map(|m| m.orientation).unwrap_or(1);
+    let image = match kept || max <= studio::LONG && studio::is_kept(path, s) {
+        // (Kept upright: turned back, as every picture here is the sensor's way round.)
+        true => crate::preview::fit(
+            crate::preview::orient(
+                studio::picture(path, s)?,
+                match o {
+                    6 => 8,
+                    8 => 6,
+                    o => o,
+                },
+            ),
+            max,
+        ),
+        false => crate::rawdev::develop_as(path, max, s.how())?.0,
+    };
+    Ok(Decoded { image, orientation: o, developed: true, fine: true, straight: true, gain: None })
 }
 
 /// [`render`] from already decoded pixels: the one render path, so the Edit preview and exports
@@ -1365,9 +1410,11 @@ fn render_decoded_to(path: &Path, d: Decoded, e: &Edit, to: Option<(&export::Siz
     // output (`keepout`, `matte`).
     let (sw, sh) = d.image.dimensions();
     let upright = if (5..=8).contains(&d.orientation) { sh as f32 / sw.max(1) as f32 } else { sw as f32 / sh.max(1) as f32 };
+    let straight = Edit { lens: crate::lens::LensMode::Off, ..e.clone() };
+    let e = if d.straight { &straight } else { e };
     let e = &skin::resolve(path, &matte::resolve(path, &keepout::resolve(e, upright), upright), upright);
     let o = crate::preview::turn(d.orientation, e.quarter % 4);
-    let at = frame::Placement { path, orientation: o, edit: e, developed: d.developed };
+    let at = frame::Placement { path, orientation: o, edit: e, developed: d.developed, fine: d.fine };
     // The HDR gain plane only for a sized render that asks for it (ADR 0029).
     let layers = frame::Layers { picture: d.image, gain: d.gain.filter(|_| hdr && to.is_some()) }.place(&at);
     let g = e.sanitize();
@@ -1403,6 +1450,21 @@ fn render_sized_as(path: &Path, e: &Edit, size: &export::Size, base: Base, q: Qu
     let g = e.sanitize();
     let d = decode_base(path, decode_size(&g, size), g.base(base))?;
     Some(render_decoded_to(path, d, &g, Some((size, q)), false).0)
+}
+
+/// [`render_sized`] from the raw's sensor data, denoised or in another colour (`rawdev::develop_as`).
+pub fn render_sized_how(
+    path: &Path,
+    e: &Edit,
+    size: &export::Size,
+    how: crate::rawdev::How,
+) -> Result<(RgbImage, Option<crate::rawdev::glossy::Report>)> {
+    let g = e.sanitize();
+    let (image, report) = crate::rawdev::develop_as(path, decode_size(&g, size), how)?;
+    let orientation = crate::media::read_meta(path).map(|m| m.orientation).unwrap_or(1);
+    let d = Decoded { image, orientation, developed: true, fine: how.denoise.is_some(), straight: report.is_some(), gain: None };
+    let image = crate::masks::finished(|| render_decoded_to(path, d, &g, Some((size, Quantise::Dither)), false).0);
+    Ok((image, report))
 }
 
 /// [`render_sized`] with the HDR rendition's gain (ADR 0029): None in [`Hdr::gain`] when the photo

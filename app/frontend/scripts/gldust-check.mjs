@@ -1,6 +1,7 @@
 // The preview's spot placement (lib/gpu/spots.ts) against values the Rust renderer pins
 // (src/dust/remove.rs, tests::reference_placement). Run by `cargo test` when node is installed
 // (dust::remove::tests::typescript_placement_matches); by hand: node app/frontend/scripts/gldust-check.mjs
+import "./ts-load.mjs";
 import { registerHooks } from "node:module";
 // The frontend imports its modules without an extension (as Vite resolves them): resolve ./x to ./x.ts.
 registerHooks({ resolve: (spec, ctx, next) => (/^\.\.?\//.test(spec) && !/\.[cm]?[jt]s$/.test(spec) ? next(spec + ".ts", ctx) : next(spec, ctx)) });

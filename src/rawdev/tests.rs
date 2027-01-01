@@ -267,7 +267,8 @@ fn a_raw_develop_lands_on_the_camera_pictures_features() {
         if max == half {
             assert_eq!((dw, dh), (CROP.2 as u32 / 2, CROP.3 as u32 / 2), "half size is the frame at half scale");
         }
-        let raw = render_decoded(&p, Decoded { image: dev.image, orientation, developed: true, gain: None }, &edit);
+        let raw =
+            render_decoded(&p, Decoded { image: dev.image, orientation, developed: true, fine: false, straight: false, gain: None }, &edit);
         let cam = render_decoded(&p, decode_base(&p, max, Base::Camera).unwrap(), &edit);
         let case = format!("orientation {orientation}, origin {origin:?}, {dw}x{dh}");
         assert_eq!(raw.dimensions(), cam.dimensions(), "{case}");
@@ -409,7 +410,8 @@ fn a_compressed_arw2_lands_on_the_camera_pictures_features() {
     }
     let edit = Edit::default();
     let dev = develop_with(&p, crate::develop::FULL, Some(Route::CraftRaw)).expect("developed");
-    let raw = render_decoded(&p, Decoded { image: dev.image, orientation: 1, developed: true, gain: None }, &edit);
+    let raw =
+        render_decoded(&p, Decoded { image: dev.image, orientation: 1, developed: true, fine: false, straight: false, gain: None }, &edit);
     let cam = render_decoded(&p, decode_base(&p, crate::develop::FULL, Base::Camera).unwrap(), &edit);
     assert_eq!(raw.dimensions(), cam.dimensions());
     for (sx, sy) in [(60.0, 40.0), (180.0, 50.0), (120.0, 120.0)] {

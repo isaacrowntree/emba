@@ -349,12 +349,13 @@ pub fn raw_correction(path: &Path, aspect: f64) -> Option<Correction> {
 
 /// The develop step: `img` (the upright picture emba edits) with the lens corrected, unless
 /// the edit turns it off or there is nothing to correct (`developed`: as [`correction`]). Called
-/// before straighten and crop.
-pub fn apply<P: Px>(path: &Path, lens: LensMode, img: Buf<P>, developed: bool, layer: Layer) -> Buf<P> {
+/// before straighten and crop. `fine`: as [`correct_fine`].
+pub fn apply<P: Px>(path: &Path, lens: LensMode, img: Buf<P>, developed: bool, layer: Layer, fine: bool) -> Buf<P> {
     if lens == LensMode::Off || img.width() < 2 || img.height() < 2 {
         return img;
     }
     match correction(path, img.width() as f64 / img.height() as f64, img.width().max(img.height()), developed) {
+        Some(c) if fine => correct_fine(&img, &c, layer),
         Some(c) => correct(&img, &c, layer),
         None => img,
     }
@@ -366,6 +367,48 @@ pub fn apply<P: Px>(path: &Path, lens: LensMode, img: Buf<P>, developed: bool, l
 /// GPU preview in `src/develop/gpu/shaders/lens.wgsl` line for line (pixel centres at +0.5, bilinear,
 /// edge-clamped).
 pub fn correct<P: Px>(src: &Buf<P>, c: &Correction, layer: Layer) -> Buf<P> {
+    correct_by::<P, false>(src, c, layer)
+}
+
+/// [`correct`] reading each colour from 4×4 pixels (Catmull-Rom), which keeps fine detail that the
+/// 2×2 average softens by up to half.
+pub fn correct_fine<P: Px>(src: &Buf<P>, c: &Correction, layer: Layer) -> Buf<P> {
+    correct_by::<P, true>(src, c, layer)
+}
+
+/// [`correct_fine`] of linear light, vignetting included.
+pub fn correct_linear(src: &[[f32; 3]], w: usize, h: usize, c: &Correction) -> Vec<[f32; 3]> {
+    let (wf, hf) = (w as f32, h as f32);
+    let ctr = [c.center[0] * wf, c.center[1] * hf];
+    let norm = (ctr[0].max(wf - ctr[0])).hypot(ctr[1].max(hf - ctr[1]));
+    let read = |x: f32, y: f32, ch: usize| -> f32 {
+        let (x, y) = (x - 0.5, y - 0.5);
+        let (x0, y0) = (x.floor(), y.floor());
+        let (kx, ky) = (catmull_rom(x - x0), catmull_rom(y - y0));
+        let mut v = 0.0;
+        for (j, ky) in ky.iter().enumerate() {
+            let row = (y0 as isize + j as isize - 1).clamp(0, h as isize - 1) as usize * w;
+            for (i, kx) in kx.iter().enumerate() {
+                v += src[row + (x0 as isize + i as isize - 1).clamp(0, w as isize - 1) as usize][ch] * kx * ky;
+            }
+        }
+        v.max(0.0)
+    };
+    let at = |k: usize| {
+        let (ox, oy) = ((k % w) as f32 + 0.5 - ctr[0], (k / w) as f32 + 0.5 - ctr[1]);
+        let m = c.at(ox.hypot(oy) / norm);
+        std::array::from_fn(|ch| read(ctr[0] + ox * m[ch], ctr[1] + oy * m[ch], ch) * m[3])
+    };
+    (0..w * h).into_par_iter().map(at).collect()
+}
+
+/// Catmull-Rom's weights for the four pixels round a position `t` past the second.
+fn catmull_rom(t: f32) -> [f32; 4] {
+    let (t2, t3) = (t * t, t * t * t);
+    [-0.5 * t3 + t2 - 0.5 * t, 1.5 * t3 - 2.5 * t2 + 1.0, -1.5 * t3 + 2.0 * t2 + 0.5 * t, 0.5 * t3 - 0.5 * t2]
+}
+
+fn correct_by<P: Px, const FINE: bool>(src: &Buf<P>, c: &Correction, layer: Layer) -> Buf<P> {
     let n = P::CHANNEL_COUNT as usize;
     let (w, h) = (src.width() as usize, src.height() as usize);
     let (wf, hf) = (w as f32, h as f32);
@@ -393,6 +436,19 @@ pub fn correct<P: Px>(src: &Buf<P>, c: &Correction, layer: Layer) -> Buf<P> {
     let tap = |(o, k): &([usize; 4], [f32; 4]), ch: usize| {
         raw[o[0] + ch] as f32 * k[0] + raw[o[1] + ch] as f32 * k[1] + raw[o[2] + ch] as f32 * k[2] + raw[o[3] + ch] as f32 * k[3]
     };
+    let cubic = |x: f32, y: f32, ch: usize| -> f32 {
+        let (x, y) = (x - 0.5, y - 0.5);
+        let (x0, y0) = (x.floor(), y.floor());
+        let (kx, ky) = (catmull_rom(x - x0), catmull_rom(y - y0));
+        let mut v = 0.0;
+        for (j, ky) in ky.iter().enumerate() {
+            let row = (y0 as isize + j as isize - 1).clamp(0, hm) as usize * stride;
+            for (i, kx) in kx.iter().enumerate() {
+                v += raw[row + (x0 as isize + i as isize - 1).clamp(0, wm) as usize * n + ch] as f32 * kx * ky;
+            }
+        }
+        v.clamp(0.0, 255.0)
+    };
     // The table's scale for channel `ch`: red, green, blue for three channels, green otherwise.
     let scale_of = |ch: usize| if n == 3 { ch } else { 1 };
     let mut out = Buf::<P>::new(w as u32, h as u32);
@@ -402,7 +458,12 @@ pub fn correct<P: Px>(src: &Buf<P>, c: &Correction, layer: Layer) -> Buf<P> {
         for (x, px) in row.chunks_exact_mut(n).enumerate() {
             let ox = x as f32 + 0.5 - ctr[0];
             let m = c.at((ox * ox + oy * oy).sqrt() / norm);
-            if (0..n).all(|ch| m[scale_of(ch)] == m[1]) {
+            if FINE {
+                for (ch, v) in v[..n].iter_mut().enumerate() {
+                    let s = m[scale_of(ch)];
+                    *v = cubic(ctr[0] + ox * s, ctr[1] + oy * s, ch);
+                }
+            } else if (0..n).all(|ch| m[scale_of(ch)] == m[1]) {
                 let t = taps(ctr[0] + ox * m[1], ctr[1] + oy * m[1]);
                 for (ch, v) in v[..n].iter_mut().enumerate() {
                     *v = tap(&t, ch);

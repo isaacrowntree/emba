@@ -60,6 +60,12 @@ const COMPONENTS: &[(&str, &str, &str, &str)] = &[
         "The model code is a trimmed copy of BiRefNet's (MIT, Copyright (c) 2024 ZhengPeng), shipped in the app as assets/masks/birefnet_torch.py; the weights are downloaded on request at a pinned revision and checked against their SHA-256. On Windows and Linux the ONNX export runs on the AI runtime. On macOS it runs with PyTorch, torchvision, NumPy and Pillow (BSD-3-Clause, BSD-3-Clause, BSD-3-Clause, MIT-CMU) and their own dependencies (SymPy, mpmath, NetworkX, Jinja2, MarkupSafe, fsspec: BSD-3-Clause; filelock: Unlicense; typing-extensions: PSF-2.0; setuptools: MIT; on Linux also Triton: MIT, and NVIDIA's CUDA libraries (nvidia-*, cuda-*) under NVIDIA's own licence terms), installed from PyPI by uv with hash-checked pins into the component's folder; those packages are never linked or redistributed by Emba.",
     ),
     (
+        "RawNIND UtNet2 (raw denoise)",
+        "pch/rawmakase-models on Hugging Face (ONNX conversion by RAWmakase, weights unchanged), from Benoit Brummer's RawNIND checkpoint",
+        "CC-BY-4.0",
+        "RawNIND by Benoit Brummer (UCLouvain), licensed under Creative Commons Attribution 4.0 (creativecommons.org/licenses/by/4.0). Downloaded on request at a pinned revision and checked against its SHA-256.",
+    ),
+    (
         "SAM 3 (telling people apart in person cut-outs, Windows and Linux)",
         "facebook/sam3 by Meta, as exported to ONNX by greenjava/sam3-onnx on Hugging Face",
         "SAM License",

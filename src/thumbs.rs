@@ -632,7 +632,7 @@ impl Thumbs {
 fn edited_base(rung: Rung) -> crate::develop::Base {
     match rung {
         Rung::Px(r) if r < 2560 => crate::develop::Base::Camera,
-        _ => crate::develop::Base::Best,
+        _ => crate::develop::Base::View,
     }
 }
 
@@ -701,6 +701,12 @@ impl Thumbs {
             Rung::Full => w.min(8192),
         };
         let edit = crate::develop::effective_edit(path);
+        // A small tile of a photo with the studio finish shows it once it has been made, and isn't kept until then.
+        let unmade = edit.studio.filter(|_| base == crate::develop::Base::Camera && crate::rawdev::develops(path));
+        let (base, unmade) = match unmade {
+            Some(s) if crate::rawdev::studio::is_kept(path, s) => (crate::develop::Base::View, false),
+            s => (base, s.is_some()),
+        };
         let key_file = crate::develop::edit_key(path);
         let landings = crate::develop::matte::landings(&key_file);
         let img = crate::develop::render_sized_from(path, &edit, &crate::develop::export::Size::LongEdge { px }, base)?;
@@ -708,7 +714,7 @@ impl Thumbs {
         bytes.shrink_to_fit();
         let b = Arc::new(bytes);
         self.stats.rendered.fetch_add(1, Relaxed);
-        if !keep_edited(crate::develop::matte::provisional(path), landings, crate::develop::matte::landings(&key_file)) {
+        if unmade || !keep_edited(crate::develop::matte::provisional(path), landings, crate::develop::matte::landings(&key_file)) {
             // Drawn with a stand-in people mask (the cut-out is still being made, or landed while
             // this was drawn): shown, never kept, so the next request draws it with the cut-out.
             return Some((b, Source::Rendered, false));
@@ -725,6 +731,29 @@ impl Thumbs {
 }
 
 impl Thumbs {
+    /// The studio finish of a photo (`rawdev::studio`), upright PNG: the Edit view's source for an edit with it.
+    /// From its kept picture up to 2560 px; the full size is made now, as an export is. An error says why not.
+    pub fn get_studio(&self, path: &Path, w: u32, s: crate::rawdev::studio::Studio) -> anyhow::Result<Arc<Vec<u8>>> {
+        use anyhow::Context;
+        let (px, full) = match rung_for(w) {
+            Rung::Px(r) => (r, false),
+            Rung::Full => (w.min(8192), true),
+        };
+        let fp = self.fps.key(path).context("the photo can't be read")?;
+        let name = format!("studio|{fp}|{px}|{}|{}", s.query(), crate::rawdev::studio::VERSION);
+        if let Some(b) = self.mem.get(&name) {
+            self.stats.memory.fetch_add(1, Relaxed);
+            return Ok(b);
+        }
+        let d = crate::develop::decode_studio(path, px, s, !full)?;
+        let mut png = preview::encode_png(&preview::orient(d.image, d.orientation)).context("couldn't encode it")?;
+        png.shrink_to_fit();
+        let b = Arc::new(png);
+        self.mem.insert(&name, b.clone());
+        self.stats.rendered.fetch_add(1, Relaxed);
+        Ok(b)
+    }
+
     /// The Edit view's source picture for a request of `w` px: a raw developed from its sensor data
     /// (`rawdev`, ADR 0023), upright, cached by content and rung (and the develop's version) like
     /// every rung; a photo that isn't developed from raw gets its plain picture ([`Thumbs::get`]).
@@ -895,7 +924,7 @@ mod tests {
             assert_eq!(edited_base(rung_for(w)), Base::Camera, "{w}");
         }
         for w in [2560, 8192] {
-            assert_eq!(edited_base(rung_for(w)), Base::Best, "{w}");
+            assert_eq!(edited_base(rung_for(w)), Base::View, "{w}");
         }
     }
 

@@ -1,6 +1,7 @@
 // The GPU preview's uniforms (lib/gpu/uniforms.ts) against Rust's (develop::gpu::uniforms): every case
 // src/develop/gpu/tests.rs writes to lib/gpu/vectors.gen.json must come out the same here. Run by
 // `cargo xtask check` after the Rust tests; by hand: node app/frontend/scripts/gpu-vectors-check.mjs
+import "./ts-load.mjs";
 import { readFileSync } from "node:fs";
 import { registerHooks } from "node:module";
 

@@ -40,7 +40,7 @@ pub const UV: &str = "uv";
 /// Tunnel (ADR 0025 addendum), run by `mobile::tunnel` while a tunnel mode is on.
 pub const CLOUDFLARED: &str = "cloudflared";
 /// Every component, in the order the list shows them (recovery, removal and the CLI go through this).
-pub const ALL: [&str; 11] = [
+pub const ALL: [&str; 12] = [
     FFMPEG,
     RUNTIME,
     MODEL,
@@ -52,6 +52,7 @@ pub const ALL: [&str; 11] = [
     crate::places::COMPONENT,
     CLOUDFLARED,
     crate::masks::cutout::COMPONENT,
+    crate::rawdev::denoise::COMPONENT,
 ];
 const HF_REPO: &str = "onnx-community/siglip2-base-patch16-512-ONNX";
 const UA: &str = concat!("emba/", env!("CARGO_PKG_VERSION"), " (+https://github.com/isaacrowntree/emba)");
@@ -264,6 +265,7 @@ const WITHOUT_UV: &str = "Without it: tools written in Python (Clean backdrop) c
 const WITHOUT_CUTOUT: &str = "Without it: Apple Vision's person cut-out, which can take a palm trunk beside a raised arm for part of the person. Everything else works.";
 const WITHOUT_PERSON_MODELS: &str =
     "Without it: looks that lift people brighten soft ellipses round them, not their outline. Everything else works.";
+const WITHOUT_DENOISE: &str = "Without it: raw photos can still be denoised by the built-in method. Everything else works.";
 const WITHOUT_CLOUDFLARED: &str = "Without it: the phone library works only on the same network as this computer. Everything else works.";
 
 /// A single-file download: (url, saved name, sha256).
@@ -1164,7 +1166,7 @@ fn check_rows() -> Vec<Status> {
                 sc.spawn(|| vec![ffmpeg_row()]),
                 sc.spawn(move || vec![runtime_row(nvidia)]),
                 sc.spawn(move || vec![model_row(nvidia)]),
-                sc.spawn(|| vec![face_models(), person_models_row()]),
+                sc.spawn(|| vec![face_models(), person_models_row(), denoise_row()]),
             ]
         };
         let uv = sc.spawn(uv_row);
@@ -1511,6 +1513,20 @@ fn person_models_row() -> Status {
             (o::LICENCE_URL.to_string(), o::LICENCE_FILE.to_string(), None),
         ]),
     );
+    s
+}
+
+/// RawNIND's raw denoiser (`rawdev::denoise`), an ONNX model on the AI runtime.
+fn denoise_row() -> Status {
+    use crate::rawdev::denoise as d;
+    let mut s = Status::row(
+        d::COMPONENT,
+        "Raw denoise (RawNIND)",
+        "Takes the noise out of raw photos before they're developed. By Benoit Brummer, CC BY 4.0",
+        WITHOUT_DENOISE,
+    );
+    s.needs = Some(RUNTIME);
+    s.offer(d::VERSION.to_string(), d::BYTES, Plan::Files(vec![(d::URL.to_string(), d::FILE.to_string(), Some(d::SHA256.to_string()))]));
     s
 }
 

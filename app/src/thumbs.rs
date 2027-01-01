@@ -2,7 +2,7 @@
 //! photo or clip, served from a bounded worker pool so a big grid doesn't
 //! hammer the card reader with hundreds of parallel reads.
 //!
-//! URL: thumb://localhost/<percent-encoded absolute path>?w=<max px>[&p=view|pre|grid|edit][&e=<stamp>][&d=1[&g=1][&mg=<merge sliders>]][&s=<size>&m=<mtime secs>]
+//! URL: thumb://localhost/<percent-encoded absolute path>?w=<max px>[&p=view|pre|grid|edit][&e=<stamp>][&d=1[&g=1][&mg=<merge sliders>]][&st=<studio finish>][&s=<size>&m=<mtime secs>]
 //! (`d=1`: the Edit view's source, a raw developed from its sensor data when Settings say so, ADR 0023;
 //! `g=1` with it: that develop's HDR gain plane, a grey PNG, ADR 0029)
 //! (`s`/`m`: stream LIB's offline catalog, for a file whose drive is unplugged; `e`: drawn with the photo's
@@ -154,6 +154,22 @@ fn handle(req: &Request<Vec<u8>>) -> Response<Vec<u8>> {
     let stamp = param(req, "e").filter(|s| !s.is_empty() && s.len() <= 64 && s.bytes().all(|b| b.is_ascii_hexdigit()));
     // ADR 0023: `d=1` asks for the Edit view's source, a raw developed from its sensor data.
     let developed = param(req, "d") == Some("1");
+    // ADR 0035: `st=` the photo with the studio finish (`rawdev::studio`). Said why when it can't be made.
+    if let Some(s) = param(req, "st").and_then(|s| emba::rawdev::studio::Studio::parse(&percent_decode_str(s).decode_utf8_lossy())) {
+        let r = Response::builder().header("Access-Control-Allow-Origin", &cors).header("Vary", "Origin");
+        return built(match cache().get_studio(&path, width(req), s) {
+            Ok(b) => {
+                r.header("Content-Type", "image/png").header("Cache-Control", "max-age=31536000, immutable").body(Arc::unwrap_or_clone(b))
+            }
+            Err(e) => {
+                tracing::warn!("{}: no studio finish: {e:#}", path.display());
+                r.status(422)
+                    .header("Cache-Control", "no-store")
+                    .header("Content-Type", "text/plain; charset=utf-8")
+                    .body(format!("{e:#}").into_bytes())
+            }
+        });
+    }
     // A merged set's sliders (`rawdev::merge::Params`), for the Edit view's source.
     let merge = param(req, "mg").and_then(emba::rawdev::merge::Params::parse);
     // ADR 0029: `d=1&g=1` its HDR gain plane (grey PNG, same rung); 404 when the photo has none.

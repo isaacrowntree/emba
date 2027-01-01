@@ -1,13 +1,13 @@
 // What a grid shows by your marks (the day's and the month's "Show" toolbar, FlagFilter.svelte):
-// All, Picks, Rejects, Unflagged, Rated, Edited, and (in a day, from its analysis) Suggested rejects.
+// All, Picks, Rejects, Unflagged, Rated, Edited, and (in a day) Suggested edits waiting and, from its analysis, Suggested rejects.
 import type { Marks } from "./marks.svelte";
 import type { Shot } from "./types";
 
-export type Filter = "all" | "picks" | "rejects" | "unflagged" | "rated" | "edited" | "suggested";
+export type Filter = "all" | "picks" | "rejects" | "unflagged" | "rated" | "edited" | "proposed" | "suggested";
 
 export const FILTERS: [Filter, string][] = [
   ["all", "All"], ["picks", "Picks"], ["rejects", "Rejects"], ["unflagged", "Unflagged"], ["rated", "Rated"], ["edited", "Edited"],
-  ["suggested", "Suggested rejects"],
+  ["proposed", "Suggested edits"], ["suggested", "Suggested rejects"],
 ];
 
 /** Does `s` (with marks `m`) show under `f`? `suggested`: the analysis calls it a reject (a day's only). */
@@ -19,6 +19,7 @@ export function passes(f: Filter, s: Shot, m: Marks, suggested = false): boolean
     case "unflagged": return !m.flag;
     case "rated": return m.rating > 0;
     case "edited": return s.edited; // stream D (J5-09)
+    case "proposed": return !!s.suggestion;
     case "suggested": return !m.flag && suggested;
   }
 }

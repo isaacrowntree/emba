@@ -117,6 +117,9 @@ pub fn describe(old: &Edit, new: &Edit) -> String {
     if old.profile != new.profile {
         parts.push(format!("Profile: {}", new.profile.label()));
     }
+    if old.studio != new.studio {
+        parts.push(format!("Studio finish {}", if new.studio.is_some() { "on" } else { "off" }));
+    }
     if old.lens != new.lens {
         parts.push(format!("Lens correction {}", if new.lens == crate::lens::LensMode::Off { "off" } else { "auto" }));
     }
@@ -235,7 +238,7 @@ pub fn paste(onto: &Edit, from: &Edit, tools: &[Tool]) -> Edit {
                 e.quarter = from.quarter;
             }
             Tool::Lens => e.lens = from.lens,
-            Tool::Profile => e.profile = from.profile,
+            Tool::Profile => (e.profile, e.studio) = (from.profile, from.studio),
             // "Remove dust"'s spots and the hand ones are copied apart; the other kind stays the photo's own.
             Tool::Dust => e.spots = from.auto_spots().chain(e.hand_spots()).copied().collect(),
             Tool::Spots => e.spots = e.auto_spots().chain(from.hand_spots()).copied().collect(),

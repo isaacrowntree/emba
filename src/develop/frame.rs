@@ -25,6 +25,8 @@ pub struct Placement<'a> {
     pub orientation: u16,
     pub edit: &'a Edit,
     pub developed: bool,
+    /// [`super::Decoded::fine`].
+    pub fine: bool,
 }
 
 impl Placement<'_> {
@@ -40,7 +42,7 @@ impl Placement<'_> {
             spots(rgb, e, self.orientation);
         }
         // Then the lens, then straighten and crop act on the corrected frame.
-        let img = crate::lens::apply(self.path, e.lens, img, self.developed, layer);
+        let img = crate::lens::apply(self.path, e.lens, img, self.developed, layer, self.fine);
         let g = e.sanitize();
         // No straighten or crop: the corrected image is the output (no full-size copy).
         if g.angle == 0.0 && g.crop.is_none() { img } else { geometry(&img, e) }

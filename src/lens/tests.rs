@@ -679,8 +679,8 @@ fn identity_and_off_leave_the_picture_alone() {
     // A file with no lens data at all: untouched, and Off never even reads the file.
     let d = tempfile::tempdir().unwrap();
     let p = write(d.path(), "x.jpg", b"not a jpeg");
-    assert_eq!(apply(&p, LensMode::Auto, img.clone(), false, Layer::Light), img);
-    assert_eq!(apply(Path::new("/nonexistent"), LensMode::Off, img.clone(), false, Layer::Light), img);
+    assert_eq!(apply(&p, LensMode::Auto, img.clone(), false, Layer::Light, false), img);
+    assert_eq!(apply(Path::new("/nonexistent"), LensMode::Off, img.clone(), false, Layer::Light, false), img);
 }
 
 #[test]
