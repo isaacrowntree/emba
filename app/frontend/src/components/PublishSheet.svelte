@@ -178,7 +178,8 @@
 
 <dialog id="publish" class="sheet" bind:this={dlg} oncancel={(e) => { e.preventDefault(); close(); }}>
   <header>
-    <h1>Publish to Nexxara</h1>
+    <!-- Nexxara's logo, as on nexxara.media (its public/favicon.svg). -->
+    <h1><svg class="nexxara" viewBox="0 0 120 120" aria-hidden="true"><rect width="120" height="120" rx="34" fill="#7e22ce" /><polygon points="33,92 33,28 48,28 73,66 73,28 87,28 87,92 72,92 47,54 47,92" fill="#fff" /></svg>Publish to Nexxara</h1>
     <p>{src.title}</p>
   </header>
   {#if account && report && isLive(report)}
@@ -315,7 +316,8 @@
   .sheet::backdrop { background: oklch(0.1 0 0 / 0.55); backdrop-filter: blur(3px); }
   .sheet[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; overflow: hidden; } /* stream F: one scroller, the body */
   header { padding: 20px 24px 6px; }
-  h1 { margin: 0 0 4px; font: 600 var(--step-3)/1.2 var(--font-display); }
+  h1 { display: flex; align-items: center; gap: 10px; margin: 0 0 4px; font: 600 var(--step-3)/1.2 var(--font-display); }
+  .nexxara { width: 1.15em; height: 1.15em; flex: none; }
   header p { margin: 0; color: var(--muted); }
   .body { overflow: auto; padding: 10px 24px 14px; display: grid; gap: 8px; align-content: start; }
   label { display: block; }

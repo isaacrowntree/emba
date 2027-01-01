@@ -251,7 +251,7 @@ On a Core Ultra 9 285K with an RTX 4070 Ti (Sony A7 V RAWs; `cargo run --release
 
 Emba's own tools and companions, by the same author:
 
-- [Nexxara](https://nexxara.media/): event galleries for attendees (password-protected, watermarked); Emba publishes to it from the library and live while tethering.
+- [Nexxara](https://nexxara.media/): photo galleries for people who shoot and run events (invite only for now); Emba publishes to it from the library and live while tethering.
 - [Minicine](https://isaacrowntree.com/minicine/): your downloads, ready to watch, on your laptop and your phone (Mac, Windows, Linux, iPhone, Android).
 - [clean-backdrop](https://github.com/isaacrowntree/clean-backdrop): cleans studio backdrops (shadows, marks) on the GPU; a Emba tool for photos.
 - [focalcut](https://github.com/isaacrowntree/focalcut): cuts dance and event footage by who the camera follows (per-subject clips, recap reels, editor timelines); a Emba tool for clips.
