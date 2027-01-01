@@ -357,10 +357,15 @@ export const commands = {
 	 */
 	applySuggestion: (path: string, options?: InvokeOptions) => __TAURI_INVOKE<Applied_Serialize>("apply_suggestion", { path }, options),
 	/**
-	 *  "Apply all suggestions" for a day folder: each ready one applied (stale ones left, counted).
-	 *  Writer thread.
+	 *  Apply the suggestions of these photos (the ones on screen, or selected): each ready one applied,
+	 *  with the path it was asked by; stale ones left, counted. Writer thread.
 	 */
-	applySuggestionsDay: (day: string, options?: InvokeOptions) => __TAURI_INVOKE<[Applied_Serialize[], number]>("apply_suggestions_day", { day }, options),
+	applySuggestions: (files: string[], options?: InvokeOptions) => __TAURI_INVOKE<[([string, Applied_Serialize])[], number]>("apply_suggestions", { files }, options),
+	/**
+	 *  How many of these photos have a suggested edit ready and not applied: they would be exported or
+	 *  published without it.
+	 */
+	suggestionsWaiting: (files: string[], options?: InvokeOptions) => __TAURI_INVOKE<number>("suggestions_waiting", { files }, options),
 	/**  Forget a photo's suggestion; returns it (for Undo). Writer thread. */
 	dismissSuggestion: (path: string, options?: InvokeOptions) => __TAURI_INVOKE<Suggestion_Serialize | null>("dismiss_suggestion", { path }, options),
 	/**  Put a suggestion back (undoing an apply or a dismiss). Writer thread. */
@@ -5429,9 +5434,11 @@ export type Shot_Deserialize = {
 	stack?: StackRef | null,
 	/**
 	 *  Library view: a suggested edit waits for this shot (stream AIEDIT, `develop::suggest`):
-	 *  "ready", or "stale" (the crop or straighten changed since it was made). `None`: none.
+	 *  "ready", or "stale" (its light is for a crop that changed since). `None`: none.
 	 */
 	suggestion?: string | null,
+	/**  The suggested edit crops this photo. */
+	suggested_crop: boolean,
 };
 
 export type Shot_Serialize = {
@@ -5493,9 +5500,11 @@ export type Shot_Serialize = {
 	stack: StackRef | null,
 	/**
 	 *  Library view: a suggested edit waits for this shot (stream AIEDIT, `develop::suggest`):
-	 *  "ready", or "stale" (the crop or straighten changed since it was made). `None`: none.
+	 *  "ready", or "stale" (its light is for a crop that changed since). `None`: none.
 	 */
 	suggestion: string | null,
+	/**  The suggested edit crops this photo. */
+	suggested_crop: boolean,
 };
 
 /**  What writing the sidecars of a folder would do (the preview before "Write sidecars"). */
@@ -5778,8 +5787,8 @@ export type SuggestionStatus = SuggestionStatus_Serialize | SuggestionStatus_Des
 export type SuggestionStatus_Deserialize = {
 	suggestion: Suggestion_Deserialize,
 	/**
-	 *  The crop or straighten changed since it was made: its mask would be misplaced, so it isn't
-	 *  applied until suggested again.
+	 *  It lights a place in the frame (its mask) and the crop or straighten changed since it was made:
+	 *  the mask would be misplaced, so it isn't applied until suggested again.
 	 */
 	stale: boolean,
 };
@@ -5788,8 +5797,8 @@ export type SuggestionStatus_Deserialize = {
 export type SuggestionStatus_Serialize = {
 	suggestion: Suggestion_Serialize,
 	/**
-	 *  The crop or straighten changed since it was made: its mask would be misplaced, so it isn't
-	 *  applied until suggested again.
+	 *  It lights a place in the frame (its mask) and the crop or straighten changed since it was made:
+	 *  the mask would be misplaced, so it isn't applied until suggested again.
 	 */
 	stale: boolean,
 };

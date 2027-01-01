@@ -27,7 +27,8 @@ macro_rules! develop_commands {
             develop::save_frame,
             develop::get_suggestion,
             develop::apply_suggestion,
-            develop::apply_suggestions_day,
+            develop::apply_suggestions,
+            develop::suggestions_waiting,
             develop::dismiss_suggestion,
             develop::restore_suggestion,
             develop::get_subjects,
@@ -340,7 +341,12 @@ pub(crate) async fn export_plan(path: String, size: emba::develop::export::Size,
     tauri::async_runtime::spawn_blocking(move || {
         let p = local_path(&path);
         let folder = p.as_deref().and_then(|p| export_dir(p, dest.as_deref(), &Settings::load()).ok()).map(|d| d.display().to_string());
-        let raw_preview = p.as_deref().is_some_and(|p| emba::media::classify(p) == Some(emba::media::Kind::Raw));
+        // The camera's preview only where the sensor data isn't what the export starts from.
+        let raw_preview = p.as_deref().is_some_and(|p| {
+            let e = emba::develop::effective_edit(p);
+            let preview = e.profile == emba::develop::Profile::CameraJpeg || !emba::rawdev::develops(&emba::develop::pixels_of(p));
+            emba::media::classify(p) == Some(emba::media::Kind::Raw) && e.studio.is_none() && preview
+        });
         let full = p.as_deref().and_then(emba::develop::export::source_size);
         let wh = p.as_deref().and_then(|p| emba::develop::export::planned_size(p, &emba::develop::effective_edit(p), &size));
         ExportPlan {
@@ -506,22 +512,35 @@ pub(crate) fn apply_suggestion(path: String) -> Res<emba::develop::suggest::Appl
     emba::develop::suggest::apply(&emba::develop::edit_key(&p)).map_err(err)
 }
 
-/// "Apply all suggestions" for a day folder: each ready one applied (stale ones left, counted).
-/// Writer thread.
+/// Apply the suggestions of these photos (the ones on screen, or selected): each ready one applied,
+/// with the path it was asked by; stale ones left, counted. Writer thread.
 #[tauri::command]
 #[specta::specta]
-pub(crate) fn apply_suggestions_day(day: String) -> Res<(Vec<emba::develop::suggest::Applied>, usize)> {
-    let d = local_path(&day).ok_or("Not a local folder.")?;
+pub(crate) fn apply_suggestions(files: Vec<String>) -> Res<(Vec<(String, emba::develop::suggest::Applied)>, usize)> {
     let mut done = vec![];
     let mut stale = 0;
-    for (file, st) in emba::develop::suggest::in_folder(&d) {
-        if st.stale {
-            stale += 1;
-            continue;
+    for asked in files {
+        let Some(file) = local_path(&asked).map(|p| emba::develop::edit_key(&p)) else { continue };
+        match emba::develop::suggest::get(&file) {
+            None => {}
+            Some(st) if st.stale => stale += 1,
+            Some(_) => done.push((asked, emba::develop::suggest::apply(&file).map_err(err)?)),
         }
-        done.push(emba::develop::suggest::apply(&file).map_err(err)?);
     }
     Ok((done, stale))
+}
+
+/// How many of these photos have a suggested edit ready and not applied: they would be exported or
+/// published without it.
+#[tauri::command]
+#[specta::specta]
+pub(crate) async fn suggestions_waiting(files: Vec<String>) -> usize {
+    tauri::async_runtime::spawn_blocking(move || {
+        let files: Vec<_> = files.iter().filter_map(|f| local_path(f)).map(|p| emba::develop::edit_key(&p)).collect();
+        emba::develop::suggest::waiting(&files)
+    })
+    .await
+    .unwrap_or(0)
 }
 
 /// Forget a photo's suggestion; returns it (for Undo). Writer thread.

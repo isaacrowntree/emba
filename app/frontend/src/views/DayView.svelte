@@ -31,6 +31,8 @@
   import { cull as cullPrefs } from "../lib/cull.svelte"; // stream E2: Show latest
   import Moment, { type MomentStat } from "../components/Moment.svelte"; // Safelight: the day done is a moment
   import { thumbUrl } from "../lib/api";
+  import { applySuggestionsTo, onSuggestions } from "../lib/suggestions";
+  import { cull as cullState } from "../lib/cull.svelte";
   import FlagFilter from "../components/FlagFilter.svelte"; // the Show toolbar, shared with the month view
   import { FILTERS, passes, type Filter } from "../lib/flagfilter";
   // App mounts one DayView per day ({#key} on the path): a new day starts with its filter, bursts and
@@ -173,11 +175,13 @@
     const main = bar?.closest("#main") as HTMLElement | null;
     if (!bar || !main) return;
     let h = bar.offsetHeight;
+    main.style.setProperty("--day-bar-h", `${h}px`); // the key hints sit at the foot of a short day
     // Measured on the next frame, before it's painted (lib/observe), so the photos never visibly jump.
     return onResize([bar], () => {
       const now = bar.offsetHeight;
       const d = now - h;
       h = now;
+      main.style.setProperty("--day-bar-h", `${now}px`);
       if (d && main.scrollTop > 0) main.scrollTop += d;
     });
   });
@@ -316,24 +320,18 @@
     } catch (e) { say.fail("match the photos", e); }
   }
   /** Stream AIEDIT: suggested edits waiting in this day (stale ones can't be applied: the crop changed). */
-  const readySuggestions = $derived((shots ?? []).filter((s) => s.suggestion === "ready").length);
-  /** "Apply all suggestions": each ready one merged into its photo's edit (crops kept), one undo step. */
-  async function applyAllSuggestions() {
-    try {
-      const [done, stale] = await commands.applySuggestionsDay(path);
-      const byPath = new Map((shots ?? []).map((s) => [s.thumb, s]));
-      const mark = (ready: boolean) => { for (const a of done) { const s = byPath.get(a.file); if (s) { s.suggestion = ready ? "ready" : null; s.edited = true; } } };
-      mark(false);
-      const what = `${plural(done.length, "suggested edit")} applied`;
-      undo.push(what, async () => {
-        await commands.saveEdits(done.map((a) => [a.file, a.before]));
-        for (const a of done) await commands.restoreSuggestion(a.file, a.suggestion);
-        mark(true);
-      }, async () => { await commands.applySuggestionsDay(path); mark(false); });
-      say.done(`${what}${stale ? `; ${plural(stale, "stale one")} left (the crop changed since)` : ""}.`, () => { undo.pop().catch(() => {}); });
-      announce(what);
-    } catch (e) { say.fail("apply the suggestions", e); }
-  }
+  /** Who they'd be applied to: several selected, else what this filter shows; never a reject. */
+  const ready = (s: Shot) => s.suggestion === "ready" && marks.of(s).flag !== "reject";
+  const sugTo = $derived.by(() => {
+    const picked = sel.targets();
+    return (picked.length > 1 ? picked : frames).filter(ready);
+  });
+  const sugWords = $derived(sel.targets().length > 1 ? `Apply to ${fmtN(sugTo.length)} selected`
+    : `Apply to ${filter === "picks" ? plural(sugTo.length, "pick") : plural(sugTo.length, "photo")}`);
+  $effect(() => onSuggestions(({ files, waiting }) => {
+    const by = new Set(files);
+    for (const s of shots ?? []) if (by.has(s.thumb) || by.has(s.view)) { s.suggestion = waiting ? "ready" : null; if (!waiting) s.edited = true; }
+  }));
   /** J3-05: every suggested reject in this filter, rejected as one undo step. */
   function rejectSuggested() {
     const list = frames.filter((s) => !marks.of(s).flag && suggestedReject(cull[s.id]));
@@ -448,9 +446,8 @@
   const dayNum = $derived(date ? date.getDate() : null);
   const weekday = $derived(date ? date.toLocaleDateString(undefined, { weekday: "long" }) : "");
   const monthYear = $derived(date ? date.toLocaleDateString(undefined, { month: "long", year: "numeric" }) : "");
-  /** Counts keep their width as they change (tabular figures, as wide as the day's total): no reflow. */
-  const digits = $derived(`${Math.max(1, fmtN(shots?.length ?? 0).length)}ch`);
-  let doneHidden = $state(false);
+  // Shown when the day becomes done while you're in it (the last photo flagged), not each time a finished day is opened.
+  let doneHidden = $state(true);
   /** The day is done: every photo flagged, the whole day in view, nothing over it (loupe, Compare). */
   const dayDoneNow = $derived(!!shots?.length && counts.photos > 0 && !counts.left && filter === "all" && !doneHidden && !app.viewer && !app.compare);
   $effect(() => { if (counts.left) doneHidden = false; }); // shown again the next time the day is done
@@ -524,18 +521,36 @@
     items.push({ id: "open-folder", label: "Open folder", run: () => commands.openPath(path) });
     return items;
   });
-  function openDeliver() {
-    if (!deliverBtn) return;
-    const r = deliverBtn.getBoundingClientRect();
-    openMenu({ preventDefault() {}, stopPropagation() {}, clientX: r.left, clientY: r.bottom + 4 } as unknown as MouseEvent, deliverItems);
-    deliverOpen = true;
+  function dropMenu(btn: HTMLButtonElement | undefined, items: MenuItem[]) {
+    if (!btn) return;
+    const r = btn.getBoundingClientRect();
+    openMenu({ preventDefault() {}, stopPropagation() {}, clientX: r.left, clientY: r.bottom + 4 } as unknown as MouseEvent, items);
   }
+  function openDeliver() { dropMenu(deliverBtn, deliverItems); deliverOpen = true; }
+  // ---- View: how you look at the day, and what's done to it now and then.
+  let viewBtn = $state<HTMLButtonElement>();
+  let viewOpen = $state(false);
+  const viewItems = $derived.by((): MenuItem[] => {
+    const photos = stream === "photos" && !day.outside;
+    const items: MenuItem[] = [];
+    if (photos) items.push({ id: "compare", label: "Compare", keys: kbd("compare"), run: () => { const f = sel.focusShot(); openCompare(compareSet(f, stackTargets(), shots ?? []), f); } });
+    if (counts.stacks) items.push({ id: "stacks-all", label: allOpen ? "Close all stacks" : "Open all stacks", keys: kbd("bursts-all"), run: () => { allOpen = !allOpen; expanded = new Set(); } });
+    if (photos) items.push({ id: "auto-advance", label: cullState.autoAdvance ? "Turn Auto-advance off" : "Turn Auto-advance on", run: () => cullState.toggleAdvance() });
+    if (shots?.length) items.push({ id: "dust", label: dustOnly ? "Show every photo again" : "Only photos with sensor dust", disabled: dustBusy, run: toggleDust });
+    if (!day.outside) {
+      if (items.length) items.push("sep");
+      if (dn.iso) items.push({ id: "rename", label: "Rename this day…", run: startRename });
+      if (counts.rejects) items.push({ id: "trash-rejects", label: `Move ${plural(counts.rejects, "reject")} to ${os.trash}…`, run: trashRejects });
+    }
+    return items;
+  });
   // Closed with Esc (or a click elsewhere): the focus comes back to the button, not to nowhere.
   $effect(() => {
-    if (!deliverOpen || menu.items.length) return;
-    deliverOpen = false;
+    if (!(deliverOpen || viewOpen) || menu.items.length) return;
+    const btn = deliverOpen ? deliverBtn : viewBtn;
+    deliverOpen = viewOpen = false;
     const a = document.activeElement;
-    if (!a || a === document.body) deliverBtn?.focus();
+    if (!a || a === document.body) btn?.focus();
   });
   /** The day's one amber control: the next step, once there is one (every photo flagged, picks to edit). */
   const nextStep = $derived(!day.outside && stream === "photos" && !!shots?.length && !counts.left && pickedPhotos.length > 0);
@@ -555,13 +570,11 @@
   {:else}
     <h1>{dn.event || dn.date}</h1>
   {/if}
-  {#if !day.outside && dn.iso}<button class="btn ghost small" type="button" id="day-rename-btn" onclick={startRename} title="Rename this day: everything you did to its photos follows">Rename…</button>{/if}
   {/if}
   {#if day.outside || !shots?.length}<span class="meta num">{day.outside ? `${plural(shots?.length ?? 0, stream === "videos" ? "clip" : "photo")} · not in your library` : plural(day.shots, stream === "videos" ? "clip" : "photo")}</span>{/if}
   {#if shots?.length}
     <!-- Safelight: left, picks and rejects as big tabular numerals with small labels; the dots sit between them, never after the last. -->
-    <span class="num counts" id="day-counts" style:--digits={digits} title={plural(shots.length, stream === "videos" ? "clip" : "photo")}>
-      {#if counts.stacks}<span class="cl">{plural(counts.stacks, "stack")}</span><span class="sep" aria-hidden="true">·</span>{/if}
+    <span class="num counts" id="day-counts" title={`${plural(shots.length, stream === "videos" ? "clip" : "photo")}${counts.stacks ? `, ${plural(counts.stacks, "stack")}` : ""}`}>
       <button type="button" class="count" id="count-left" onclick={() => (filter = "unflagged")} title="Photos without a flag yet (every frame of every stack)"><b class="cn">{fmtN(counts.left)}</b> left</button>
       <span class="sep" aria-hidden="true">·</span>
       <button type="button" class="count" id="count-picks" onclick={() => (filter = "picks")}><b class="cn" class:kept={counts.picks > 0}>{fmtN(counts.picks)}</b> {counts.picks === 1 ? "pick" : "picks"}</button>
@@ -586,17 +599,20 @@
   <div class="row tools">
   {#if shots?.length}
     <FlagFilter bind:value={filter} suggested={{ count: counts.suggested, pending: facesPending }} proposed={(shots ?? []).filter((s) => s.suggestion).length} />
-    {#if counts.rejects && !day.outside}<button class="btn ghost" id="trash-rejects" type="button" onclick={trashRejects}>Move {plural(counts.rejects, "reject")} to {os.trash}…</button>{/if}
-    <button class="btn ghost" id="dust-filter" type="button" aria-pressed={dustOnly} disabled={dustBusy} onclick={toggleDust}
-      title="Show only the photos with sensor dust (specks in the same place across this day's photos from one camera); Remove dust then heals them all. One photo: Edit › Spots & dust"><span class="num">{dustBusy ? "Finding dust…" : dust && dustOnly ? `Dust · ${dust.photos.size}` : "Dust"}</span></button>
-    {#if dustOnly && dust?.photos.size}<button class="btn ghost" id="dust-remove-day" type="button" disabled={dustBusy} onclick={removeDustDay} title="Heal the dust found on this day's photos (each photo's dust spots replace its earlier automatic ones; hand spots stay)">Remove dust</button>{/if}
-    {#if counts.stacks}<button class="btn ghost" type="button" id="stacks-all" aria-pressed={allOpen} onclick={() => { allOpen = !allOpen; expanded = new Set(); }} title={`Open every stack (${kbd("bursts-all")}); ${kbd("bursts")} opens the selected one`}>{allOpen ? "Close stacks" : "Open stacks"} <kbd>{kbd("bursts-all")}</kbd></button>{/if}
-    {#if readySuggestions && !day.outside}<button class="btn ghost" id="apply-suggestions" type="button" onclick={applyAllSuggestions} title="Apply every suggested edit of this day (crops you made stay; one Undo takes them all back)">Apply all suggestions · <span class="num">{fmtN(readySuggestions)}</span></button>{/if}<!-- stream AIEDIT -->
+    <!-- What this filter or selection is for; the rest is in View. -->
     {#if filter === "suggested" && counts.suggested && !day.outside}<button class="btn ghost" id="reject-suggested" type="button" onclick={rejectSuggested}>Reject these <span class="num">{fmtN(counts.suggested)}</span>…</button>{/if}
-    {#if !day.outside && stream === "photos"}<button class="btn ghost" id="compare-btn" type="button" onclick={() => { const f = sel.focusShot(); openCompare(compareSet(f, stackTargets(), shots ?? []), f); }} title="Compare the selected stack or photos side by side">Compare <kbd>{kbd("compare")}</kbd></button>
-      <Coverage day={day.path} tick={coverageTick} />
-      <CullToggles />
-      {#if sel.targets().length > 1}<button class="btn ghost" id="match-look" type="button" onclick={matchLook} title="Give the selected photos the exposure and white balance of the focused one (their contrast, colour and crop stay)">Match exposure & WB</button>{/if}{/if}
+    {#if filter === "rejects" && counts.rejects && !day.outside}<button class="btn ghost" id="trash-rejects" type="button" onclick={trashRejects}>Move {plural(counts.rejects, "reject")} to {os.trash}…</button>{/if}
+    {#if dustOnly || dustBusy}<button class="btn ghost" id="dust-filter" type="button" aria-pressed={dustOnly} disabled={dustBusy} onclick={toggleDust}
+      title="Showing only the photos with sensor dust; click to show every photo again"><span class="num">{dustBusy ? "Finding dust…" : `Dust · ${dust?.photos.size ?? 0}`}</span></button>{/if}
+    {#if dustOnly && dust?.photos.size}<button class="btn ghost" id="dust-remove-day" type="button" disabled={dustBusy} onclick={removeDustDay} title="Heal the dust found on this day's photos (each photo's dust spots replace its earlier automatic ones; hand spots stay)">Remove dust</button>{/if}
+    {#if sugTo.length && !day.outside}<button class="btn ghost" id="apply-suggestions" type="button" onclick={() => applySuggestionsTo(sugTo.map((s) => s.thumb))} title="Apply the suggested edits of these photos (never a reject's; crops you made stay; one Undo takes them all back)"><span class="sug-mark" aria-hidden="true">◆</span> {sugWords}</button>{/if}<!-- stream AIEDIT -->
+    {#if !day.outside && stream === "photos" && sel.targets().length > 1}<button class="btn ghost" id="match-look" type="button" onclick={matchLook} title="Give the selected photos the exposure and white balance of the focused one (their contrast, colour and crop stay)">Match exposure & WB</button>{/if}
+    <span class="spacer"></span>
+    {#if !day.outside && stream === "photos"}
+      {#if cullState.autoAdvance}<CullToggles />{/if}
+      <Coverage day={day.path} tick={coverageTick} />{/if}
+    {#if viewItems.length}<button class="btn ghost" type="button" id="view-btn" bind:this={viewBtn} aria-haspopup="menu" aria-expanded={viewOpen} onclick={() => { dropMenu(viewBtn, viewItems); viewOpen = true; }}
+      title="Compare, stacks, dust, auto-advance, rename">View <span class="caret" aria-hidden="true">▾</span></button>{/if}
   {/if}
   {#if stream === "videos" && !day.outside && shots?.length}<PickedClips picks={(shots ?? []).filter((s) => s.kind === "video" && marks.of(s).flag === "pick")} />{/if}
   {#if stream === "photos"}<PersonChip />{/if}
@@ -634,7 +650,7 @@
         {/each}
       </Grid>
     {/each}
-    <KeyHints class="day-keys" items={["move", ...(app.tether?.running ? ["new-segment", ["open", 1]] : [["open", 0]]) as (string | [string, number])[], "pick", "reject", "unflag", "rate", "label", "bursts", "compare", "undo", "help"]} />
+    <KeyHints class="day-keys" items={["move", ...(app.tether?.running ? ["new-segment", ["open", 1]] : [["open", 0]]) as (string | [string, number])[], "pick", "reject", "unflag", "rate", "label", "bursts", "compare", "undo", ["help", -1]]} />
   </div>
 {/if}
 
@@ -659,7 +675,8 @@
 {/if}
 
 <style>
-  .days { padding: 14px 24px 24px; }
+  .days { padding: 14px 24px 24px; display: flex; flex-direction: column; min-height: calc(100% - var(--day-bar-h, 112px) - 1px); }
+  .days > :global(*) { flex: none; }
   .days.tethered { padding-bottom: 90px; } /* room for the tether bar */
   .segment-head { display: flex; align-items: center; gap: 10px; margin: 22px 0 10px; }
   .segment-head:first-child { margin-top: 4px; }
@@ -669,27 +686,29 @@
   .dnum { font: 700 var(--step-3)/1 var(--font-display); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; min-width: 2ch; text-align: right; }
   .dwm { display: grid; font: 500 var(--step--1)/1.2 var(--font-ui); color: var(--muted); }
   .dwm span:first-child { color: var(--fg); font-weight: 600; }
-  .ev { margin-left: 4px; }
+  .ev { margin-left: 4px; overflow: hidden; text-overflow: ellipsis; }
+  .sug-mark { color: var(--suggest); }
   /* Two rows by purpose: the day (who, how far, the next step, Deliver), then how you look at it. */
   .day-bar { flex-direction: column; align-items: stretch; gap: 10px; }
   .day-bar .row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; min-width: 0; }
   /* The day's own row never wraps: a progress line appearing mid-cull must not push the photos down. */
   .day-bar .row.head { flex-wrap: nowrap; }
+  .day-bar .row.head > .btn.ghost:first-child { margin-left: -12px; } /* its words line up with the photos, not its padding */
   .day-bar .row.head > :is(h1, #cull-progress) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .day-bar .row.head > #cull-progress { flex: 0 1 auto; }
   .day-bar .tools { gap: 4px 6px; }
   .day-bar .tools > .btn.ghost, .day-bar .tools :global(.btn.ghost) { padding-inline: 10px; }
   .counts { display: inline-flex; align-items: baseline; gap: 10px; color: var(--muted); }
-  .counts .count, .counts .cl { font-size: var(--step--1); }
+  .counts .count { font-size: var(--step--1); }
   .counts .sep { color: var(--faint); }
   .counts .count { border: 0; background: none; padding: 2px 4px; margin: 0 -4px; border-radius: var(--r1); font-family: inherit; color: inherit; cursor: default; display: inline-flex; align-items: baseline; gap: 4px; }
   .counts .count:hover { color: var(--fg); background: var(--raised); }
   .counts .count:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 1px; }
-  .counts .cn { display: inline-block; min-width: var(--digits, 2ch); text-align: right; font: 700 var(--step-2)/1 var(--font-display); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--fg); }
+  .counts .cn { display: inline-block; font: 700 var(--step-2)/1 var(--font-display); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--fg); }
   .counts .cn.kept { color: var(--accent-text); }
   .caret { font-size: var(--step--1); }
   /* Stream F (J13-09, J3-10): the hint bar stays on screen at the bottom of the pane, not after the last tile. */
-  .days :global(.day-keys) { position: sticky; bottom: 0; z-index: 3; margin: 24px -24px -24px; padding: 8px 24px; background: var(--bg); border-top: 1px solid var(--line); }
+  .days :global(.day-keys) { position: sticky; bottom: 0; z-index: 3; margin: auto -24px -24px; padding: 8px 24px; background: var(--bg); border-top: 1px solid var(--line); }
   .days.tethered :global(.day-keys) { position: static; } /* the tether bar floats there */
   .btn[aria-pressed="true"] { color: var(--fg); background: var(--raised); }
   .stale, .none { margin: 12px 24px 0; color: var(--muted); }

@@ -3482,7 +3482,7 @@
         "description": "A photo's suggestion and whether it is stale.",
         "properties": {
           "stale": {
-            "description": "The crop or straighten changed since it was made: its mask would be misplaced, so it isn't\napplied until suggested again.",
+            "description": "It lights a place in the frame (its mask) and the crop or straighten changed since it was made:\nthe mask would be misplaced, so it isn't applied until suggested again.",
             "type": "boolean"
           },
           "suggestion": {
@@ -10563,7 +10563,7 @@
             "type": "string"
           },
           "stale": {
-            "description": "The crop or straighten changed since it was made: its mask would be misplaced, so it isn't\napplied until suggested again.",
+            "description": "It lights a place in the frame (its mask) and the crop or straighten changed since it was made:\nthe mask would be misplaced, so it isn't applied until suggested again.",
             "type": "boolean"
           },
           "suggestion": {

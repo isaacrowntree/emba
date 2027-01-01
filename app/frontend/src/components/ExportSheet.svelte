@@ -11,6 +11,7 @@
   import type { Clash, Corner, ExportPlan_Serialize as Plan, ExportReport_Serialize as Report, Naming, Options_Serialize as Options, Size } from "../lib/bindings";
   import { plural, os, store } from "../lib/format";
   import { announce, announceProgress } from "../lib/announce"; // stream F
+  import WaitingEdits from "./WaitingEdits.svelte";
   import { say, problemText } from "../lib/messages.svelte";
   import { CORNERS, cornerText, markOf } from "../lib/watermarks"; // stream WATERMARK
   import type { SavedWatermark } from "../lib/types";
@@ -109,6 +110,7 @@
 
   onMount(() => {
     dlg.showModal();
+    dlg.querySelector<HTMLElement>("input:checked")?.focus(); // not the scrolling body around it
     const off = events.exportProgress.listen(({ payload: [d, t] }) => { done = d; total = t; });
     return () => { off.then((f) => f()); };
   });
@@ -167,6 +169,7 @@
   </header>
   <div class="body">
     {#if problem}<p class="problem" role="alert" id="export-problem">{problem}</p>{/if}
+    {#if !report}<WaitingEdits {photos} disabled={running} verb="exported" />{/if}
     {#if report}
       <div class="result" id="export-result" bind:this={resultEl}>
         <p><b>{report.cancelled ? "Stopped: " : ""}{plural(report.written, "photo")} exported{report.skipped ? `, ${report.skipped} already there (skipped)` : ""}{report.failed ? `, ${report.failed} failed` : ""}.</b></p>

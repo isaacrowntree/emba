@@ -77,7 +77,7 @@
   .month > summary { padding-left: 18px; color: var(--fg); }
   .ml { flex: 1; }
   .ml:hover { text-decoration: underline; text-underline-offset: 3px; }
-  summary[aria-current="true"], .day[aria-current="true"] { background: var(--raised); box-shadow: inset 2px 0 0 var(--fg); }
+  summary[aria-current="true"], .day[aria-current="true"] { background: var(--raised); box-shadow: inset 2px 0 0 var(--accent-text); }
   .n { margin-left: auto; color: var(--muted); font-size: var(--step--1); }
   .day, .day-row { display: flex; align-items: center; width: 100%; min-height: var(--target); gap: 8px; padding: 4px 8px 4px 36px; border: 0; border-radius: var(--r2); background: none; text-align: left; cursor: default; font-size: var(--step--1); }
   .day:hover, .day-row:hover { background: var(--raised); }

@@ -45,7 +45,7 @@
 <style>
   .ctx { position: fixed; z-index: 1000; min-width: 220px; padding: 4px; border-radius: var(--r2); background: var(--raised); border: 1px solid var(--line); box-shadow: 0 8px 28px #0006; display: flex; flex-direction: column; }
   .ctx button { display: flex; justify-content: space-between; gap: 18px; padding: 6px 10px; border: 0; border-radius: var(--r2); background: none; color: var(--fg); text-align: left; font: inherit; cursor: default; }
-  .ctx button:hover:not(:disabled), .ctx button:focus-visible { background: var(--accent); color: var(--accent-ink); outline: none; }
+  .ctx button:hover:not(:disabled), .ctx button:focus-visible { background: color-mix(in oklch, var(--fg) 14%, transparent); outline: none; }
   .ctx button:disabled { color: var(--faint); }
   .ctx kbd { color: inherit; opacity: 0.7; font: inherit; font-size: var(--step--1); }
   .ctx hr { border: 0; border-top: 1px solid var(--line); margin: 4px 2px; }

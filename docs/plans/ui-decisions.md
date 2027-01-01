@@ -99,3 +99,23 @@ are in photos and clips ("Import 15 photos and 3 clips (153 MB)"); file counts o
 unflagged; Suggested. Filters: All · Picks · Rejects · Unflagged · Rated · Suggested rejects. "Show in File
 Explorer" / "Show in Finder". Day names: "Sat 8 Nov 2026", short "Sat 8". Card: "Sony card (S:)". Errors: a plain
 sentence, then what to do, then the raw detail.
+
+**D13. Edit's sidebar** (`DevelopPanel`, `Fold`). The histogram, the four tools (Before, Crop, Spots, Subject), a waiting
+suggestion and the last steps (Reset, Copy, Export) stay put; only the sections between them scroll. Light and Colour
+come first and start open, the rest starts folded; which are open is remembered (`lib/folds.svelte.ts`), and a folded
+section that is changed shows a dot. A slider is one 28 px line: name, track, value. 8 px between things, 16 px at the
+sides; keys are in the tooltips. While cropping, only the crop's controls show, with Cancel and Done. The edge drags
+(arrows too); a short window gives up the histogram and key hints before the photo.
+
+**D14. A suggestion on screen is what you edit.** Cropping, or moving a slider, while a suggested edit is shown takes the
+suggestion with the change, as one undo step. A crop never makes a finish out of date; only an edit that lights one
+part of the photo (a mask) can be. Applying to many goes to the selection, else to what the filter shows, never to a
+reject. Export and Publish say how many photos have one waiting, with "Apply them first".
+
+**D15. A tile is the photo.** No words over it but one warning (Soft, Eyes closed) until the photo has a flag. Your flag is top
+right, a stack's count top left; stars and what's been done (suggested edit, with or without a crop; edited; exported)
+are small icons bottom left. Everything a tile shows is also in its name for a screen reader.
+
+**D16. A day's bar**: the day, its counts, one main button and Deliver; then the filters and what the filter or selection is
+for. Everything else is in View. The "day is done" card shows when the last photo is flagged, not when a finished day
+is opened.

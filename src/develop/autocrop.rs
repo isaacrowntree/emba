@@ -20,6 +20,8 @@ const ASIDE: f32 = 0.045;
 const STANDS: f32 = 0.55;
 /// This near the frame's edge they go on past it: the crop ends there too, or a strip of set would show.
 const EDGE: f32 = 0.015;
+/// This much wider than tall, they lie.
+const LIES: f32 = 1.5;
 
 /// Where the person and their face are, in fractions of the upright picture: left, top, right, bottom.
 #[derive(Debug, Clone, Copy, PartialEq, serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
@@ -50,8 +52,20 @@ impl Framed {
         Some(Framed { person, face })
     }
 
-    /// The crop (x, y, width, height), or None when the frame is good as it is.
-    pub fn crop(&self) -> Option<[f32; 4]> {
+    /// The crop (x, y, width, height), or None when the frame is good as it is. `shape`: the picture's width by its height.
+    pub fn crop(&self, shape: f32) -> Option<[f32; 4]> {
+        self.closer().or_else(|| self.turned(shape))
+    }
+
+    /// Lying across an upright frame, half of it is floor: the same shape on its side, as wide as the frame.
+    fn turned(&self, shape: f32) -> Option<[f32; 4]> {
+        let [left, top, right, bottom] = self.person;
+        let (w, h, t) = (right - left, bottom - top, shape * shape);
+        let inside = top > EDGE && bottom < 1.0 - EDGE && left > EDGE && right < 1.0 - EDGE;
+        (shape < 1.0 && inside && w * shape > LIES * h && h <= TALL * t).then(|| [0.0, (top - (t - h) * ABOVE).clamp(0.0, 1.0 - t), 1.0, t])
+    }
+
+    fn closer(&self) -> Option<[f32; 4]> {
         let [left, top, right, bottom] = self.person;
         let (w, h) = (right - left, bottom - top);
         let s = (h / TALL).max(w / WIDE).max(LEAST);
@@ -80,7 +94,7 @@ mod tests {
     use super::*;
 
     fn at(person: [f32; 4], face: Option<[f32; 4]>) -> Option<[f32; 4]> {
-        Framed { person, face }.crop()
+        Framed { person, face }.crop(2.0 / 3.0)
     }
 
     /// Small and standing: closer, the face on the centre line, more room over the head than under the feet.
@@ -111,6 +125,17 @@ mod tests {
             assert!(x >= 0.0 && y >= 0.0 && x + w <= 1.0001 && y + h <= 1.0001, "{p:?} {x} {y} {w}");
             assert!(x <= p[0] + 1e-3 && y <= p[1] + 1e-3 && x + w >= p[2] - 1e-3 && y + h >= p[3] - 1e-3, "{p:?} {x} {y} {w}");
         }
+    }
+
+    /// Lying right across an upright frame: turned on its side, all of them in it, the floor below gone.
+    #[test]
+    fn a_person_lying_across_an_upright_frame_is_turned() {
+        let lies = [0.06, 0.14, 0.95, 0.5];
+        let [x, y, w, h] = at(lies, None).unwrap();
+        assert_eq!((x, w), (0.0, 1.0));
+        assert!((h * 1.5 - 2.0 / 3.0).abs() < 1e-4 && y < 0.14 && y + h > 0.5, "{y} {h}");
+        assert!(Framed { person: lies, face: None }.crop(1.5).is_none(), "a wide frame is that shape already");
+        assert!(at([0.06, 0.1, 0.95, 0.9], None).is_none(), "standing with the arms out");
     }
 
     #[test]

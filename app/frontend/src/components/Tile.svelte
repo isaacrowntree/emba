@@ -96,6 +96,7 @@
     const s = sel;
     zoomOpen(shot.thumb, () => { if (onopen) onopen(); else s.open(shot); });
   }
+  const SLIDERS = "M2 5h12M2 11h12M5.5 3v4M10.5 9v4";
   const rejected = $derived(marks?.flag === "reject");
   /** Every verdict with its reason (J3-07, E-A4); kept, muted, once you've flagged the photo. */
   const chips = $derived(verdictChips(verdict));
@@ -154,6 +155,8 @@
   }
 </script>
 
+{#snippet icon(d: string)}<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path {d} /></svg>{/snippet}
+
 <button class="tile" class:instack class:dim class:unpicked={pick && !pick.on} class:rejected class:flag-pick={marks?.flag === "pick"} class:selected class:focus type="button"
   data-id={shot.id} data-key={shot.thumb} role={sel ? "option" : undefined} aria-selected={sel ? selected : undefined}
   {tabindex}
@@ -169,7 +172,18 @@
   <!-- Stream F: the tile's name is its words (every state it shows, J13-10), as text a screen reader reads;
        what's drawn is hidden from it (it would be read twice). Stars bottom left, apart from the format; the colour label is a strip along the bottom
        edge; the format only when it isn't the view's usual kind; the name on hover or focus. -->
-  {#if marks?.rating}<span class="badge stars" aria-hidden="true" title={`${marks.rating} star${marks.rating === 1 ? "" : "s"}`}>{stars(marks.rating)}</span>{/if}
+  <!-- What's been done to it, as icons in the same corner as the stars: never words, never over a face. -->
+  {#if marks?.rating || (marks && (shot.suggestion || shot.edited || shot.exported))}
+    <span class="foot" aria-hidden="true">
+      {#if marks?.rating}<span class="badge stars" title={`${marks.rating} star${marks.rating === 1 ? "" : "s"}`}>{stars(marks.rating)}</span>{/if}
+      {#if shot.suggestion || shot.edited || shot.exported}<span class="status">
+        {#if shot.suggestion}<span class="suggested" class:stale={shot.suggestion === "stale"} data-suggestion={shot.suggestion} data-crop={shot.suggested_crop ? "" : undefined}
+          title={shot.suggestion === "stale" ? "Suggested edit, out of date: ask for a new one" : `Suggested edit waiting${shot.suggested_crop ? ", with a crop" : ""}: open it in Edit to see, apply or dismiss it`}>{#if shot.suggested_crop}{@render icon("M4.5 1.5v10h10M1.5 4.5h10v10")}{:else}{@render icon(SLIDERS)}{/if}</span>
+        {:else if shot.edited}<span class="edited" title="Edited">{@render icon(SLIDERS)}</span>{/if}
+        {#if shot.exported}<span class="exported" title="Exported">{@render icon("M8 10V2M4.8 5L8 1.8 11.2 5M2.5 9v4.5h11V9")}</span>{/if}
+      </span>{/if}
+    </span>
+  {/if}
   {#if marks?.label}<span class="badge label" aria-hidden="true" style:--label={LABEL_COLORS[marks.label]} title={`${marks.label} label`}></span>{/if}
   {#if badges.length}<span class="badges" aria-hidden="true">{#each badges as b (b)}<span class="badge">{b}</span>{/each}</span>{/if}
   <span class="name" aria-hidden="true">{shot.name}</span>
@@ -180,17 +194,14 @@
            the dark scrim; the words stay as hidden text. -->
       {#if marks?.flag === "pick"}<span class="mark pick-flag" title="Your pick (P)"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg><span class="sr-only">Pick</span></span>
       {:else if marks?.flag === "reject"}<span class="mark rej" title="You rejected this (X)"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17" /></svg><span class="sr-only">Rejected</span></span>{/if}
-      {#each chips.filter((c) => c.bad).slice(0, 2) as c (c.text)}<span class="chip soft" class:muted={!!marks?.flag} data-verdict={c.text} title={c.why}>{c.text}</span>{/each}
-      {#if verdict?.suggested && !marks?.flag && !chips.some((c) => c.bad)}<span class="chip sug" title={`Suggested: ${chips.find((c) => c.text === "Suggested")?.why ?? ""}`}><svg viewBox="0 0 10 10" width="9" height="9"><path d="M5 0.8L9.2 5 5 9.2 0.8 5z" /></svg><span class="sr-only">Suggested</span></span>{/if}
-      {#if marks && shot.edited}<span class="chip exp edited" title="You edited this shot">Edited</span>{/if}<!-- stream D (named hunk, J5-09) -->
-      {#if marks && shot.suggestion}<span class="chip exp suggested" data-suggestion={shot.suggestion} title={shot.suggestion === "stale" ? "A suggested edit waits, made before the crop changed: ask for a new one" : "A suggested edit waits: open it in Edit to see, apply or dismiss it"}>{shot.suggestion === "stale" ? "Suggestion (stale)" : "Suggested edit"}</span>{/if}<!-- stream AIEDIT -->
-      {#if marks && shot.exported}<span class="chip exp" title="You exported this shot">Exported</span>{/if}
+      {#each chips.filter((c) => c.bad).slice(0, marks?.flag ? 0 : 1) as c (c.text)}<span class="chip soft" data-verdict={c.text} title={c.why}>{c.text}</span>{/each}
+      {#if verdict?.suggested && !marks?.flag && !shot.exported && !shot.edited && !chips.some((c) => c.bad)}<span class="chip sug" title={`Suggested: ${chips.find((c) => c.text === "Suggested")?.why ?? ""}`}><svg viewBox="0 0 10 10" width="9" height="9"><path d="M5 0.8L9.2 5 5 9.2 0.8 5z" /></svg><span class="sr-only">Suggested</span></span>{/if}
       {#if shot.made_by}<span class="chip tool" data-tool={shot.made_by} title={`Made by ${shot.made_by} from the photo before it`}>{shot.made_by}</span>{/if}
     </span>
     {#if stack}
-      <span class="stack" class:hidden-best={stack.hidden} aria-hidden="true" data-stack-kind={shot.stack?.kind}
+      <span class="stack" class:hidden-best={stack.hidden && !marks?.flag && !shot.exported} aria-hidden="true" data-stack-kind={shot.stack?.kind}
         title={isMerged(shot) ? `${kindName(shot)}: one photo merged from the ${stack.size} frames the camera shot for it (Edit has its sliders)` : stack.open ? `Close this ${kindName(shot).toLowerCase()} (S)` : `${kindName(shot)}: ${stack.text}. Show all ${stack.size} frames (S)${stack.hidden ? "; the suggested frame is inside" : ""}`}
-        onclick={(e) => { e.stopPropagation(); if (!isMerged(shot)) onexpand?.(); }}>{isMerged(shot) ? `${kindName(shot)} ×${stack.size}` : stack.open ? "−" : `${shot.stack?.kind === "burst" ? "" : kindName(shot) + " "}${stack.text}`}</span>
+        onclick={(e) => { e.stopPropagation(); if (!isMerged(shot)) onexpand?.(); }}>{isMerged(shot) ? `${kindName(shot)} ×${stack.size}` : stack.open ? "−" : `${shot.stack?.kind === "burst" ? "" : kindName(shot) + " "}${stack.text.split(" · ")[0]}`}</span>
     {/if}
   {/if}
   {#if pick}
@@ -221,7 +232,7 @@
     font: 600 var(--step--2)/1 var(--font-ui); letter-spacing: 0.04em; padding: 3px 5px; border-radius: var(--r1);
     background: var(--scrim); color: var(--scrim-fg); backdrop-filter: blur(6px);
   }
-  .badge.stars { position: absolute; left: 5px; bottom: 9px; color: oklch(0.9 0.14 90); letter-spacing: 0.08em; }
+  .badge.stars { color: oklch(0.9 0.14 90); letter-spacing: 0.08em; }
   .badge.label { position: absolute; left: 0; right: 0; bottom: 0; height: 5px; padding: 0; border-radius: 0; background: var(--label); backdrop-filter: none; }
   .tile:hover .badges, .tile:focus-visible .badges { opacity: 0; }
   .tile.dim img { filter: grayscale(0.6) brightness(0.55); }
@@ -241,11 +252,14 @@
   .mark { flex: none; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; box-shadow: 0 1px 3px oklch(0 0 0 / 0.4); }
   .mark.pick-flag { background: var(--stage-accent); color: var(--stage-accent-ink); }
   .mark.rej { background: var(--scrim); color: var(--stage-danger); box-shadow: inset 0 0 0 1.5px var(--stage-danger); backdrop-filter: blur(6px); }
-  .chip.exp { background: oklch(0.45 0.09 240 / 0.9); }
-  .chip.exp.suggested { background: var(--scrim); color: var(--stage-suggest); }
+  /* Stars, then what's been done: a suggested edit waiting in the cool --suggest, your edit and an export plain. */
+  .foot { position: absolute; left: 5px; bottom: 9px; display: flex; align-items: center; gap: 4px; }
+  .status { display: flex; gap: 6px; padding: 3px 5px; border-radius: var(--r1); background: var(--scrim); color: var(--scrim-fg); backdrop-filter: blur(6px); }
+  .status > span { display: grid; place-items: center; }
+  .suggested { color: var(--stage-suggest); }
+  .suggested.stale { opacity: 0.6; }
   .chip.tool { background: oklch(0.42 0.08 195 / 0.9); } /* teal: apart from the amber of your pick */
   .chip.soft { background: var(--scrim); color: var(--stage-warn); }
-  .chip.soft.muted { opacity: 0.6; }
   /* stream E: a suggestion is a small ◆ in the cool --suggest, never a star or amber (it isn't a rating or
      your pick); quieter than your own marks, edged in the scrim so it reads on any photo. */
   .chip.sug { width: auto; height: auto; padding: 0; background: none; backdrop-filter: none; color: var(--stage-suggest); display: grid; place-items: center; }
@@ -268,6 +282,6 @@
     .tile.flag-pick { border: 3px solid Highlight; }
     .tile:focus-visible { outline: 3px dashed CanvasText; outline-offset: 6px; }
     .badge.label { forced-color-adjust: none; border-top: 1px solid CanvasText; }
-    .chip, .badge, .stack, .name, .mark { border: 1px solid CanvasText; }
+    .chip, .badge, .stack, .name, .mark, .status { border: 1px solid CanvasText; }
   }
 </style>

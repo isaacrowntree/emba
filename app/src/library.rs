@@ -126,7 +126,7 @@ const ORDERED: &[&str] = &[
     "paste_edit",
     "day_rename",
     "apply_suggestion",
-    "apply_suggestions_day",
+    "apply_suggestions",
     "dismiss_suggestion",
     "restore_suggestion",
     "set_subjects",

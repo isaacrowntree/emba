@@ -228,7 +228,7 @@
 {#if error}<div class="empty"><h2>Can't show the map</h2><p>{error}</p></div>
 {:else if !data}<div class="loading"><div class="spinner"></div>Finding where your photos were taken…</div>
 {:else}
-  <div class="map" id="map" role="region" aria-label="Map of where photos were taken" bind:this={mapEl} bind:clientWidth={w} bind:clientHeight={h}
+  <div class="map" class:alone={!data.points.length} id="map" role="region" aria-label="Map of where photos were taken" bind:this={mapEl} bind:clientWidth={w} bind:clientHeight={h}
     class:dragging={!!drag} data-tiles={data.tiles ? "on" : "off"} data-zoom={zoom.toFixed(2)}
     onpointerdown={down} onpointermove={move} onpointerup={up} onpointercancel={up} onwheel={wheel}>
     <svg width={w} height={h} aria-hidden="true">
@@ -273,6 +273,7 @@
 
 <style>
   .map { position: relative; height: max(18rem, 52vh); margin: 0 24px; border-radius: var(--r2); overflow: hidden; background: var(--well); touch-action: none; cursor: grab; border: 1px solid var(--line); }
+  .map.alone { height: calc(100vh - 10rem); } /* nothing will be listed under it */
   .map.dragging { cursor: grabbing; }
   svg { display: block; }
   .sea { fill: var(--well); }
@@ -289,7 +290,7 @@
   .zoom-btns .btn { min-width: 2.25rem; }
   .credits { position: absolute; right: 0; bottom: 0; display: flex; gap: 8px; padding: 2px 8px; background: var(--panel); color: var(--muted); font-size: var(--step--2); border-top-left-radius: var(--r1); }
   .link { background: none; border: 0; padding: 0; color: var(--fg); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; font: inherit; }
-  .none { position: absolute; inset: auto 0 40% 0; text-align: center; color: var(--muted); padding: 0 24px; pointer-events: none; }
+  .none { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: max-content; max-width: min(26rem, calc(100% - 48px)); margin: 0; padding: 12px 16px; border: 1px solid var(--line); border-radius: var(--r3); background: var(--panel); text-align: center; color: var(--fg); pointer-events: none; }
   .hint, .scope { padding: 0 24px; color: var(--muted); font-size: var(--step--1); }
   .days { padding: 8px 24px 24px; }
   .days .scope { padding: 0 0 6px; }

@@ -99,7 +99,7 @@
   {/if}
   <span class="spacer"></span>
   {#if rejects.length}<button class="btn ghost" id="search-trash-rejects" type="button" onclick={() => trashRejects(scope())}>Move {plural(rejects.length, "reject")} to {os.trash}…</button>{/if}
-  {#if res && !nothing}<button type="button" id="search-save" onclick={saveAsCollection}>Save as smart collection…</button>{/if}
+  {#if res && !nothing}<button class="btn ghost" type="button" id="search-save" onclick={saveAsCollection}>Save as smart collection…</button>{/if}
   <PersonChip /><Zoom />
 </div>
 {#if res?.understood.length}
@@ -144,7 +144,7 @@
         {#if more}
           <h2>Might match <span class="num">{maybe.length}</span></h2>
           <Grid select label={`Might match “${query}”`}>{#each maybe as f, i (f.shot.id + i)}<Tile shot={f.shot} {sel} marks={marks.of(f.shot)} reason={momentOf(f)} oncontextmenu={(e) => shotMenu(e, f.shot, shots)} />{/each}</Grid>
-        {:else}<button type="button" id="search-more" onclick={() => (more = true)}>Show {plural(maybe.length, "photo")} that might match</button>{/if}
+        {:else}<button class="btn" type="button" id="search-more" onclick={() => (more = true)}>Show {plural(maybe.length, "photo")} that might match</button>{/if}
       </section>
     {/if}
   </div>

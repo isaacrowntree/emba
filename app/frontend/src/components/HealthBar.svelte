@@ -1,7 +1,6 @@
 <script lang="ts">
   // stream ONBOARD (J12-02, J1-04, J12-05): what needs attention, kept at the foot of the sidebar for
-  // as long as it's true: a download running in the background (click to see it, Cancel), updates
-  // waiting (not a toast that plays to a hidden window), and a crash from last time to report.
+  // as long as it's true: a download running in the background (click to see it, Cancel), and a crash from last time to report.
   import { untrack } from "svelte";
   import { app } from "../lib/state.svelte";
   import { commands } from "../lib/bindings";
@@ -33,13 +32,6 @@
     </button>
     <button class="x" type="button" aria-label="Stop the download…" title="Stop the download…" onclick={askCancel}>✕</button>
   </div>
-{:else if c.waiting}
-  <div class="health" id="health-updates">
-    <button class="what" type="button" onclick={() => c.show()}>
-      <span><i class="dot" aria-hidden="true"></i>{c.pending.app ? `Emba ${c.pending.app} is available` : `${c.pending.components.length === 1 ? "An update" : "Updates"} available`}</span>
-      <span class="sub">Review in Updates & components</span>
-    </button>
-  </div>
 {/if}
 {#if app.info?.last_crash}
   <div class="health" id="health-crash">
@@ -57,7 +49,6 @@
   .sub { color: var(--muted); }
   .bar { display: block; height: 3px; border-radius: var(--r1); background: var(--line); overflow: hidden; }
   .bar i { display: block; height: 100%; background: var(--fg); transform: scaleX(var(--f, 0)); transform-origin: left; transition: transform var(--t-glide) linear; }
-  .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--fg); margin-right: 6px; vertical-align: 1px; }
   .x { border: 0; background: none; color: var(--muted); padding: 4px 8px; cursor: default; }
   .x:hover { color: var(--fg); }
 </style>

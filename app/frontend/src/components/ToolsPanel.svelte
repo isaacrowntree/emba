@@ -190,8 +190,9 @@
       {#if tool.problem}<p class="note bad" role="alert">This tool didn't answer: {tool.problem}</p>{/if}
       {#if tool.cant_run_here}<p class="note" id="tool-hardware" role="note">Can't run on this computer: {tool.cant_run_here}</p>{/if}
       {#if !tool.source}
-        <p class="note">Not installed.{#if tool.download} Downloads about {fmtBytes(tool.download)} (the tool, its own Python and its model).{/if}</p>
-        <button class="btn primary" id="tool-install" type="button" disabled={!!running} onclick={install}>{running === "install" ? "Installing…" : `Install ${tool.name}`}</button>
+        <p class="note">Not installed.{#if tool.download}{" "}Downloads about {fmtBytes(tool.download)} (the tool, its own Python and its model).{/if}</p>
+        {#if tool.id === "clean-backdrop"}<p class="muted" id="tool-built-in">Edit already does this without it: Edit › Looks › Studio finish.</p>{/if}
+        <button class="btn" id="tool-install" type="button" disabled={!!running} onclick={install}>{running === "install" ? "Installing…" : `Install ${tool.name}`}</button>
       {:else if tool.download}<p class="muted">Its model ({fmtBytes(tool.download)}) downloads on the first run.</p>{/if}
     </section>
     {#if tool.source && tool.controls.length}

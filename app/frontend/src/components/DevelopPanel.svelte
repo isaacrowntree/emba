@@ -10,6 +10,7 @@
   import { COPY_TOOLS, SLIDERS, type Step_Serialize as Step, type SuggestionView_Serialize as SuggestionView, type Tool } from "../lib/bindings";
   import { countSentence, kbd } from "../lib/format";
   import LooksPanel, { type LooksHooks } from "./LooksPanel.svelte"; // stream UICLUB
+  import Fold from "./Fold.svelte";
   type SliderDef = (typeof SLIDERS)[number];
   type Key = SliderDef["id"];
   let {
@@ -20,7 +21,12 @@
     dustCount = 0, dustBusy = false, dustViz = false, canVisualize = true, ondust, ondustviz,
     suggestion = null, showSuggestion = false, onsuggestion, onapplysuggestion, ondismisssuggestion, subjectTool = false, subjectCount = 0, onsubjecttool,
     looks = null, top, merge = null,
+    oncancelcrop, lookAt = false, lookRing = true, onlookring,
   }: {
+    /** Esc's way out of the crop, as a button. */
+    oncancelcrop: () => void;
+    /** The suggestion asks for a look at a place in the photo: it can be ringed there, and is. */
+    lookAt?: boolean; lookRing?: boolean; onlookring: () => void;
     /** A set the camera shot to be merged (`rawdev::merge`): its kind and how many frames; its sliders show. */
     merge?: { kind: "hdr" | "nr"; frames: number } | null;
     /** What sits first in the panel, above everything (the histogram, as Lightroom's). */
@@ -53,7 +59,16 @@
   const MOD = navigator.userAgent.includes("Mac") ? "⌘" : "Ctrl";
   // Presence: Pop and Sheen (process 3), local contrast inside the subject mask; Mist (process 4), Halation (process 5).
   // Face retouch (process 6, ADR 0032): facial skin only, found per photo.
-  const GROUPS = ["Light", "Presence", "Face retouch", "Colour", "Vignette"] as const;
+  // What's used most first; the rest folds (Fold.svelte), each showing whether it's changed.
+  const FIRST = ["Light", "Colour"] as const, THEN = ["Presence", "Face retouch", "Vignette"] as const;
+  const foldId = (g: string) => g.toLowerCase().replace(" ", "-");
+  const inGroup = (g: string) => SLIDERS.filter((s) => s.group === g);
+  /** A suggestion's reason in words: where to look is ringed on the photo, not given in percentages. */
+  const reason = $derived.by(() => {
+    const m = suggestion?.status.suggestion.reason.match(/^(.*?)\.?\s*Look at \d+% across, \d+% down: (.*)$/);
+    const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
+    return m ? { what: cap(m[1]), look: cap(m[2]) } : { what: cap(suggestion?.status.suggestion.reason ?? ""), look: "" };
+  });
   /** What a slider does, where its name doesn't say. */
   const TIPS: Partial<Record<Key, string>> = {
     pop: "Local contrast on the people (inside the subject mask), never on faces or skin",
@@ -97,7 +112,6 @@
   const RATIOS: [string, number, number][] = [["1", 1, 1], ["1.25", 5, 4], ["1.4", 7, 5], ["1.5", 3, 2], ["1.7778", 16, 9]];
   let copyOpen = $state(false);
   let picked = $state<Record<string, boolean>>(Object.fromEntries(COPY_TOOLS.map((t) => [t.tool, t.on])));
-  let histOpen = $state(false);
   const lensOff = $derived(edit.lens === "off");
 </script>
 
@@ -105,60 +119,44 @@
   {@const v = val(s.id)}
   <div class="slider" class:zero={v === 0} data-slider={s.id}>
     <label for={`slider-${s.id}`} title={TIPS[s.id]}>{s.label}</label>
-    <input class="value num" type="text" inputmode="decimal" aria-label={`${s.label} value`} value={fmt(s, v)}
-      onchange={(e) => typed(s, e.currentTarget)} onkeydown={(e) => { if (e.key === "Enter") { e.preventDefault(); typed(s, e.currentTarget); e.currentTarget.blur(); } e.stopPropagation(); }} />
     <input id={`slider-${s.id}`} class="track" type="range" min={s.min} max={s.max} step={s.step / 10} value={v}
       style:--z={pos(s, 0)} style:--v={pos(s, v)} title={`Double-click: back to 0. Arrows: ±${s.step}${s.unit}, Shift: finer, ${MOD === "⌘" ? "⌥" : "Alt"}: coarser`}
       oninput={(e) => set(s, +e.currentTarget.value, false)} onchange={(e) => set(s, +e.currentTarget.value, true)}
       onkeydown={(e) => keys(s, e)} ondblclick={() => set(s, 0, true)} />
+    <input class="value num" type="text" inputmode="decimal" aria-label={`${s.label} value`} value={fmt(s, v)}
+      onchange={(e) => typed(s, e.currentTarget)} onkeydown={(e) => { if (e.key === "Enter") { e.preventDefault(); typed(s, e.currentTarget); e.currentTarget.blur(); } e.stopPropagation(); }} />
   </div>
 {/snippet}
 
-<aside class="develop" class:disabled aria-label="Develop" aria-busy={disabled} inert={disabled}>
-  <!-- Lightroom: the histogram first, staying in view while the panel scrolls under it. -->
+<aside class="develop" class:disabled class:cropping aria-label="Develop" aria-busy={disabled} inert={disabled}>
+  <!-- Lightroom: the histogram first. It, the tools, a suggestion and the last steps stay put; what's between scrolls. -->
   {#if top}<div class="top">{@render top()}</div>{/if}
-  <div class="tophead">
-    <button class="btn small" type="button" id="develop-before" aria-pressed={before} onclick={onbefore} title="The photo before its edit (\)">Before <kbd>\</kbd></button>
-    {#if lightroom}<span class="chip lr" id="develop-lightroom" title={lrTitle}>Lightroom edit (approximate)</span>{/if}
-    {#if history.length}<button class="btn small" type="button" id="develop-history-toggle" aria-expanded={histOpen} onclick={() => (histOpen = !histOpen)}>History ({history.length})</button>{/if}
+  <div class="tools" role="group" aria-label="Edit tools">
+    <button class="btn small" type="button" id="develop-before" aria-pressed={before} onclick={onbefore} title="The photo before its edit (\)">Before</button>
+    <button class="btn small" type="button" id="develop-crop" aria-pressed={cropping} onclick={oncrop} title={`Crop and straighten (${kbd("crop")})`}>Crop</button>
+    <button class="btn small" type="button" id="develop-spot-tool" aria-pressed={spotTool} onclick={onspottool}
+      title={`Click a speck on the photo to take it out; drag a spot to move it, its dashed source to heal from elsewhere (${kbd("spot-tool")})`}>Spots</button>
+    <button class="btn small" type="button" id="develop-subject-tool" aria-pressed={subjectTool} onclick={onsubjecttool}
+      title={`Mark who the photo is about: suggested edits light them and centre the vignette on them (${kbd("subject-tool")})`}>Subject</button>
   </div>
-  {#if histOpen && history.length}
-    <section class="history" id="develop-history" aria-label="History">
-      <ol>
-        {#each [...history].reverse() as h, i (h.at + ":" + i)}
-          <li><button type="button" class="link" aria-current={i === 0 ? "step" : undefined} onclick={() => onhistory(h)} title={new Date(h.at * 1000).toLocaleString()}>{h.what}</button></li>
-        {/each}
-      </ol>
-      <p class="muted">Click a step to go back to it (Undo takes you forward again).</p>
-    </section>
-  {/if}
-  {#if suggestion}
+  {#if suggestion && !cropping}
     {@const st = suggestion.status}
     <!-- Stream AIEDIT: a suggested edit waiting for the owner (ADR 0019 addendum). -->
     <section class="suggested" id="develop-suggestion" data-stale={st.stale ? "" : undefined} aria-label="Suggested edit">
       <div class="head"><h3><span class="sug-mark" aria-hidden="true">◆</span> Suggested edit</h3><span class="muted">{st.suggestion.by === "agent" ? "by an agent" : "automatic"}</span></div>
-      <p class="note" id="develop-suggestion-reason">{st.suggestion.reason}</p>
-      {#if st.stale}<p class="note warn" id="develop-suggestion-stale">Stale: the crop or straighten changed since it was made, so its vignette would be misplaced. Ask for a new one, or dismiss it.</p>{/if}
-      <div class="croprow">
-        <button class="btn small" type="button" id="develop-suggestion-show" aria-pressed={showSuggestion} onclick={onsuggestion}>{showSuggestion ? "Showing it" : "Show it"} <kbd>{kbd("suggestion-show")}</kbd></button>
-        <button class="btn small apply" type="button" id="develop-suggestion-apply" disabled={st.stale} onclick={onapplysuggestion}>Apply <kbd>{kbd("suggestion-apply")}</kbd></button>
+      <div id="develop-suggestion-reason"><p class="note">{reason.what}</p>
+        {#if reason.look}<p class="note look">Check: {reason.look}{#if lookAt && showSuggestion}{" "}<button type="button" class="link" id="develop-look-ring" aria-pressed={lookRing} onclick={onlookring}>{lookRing ? "Hide ring" : "Show where"}</button>{/if}</p>{/if}</div>
+      {#if st.stale}<p class="note warn" id="develop-suggestion-stale">Out of date: it lights one part of the photo, and the crop or straighten changed since. Ask for a new one, or dismiss it.</p>{/if}
+      <div class="three">
+        <button class="btn small" type="button" id="develop-suggestion-show" aria-pressed={showSuggestion} onclick={onsuggestion} title={`The photo with the suggested edit; change anything and it's taken with your change (${kbd("suggestion-show")})`}>{showSuggestion ? "Showing" : "Show"}</button>
+        <button class="btn small apply" type="button" id="develop-suggestion-apply" disabled={st.stale} onclick={onapplysuggestion} title={`Make it the photo's edit (${kbd("suggestion-apply")})`}>Apply</button>
         <button class="btn small" type="button" id="develop-suggestion-dismiss" onclick={ondismisssuggestion}>Dismiss</button>
       </div>
     </section>
   {/if}
-  {#if looks}<LooksPanel hooks={looks} />{/if}
-  <section class="lens">
-    <div class="head"><h3>Lens correction</h3>
-      <div class="seg aspects" role="group" aria-label="Lens correction">
-        {#each [["auto", "Auto"], ["off", "Off"]] as [v, t] (v)}<button type="button" aria-pressed={(edit.lens ?? "auto") === v} onclick={() => onchange({ ...edit, lens: v as "auto" | "off" }, true)}>{t}</button>{/each}
-      </div>
-    </div>
-    {#if lensNote}<p class="note" id="develop-lens-note">{lensOff ? "Off: the photo as the camera made it." : lensNote}</p>{/if}
-  </section>
-  <section>
-    <div class="head"><h3>Crop &amp; straighten</h3>
-      <span class="rotate"><button class="btn ghost small" type="button" id="develop-rotate-left" {disabled} onclick={() => onrotate(-1)} title={`Rotate left 90° (${kbd("rotate-left")})`} aria-label="Rotate left 90°">⟲</button><button class="btn ghost small" type="button" id="develop-rotate-right" {disabled} onclick={() => onrotate(1)} title={`Rotate right 90° (${kbd("rotate-right")})`} aria-label="Rotate right 90°">⟳</button></span>
-      <button class="btn ghost small" type="button" id="develop-crop" aria-pressed={cropping} onclick={oncrop}>{cropping ? "Done" : "Crop"} <kbd>{cropping ? "↵" : kbd("crop")}</kbd></button></div>
+
+  {#snippet cropTools()}
+    <div class="two"><button class="btn small" type="button" id="develop-rotate-left" {disabled} onclick={() => onrotate(-1)} title={`Rotate left 90° (${kbd("rotate-left")})`} aria-label="Rotate left 90°">⟲ Rotate left</button><button class="btn small" type="button" id="develop-rotate-right" {disabled} onclick={() => onrotate(1)} title={`Rotate right 90° (${kbd("rotate-right")})`} aria-label="Rotate right 90°">⟳ Rotate right</button></div>
     <!-- A click on a ratio leaves the focus where it was, so Enter then finishes the crop (crop-done)
          instead of pressing the ratio again; from the keyboard (Tab) the buttons work as usual. -->
     <!-- svelte-ignore a11y_no_noninteractive_element_interactions (mousedown only keeps focus where it was; the buttons are the controls) -->
@@ -175,134 +173,167 @@
       <button class="btn small" type="button" id="develop-swap" onmousedown={(e) => e.preventDefault()} disabled={aspect === "free" || aspect === "1"} onclick={onswap} title={`Turn the frame between landscape and portrait (${kbd("crop-swap")} while cropping)`}>{portrait ? "Portrait" : "Landscape"} ⇄</button>
     </div>
     {@render slider(angle)}
-    <div class="croprow">
+    <div class="two">
       <button class="btn small" type="button" id="develop-auto-straighten" disabled={autoBusy} onclick={onauto} title="Level the horizon or the verticals automatically">{autoBusy ? "Looking…" : "Auto straighten"}</button>
       <button class="btn small ruler" type="button" aria-pressed={ruler} onclick={onruler}
-        title={`Draw along something that should be level or upright: a horizon, table edge or door frame. ${MOD}-drag does the same while cropping.`}>Straighten tool <kbd>{MOD}-drag</kbd></button>
+        title={`Draw along something that should be level or upright: a horizon, table edge or door frame. ${MOD}-drag does the same while cropping.`}>Straighten tool</button>
     </div>
-  </section>
-  <!-- Stream DUST2 (J5-11): spots placed by hand. -->
-  <section class="spots-panel" id="develop-spots">
-    <div class="head"><h3>Spots &amp; dust</h3>
-      <button class="btn small" type="button" id="develop-spot-tool" aria-pressed={spotTool} onclick={onspottool}
-        title="Click a speck on the photo to take it out; drag a spot to move it, its dashed source to heal from elsewhere">Spot tool <kbd>{kbd("spot-tool")}</kbd></button>
-    </div>
-    <!-- Stream DUST (ADR 0007): the automatic half, beside the Spot tool where Lightroom keeps it (it used to
-         sit in the header and was the first thing folded into More, so it couldn't be found). -->
-    <div class="croprow">
-      <button class="btn small" type="button" id="dust-remove" disabled={dustBusy} onclick={ondust}
-        title="Find sensor dust on this photo (specks in the same place on your other photos from this camera and day) and heal it; one undo step">{dustBusy ? "Finding dust…" : "Find dust spots"} <kbd>{kbd("find-dust")}</kbd></button>
-      {#if canVisualize}<button class="btn small" type="button" id="dust-visualize" aria-pressed={dustViz} onclick={ondustviz}
-        title="A high-contrast view of the photo in which dust stands out, the specks found ringed">Visualize spots <kbd>{kbd("dust-visualize")}</kbd></button>{/if}
-    </div>
-    <p class="note" id="develop-dust-count">{countSentence(dustCount, "No dust removed.", "1 dust spot removed.", (n) => `${n} dust spots removed.`)}</p>
-    <p class="note" id="develop-spot-count">{countSentence(handCount, "No spots placed by hand.", "1 spot placed by hand.", (n) => `${n} spots placed by hand.`)}
-      {#if spotTool}Size {(brush * 100).toFixed(1)}% <kbd>{kbd("spot-smaller")}</kbd> <kbd>{kbd("spot-bigger")}</kbd>{/if}</p>
-    {#if spotTool}
-      <div class="croprow">
-        <button class="btn small" type="button" id="develop-spots-shown" aria-pressed={!spotsShown} onclick={onspotsshown}>Hide circles <kbd>{kbd("spot-overlay")}</kbd></button>
-        <button class="btn small" type="button" id="develop-spot-delete" disabled={!spotSelected} onclick={ondeletespot}>Remove spot <kbd>{kbd("spot-delete")}</kbd></button>
+  {/snippet}
+  {#snippet group(g: string)}
+    <Fold id={foldId(g)} title={g} changed={inGroup(g).some((s) => val(s.id) !== 0)}>
+      <div class="sliders">{#each inGroup(g) as s (s.id)}{@render slider(s)}{/each}</div>
+    </Fold>
+  {/snippet}
+  {#snippet spots()}
+    <!-- Stream DUST2 (J5-11): spots placed by hand; stream DUST (ADR 0007): the automatic half beside them. -->
+    <Fold id="spots" title="Spots & dust" held={spotTool} value={dustCount + handCount ? String(dustCount + handCount) : ""}>
+      <div class="two">
+        <button class="btn small" type="button" id="dust-remove" disabled={dustBusy} onclick={ondust}
+          title={`Find sensor dust on this photo (specks in the same place on your other photos from this camera and day) and heal it; one undo step (${kbd("find-dust")})`}>{dustBusy ? "Finding dust…" : "Find dust"}</button>
+        {#if canVisualize}<button class="btn small" type="button" id="dust-visualize" aria-pressed={dustViz} onclick={ondustviz}
+          title={`A high-contrast view of the photo in which dust stands out, the specks found ringed (${kbd("dust-visualize")})`}>Visualize</button>{/if}
       </div>
-      <p class="muted">Tab moves between spots; arrows move one, {MOD === "⌘" ? "⌥" : "Alt"} + arrows its source.</p>
+      <p class="note"><span id="develop-dust-count">{countSentence(dustCount, "No dust removed.", "1 dust spot removed.", (n) => `${n} dust spots removed.`)}</span>
+        <span id="develop-spot-count">{countSentence(handCount, "No spots placed by hand.", "1 spot placed by hand.", (n) => `${n} spots placed by hand.`)}
+        {#if spotTool}Size {(brush * 100).toFixed(1)}% <kbd>{kbd("spot-smaller")}</kbd> <kbd>{kbd("spot-bigger")}</kbd>{/if}</span></p>
+      {#if spotTool}
+        <div class="two">
+          <button class="btn small" type="button" id="develop-spots-shown" aria-pressed={!spotsShown} onclick={onspotsshown} title={kbd("spot-overlay")}>Hide circles</button>
+          <button class="btn small" type="button" id="develop-spot-delete" disabled={!spotSelected} onclick={ondeletespot} title={kbd("spot-delete")}>Remove spot</button>
+        </div>
+        <p class="muted">Click a speck to remove it. Tab moves between spots; arrows move one, {MOD === "⌘" ? "⌥" : "Alt"} + arrows its source.</p>
+      {/if}
+    </Fold>
+  {/snippet}
+  {#snippet subjectsPart()}
+    <!-- Stream AIEDIT: subjects marked by hand. -->
+    <Fold id="subjects" title="Subjects" held={subjectTool} value={subjectCount ? String(subjectCount) : ""}>
+      <p class="note" id="develop-subject-count">{countSentence(subjectCount, "None marked: suggestions use the faces found.", "1 subject marked.", (n) => `${n} subjects marked.`)}</p>
+      {#if subjectTool}<p class="muted">Click a subject to mark it, or drag to size the mark; drag a mark to move it. Tab moves between marks; arrows move one, <kbd>{kbd("spot-smaller")}</kbd> <kbd>{kbd("spot-bigger")}</kbd> size it, <kbd>{kbd("spot-delete")}</kbd> removes it.</p>{/if}
+    </Fold>
+  {/snippet}
+
+  <div class="scroll" id="develop-scroll">
+    {#if cropping}
+      <Fold id="crop-tools" title="Crop & straighten" held>{@render cropTools()}</Fold>
+    {:else}
+      {#if lightroom}<p class="lr-row"><span class="chip lr" id="develop-lightroom" title={lrTitle}>Lightroom edit (approximate)</span></p>{/if}
+      {#if spotTool}{@render spots()}{/if}
+      {#if subjectTool}{@render subjectsPart()}{/if}
+      {#if merge}
+        <!-- A merged set (HDR, NR): its frames merged on their sensor data before every other tool. -->
+        <Fold id="merge" title={merge.kind === "hdr" ? "HDR merge" : "NR merge"}>
+          <p class="note" data-merge={merge.kind}>{merge.kind === "hdr" ? `One photo from the ${merge.frames} exposures the camera shot: highlights from the darker frames, shadows from the brighter.` : `One photo from the ${merge.frames} frames the camera shot: averaged for less noise, what moved taken from one frame.`}</p>
+          <div class="sliders">{#each SLIDERS.filter((s) => (merge.kind === "hdr" ? ["merge_highlights", "merge_shadows", "merge_ghost"] : ["merge_smooth", "merge_ghost"]).includes(s.id)) as s (s.id)}{@render slider(s)}{/each}</div>
+        </Fold>
+      {/if}
+      {#each FIRST as g (g)}{@render group(g)}{/each}
+      {#if looks}<LooksPanel hooks={looks} />{/if}
+      {#each THEN as g (g)}{@render group(g)}{/each}
+      <Fold id="lens" title="Lens correction" value={lensOff ? "Off" : "Auto"}>
+        <div class="seg aspects" role="group" aria-label="Lens correction">
+          {#each [["auto", "Auto"], ["off", "Off"]] as [v, t] (v)}<button type="button" aria-pressed={(edit.lens ?? "auto") === v} onclick={() => onchange({ ...edit, lens: v as "auto" | "off" }, true)}>{t}</button>{/each}
+        </div>
+        {#if lensNote}<p class="note" id="develop-lens-note">{lensOff ? "Off: the photo as the camera made it." : lensNote}</p>{/if}
+      </Fold>
+      <Fold id="crop-tools" title="Crop & straighten" changed={!!edit.crop || val("angle") !== 0 || !!edit.quarter}>{@render cropTools()}</Fold>
+      {#if !spotTool}{@render spots()}{/if}
+      {#if !subjectTool}{@render subjectsPart()}{/if}
+      {#if history.length}
+        <Fold id="history" title="History" value={String(history.length)} buttonId="develop-history-toggle">
+          <ol class="history">
+            {#each [...history].reverse() as h, i (h.at + ":" + i)}
+              <li><button type="button" class="link" aria-current={i === 0 ? "step" : undefined} onclick={() => onhistory(h)} title={new Date(h.at * 1000).toLocaleString()}>{h.what}</button></li>
+            {/each}
+          </ol>
+          <p class="muted">Click a step to go back to it (Undo takes you forward again).</p>
+        </Fold>
+      {/if}
     {/if}
-  </section>
-  <!-- Stream AIEDIT: subjects marked by hand. -->
-  <section class="subjects-panel" id="develop-subjects">
-    <div class="head"><h3>Subjects</h3>
-      <button class="btn small" type="button" id="develop-subject-tool" aria-pressed={subjectTool} onclick={onsubjecttool}
-        title="Mark who the photo is about: suggested edits light them and centre the vignette on them">Mark <kbd>{kbd("subject-tool")}</kbd></button>
-    </div>
-    <p class="note" id="develop-subject-count">{countSentence(subjectCount, "None marked: suggestions use the faces found.", "1 subject marked.", (n) => `${n} subjects marked.`)}</p>
-    {#if subjectTool}<p class="muted">Click a subject to mark it, or drag to size the mark; drag a mark to move it. Tab moves between marks; arrows move one, <kbd>{kbd("spot-smaller")}</kbd> <kbd>{kbd("spot-bigger")}</kbd> size it, <kbd>{kbd("spot-delete")}</kbd> removes it.</p>{/if}
-  </section>
-  {#if merge}
-    <!-- A merged set (HDR, NR): its frames merged on their sensor data before every other tool. -->
-    <section id="develop-merge" data-merge={merge.kind}>
-      <h3>{merge.kind === "hdr" ? "HDR merge" : "NR merge"}</h3>
-      <p class="note">{merge.kind === "hdr" ? `One photo from the ${merge.frames} exposures the camera shot: highlights from the darker frames, shadows from the brighter.` : `One photo from the ${merge.frames} frames the camera shot: averaged for less noise, what moved taken from one frame.`}</p>
-      {#each SLIDERS.filter((s) => (merge.kind === "hdr" ? ["merge_highlights", "merge_shadows", "merge_ghost"] : ["merge_smooth", "merge_ghost"]).includes(s.id)) as s (s.id)}{@render slider(s)}{/each}
-    </section>
-  {/if}
-  {#each GROUPS as g (g)}
-    <section>
-      <h3>{g}</h3>
-      {#each SLIDERS.filter((s) => s.group === g) as s (s.id)}{@render slider(s)}{/each}
-    </section>
-  {/each}
-  <section class="copy">
-    <div class="head"><h3>Copy to other photos</h3></div>
-    <div class="croprow">
-      <button class="btn small" type="button" id="develop-copy" aria-expanded={copyOpen} onclick={() => (copyOpen = !copyOpen)}>Copy settings… <kbd>{kbd("copy-settings")}</kbd></button>
-      <button class="btn small" type="button" id="develop-paste" disabled={!canPaste} onclick={onpaste}>{pasteCount > 1 ? `Paste to ${pasteCount} selected` : "Paste"} <kbd>{kbd("paste-settings")}</kbd></button>
-    </div>
-    {#if copyOpen}
-      <div class="copybox" id="develop-copy-box" role="group" aria-label="What to copy">
-        {#each COPY_TOOLS as t (t.tool)}<label><input type="checkbox" data-tool={t.tool} bind:checked={picked[t.tool]} /> {t.label}</label>{/each}
-        <button class="btn small primary" type="button" id="develop-copy-go" onclick={() => { oncopy(COPY_TOOLS.filter((t) => picked[t.tool]).map((t) => t.tool)); copyOpen = false; }}>Copy</button>
-      </div>
-    {/if}
-  </section>
+  </div>
+
   <footer>
-    {#if sizeNote}<p class="note size" id="develop-size">{sizeNote}</p>{/if}
-    <div class="row">
-      <button class="btn" type="button" id="develop-reset" onclick={onreset} title="Light, colour, crop and straighten back to none (dust spots and the lens choice stay)">Reset</button>
-      <button class="btn primary" type="button" id="develop-export" onclick={onexport}>Export… <kbd>{kbd("export")}</kbd></button>
-    </div>
+    {#if cropping}
+      <div class="two">
+        <button class="btn" type="button" id="develop-crop-cancel" onclick={oncancelcrop} title="The crop as it was (Esc)">Cancel</button>
+        <button class="btn primary" type="button" id="develop-crop-done" onclick={oncrop} title="Keep this crop (Enter)">Done</button>
+      </div>
+    {:else}
+      {#if copyOpen}
+        <div class="copybox" id="develop-copy-box" role="group" aria-label="What to copy">
+          {#each COPY_TOOLS as t (t.tool)}<label><input type="checkbox" data-tool={t.tool} bind:checked={picked[t.tool]} /> {t.label}</label>{/each}
+          <button class="btn small" type="button" id="develop-copy-go" onclick={() => { oncopy(COPY_TOOLS.filter((t) => picked[t.tool]).map((t) => t.tool)); copyOpen = false; }}>Copy these</button>
+        </div>
+      {/if}
+      {#if sizeNote}<p class="note size" id="develop-size">{sizeNote}</p>{/if}
+      {#if canPaste}<button class="btn small" type="button" id="develop-paste" onclick={onpaste} title={kbd("paste-settings")}>{pasteCount > 1 ? `Paste to ${pasteCount} selected` : "Paste settings"}</button>{/if}
+      <div class="last">
+        <button class="btn" type="button" id="develop-reset" onclick={onreset} title="Light, colour, crop and straighten back to none (dust spots and the lens choice stay)">Reset</button>
+        <button class="btn" type="button" id="develop-copy" aria-expanded={copyOpen} onclick={() => (copyOpen = !copyOpen)} title={`Copy this photo's settings to others (${kbd("copy-settings")})`}>Copy…</button>
+        <button class="btn primary" type="button" id="develop-export" onclick={onexport} title={kbd("export")}>Export…</button>
+      </div>
+    {/if}
   </footer>
 </aside>
 
 <style>
-  .develop { width: 18.75rem; display: flex; flex-direction: column; background: oklch(0.2 0.002 260); border-left: 1px solid oklch(1 0 0 / 0.07); overflow: hidden auto; color: oklch(0.92 0 0); }
-  .develop.disabled { opacity: 0.55; }
-  .top { position: sticky; top: 0; z-index: 2; background: oklch(0.2 0.002 260); }
-  section { display: grid; gap: 8px; padding: 12px 16px; border-bottom: 1px solid oklch(1 0 0 / 0.07); }
-  .tophead { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 16px 0; }
-  /* Stream D2: the settings are Lightroom's, read back (ADR 0019). */
-  .lr { font-size: var(--step--1); padding: 2px 8px; border-radius: var(--r2); background: oklch(0.34 0.07 250); color: oklch(0.97 0 0); cursor: help; }
+  /* One rhythm: 8 px between things, 16 px at the sides, 28 px rows (--row), 36 px section heads. */
+  .develop { --row: 1.75rem; display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--stage); border-left: 1px solid var(--stage-raised); color: var(--stage-fg); font-size: var(--step--1); }
+  .develop.disabled > :not(.top) { opacity: 0.55; }
+  /* A short window: the sliders need the room more than the histogram and the size note. */
+  @media (max-height: 44rem) { .develop .top, .develop .size { display: none; } }
+  .tools { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; padding: 8px 16px; border-bottom: 1px solid var(--stage-raised); }
+  .scroll { flex: 1; min-height: 0; overflow: hidden auto; scrollbar-width: thin; scrollbar-gutter: stable; }
+  /* The scrollbar's gutter (10 px) is part of the 16 px side: the values end where the footer does. */
+  .scroll :global(.fold > h3 > button), .scroll :global(.fold > .in) { padding-right: 6px; }
+  .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
   .head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  h3 { margin: 0; font: 600 var(--step-0) var(--font-ui); letter-spacing: 0.02em; color: oklch(0.85 0 0); }
-  /* Full width: label and typed value on one line, the track under them. */
-  .slider { display: grid; grid-template-columns: 1fr 64px; grid-template-rows: auto auto; align-items: center; column-gap: 8px; font-size: var(--step--1); color: oklch(0.86 0 0); }
-  .slider label { grid-column: 1; }
-  .slider .value { grid-column: 2; width: 100%; box-sizing: border-box; text-align: right; font-variant-numeric: tabular-nums; padding: 1px 4px; border-radius: var(--r1); border: 1px solid transparent; background: transparent; color: oklch(0.96 0 0); font: inherit; }
-  .slider .value:hover, .slider .value:focus { border-color: oklch(1 0 0 / 0.2); background: oklch(0 0 0 / 0.25); outline: none; }
-  .slider.zero label, .slider.zero .value { color: oklch(0.62 0 0); }
-  .track { grid-column: 1 / -1; width: 100%; margin: 4px 0 2px; height: 18px; background: transparent; appearance: none; -webkit-appearance: none; }
+  h3 { margin: 0; font: 600 var(--step-0) var(--font-ui); }
+  /* Stream D2: the settings are Lightroom's, read back (ADR 0019). */
+  .lr-row { margin: 0; padding: 8px 16px; border-bottom: 1px solid var(--stage-raised); }
+  .lr { padding: 2px 8px; border-radius: var(--r2); background: oklch(0.34 0.07 250); color: oklch(0.97 0 0); cursor: help; }
+  /* One line: the name, the track, the value typed or read. */
+  .sliders { display: grid; }
+  .slider { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr) 2.75rem; align-items: center; column-gap: 8px; min-height: var(--row); }
+  .slider label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .slider .value { width: calc(100% + 5px); min-height: 1.5rem; text-align: right; font: inherit; font-variant-numeric: tabular-nums; padding: 0 4px; border-radius: var(--r1); border: 1px solid transparent; background: transparent; color: var(--stage-fg); }
+  .slider .value:hover, .slider .value:focus { border-color: var(--stage-line); background: var(--stage-well); outline: none; }
+  .slider .value:focus-visible { outline: 2px solid var(--stage-focus); outline-offset: 0; }
+  .slider.zero label, .slider.zero .value { color: var(--stage-muted); }
+  .track { width: 100%; margin: 0; height: 1.5rem; background: transparent; appearance: none; -webkit-appearance: none; }
   /* Centre-zero: the fill runs from 0 to the value, whichever side. */
-  .track::-webkit-slider-runnable-track { height: 4px; border-radius: var(--r1); background: linear-gradient(to right, oklch(1 0 0 / 0.14) 0 calc(min(var(--z), var(--v)) * 100%), color-mix(in oklch, var(--fg) 72%, transparent) calc(min(var(--z), var(--v)) * 100%) calc(max(var(--z), var(--v)) * 100%), oklch(1 0 0 / 0.14) calc(max(var(--z), var(--v)) * 100%) 100%); }
-  .track::-moz-range-track { height: 4px; border-radius: var(--r1); background: linear-gradient(to right, oklch(1 0 0 / 0.14) 0 calc(min(var(--z), var(--v)) * 100%), color-mix(in oklch, var(--fg) 72%, transparent) calc(min(var(--z), var(--v)) * 100%) calc(max(var(--z), var(--v)) * 100%), oklch(1 0 0 / 0.14) calc(max(var(--z), var(--v)) * 100%) 100%); }
+  .track::-webkit-slider-runnable-track { height: 4px; border-radius: var(--r1); background: linear-gradient(to right, oklch(1 0 0 / 0.14) 0 calc(min(var(--z), var(--v)) * 100%), color-mix(in oklch, var(--fg) 72%, transparent) calc(min(var(--z), var(--v)) * 100%) calc(max(var(--z), var(--v)) * 100%), oklch(1 0 0 / 0.14) calc(max(var(--z), var(--v)) * 100%)); }
+  .track::-moz-range-track { height: 4px; border-radius: var(--r1); background: linear-gradient(to right, oklch(1 0 0 / 0.14) 0 calc(min(var(--z), var(--v)) * 100%), color-mix(in oklch, var(--fg) 72%, transparent) calc(min(var(--z), var(--v)) * 100%) calc(max(var(--z), var(--v)) * 100%), oklch(1 0 0 / 0.14) calc(max(var(--z), var(--v)) * 100%)); }
   .track::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; margin-top: -5px; border-radius: 50%; background: oklch(0.95 0 0); border: 0; box-shadow: 0 0 0 1px oklch(0 0 0 / 0.4); }
   .track::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: oklch(0.95 0 0); border: 0; }
   .slider.zero .track::-webkit-slider-thumb { background: oklch(0.7 0 0); }
-  .track:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--r1); }
-  .aspects { flex-wrap: wrap; background: oklch(1 0 0 / 0.05); }
-  .aspects button { color: oklch(0.82 0 0); font-size: var(--step--1); padding: 3px 7px; }
-  /* Chosen segments are neutral and raised (the amber is your pick, focus and the one primary action). */
-  .aspects button[aria-pressed="true"] { background: var(--raised); color: var(--fg); border-color: var(--control-border); }
-  .rotate { display: inline-flex; gap: 2px; margin-left: auto; margin-right: 6px; }
+  .track:focus-visible { outline: 2px solid var(--stage-focus); outline-offset: -2px; border-radius: var(--r1); }
+  /* Ratios in even columns, so a second row lines up with the first. */
+  .aspects { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .aspects[aria-label="Lens correction"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .aspects button { padding: 3px 4px; }
   .croprow { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   .custom { display: inline-flex; gap: 4px; align-items: center; }
-  .custom input { width: 42px; padding: 2px 4px; border-radius: var(--r1); border: 1px solid oklch(1 0 0 / 0.2); background: oklch(0 0 0 / 0.25); color: inherit; font: inherit; text-align: center; }
-  .note { margin: 0; font-size: var(--step--1); color: oklch(0.75 0 0); }
-  .note.warn { color: var(--warn); }
+  .custom input { width: 3rem; min-height: var(--row); padding: 2px 4px; border-radius: var(--r1); border: 1px solid var(--stage-line); background: var(--stage-well); color: inherit; font: inherit; text-align: center; }
+  .note, .muted { margin: 0; color: var(--stage-muted); }
+  .note.look { margin-top: 2px; }
+  .note.warn { color: var(--stage-warn); }
   /* A suggestion is the cool --suggest, never amber: tinted, with an edge, and its ◆ as on the tiles. */
-  .suggested { background: color-mix(in oklch, var(--stage-suggest) 9%, transparent); box-shadow: inset 2px 0 0 var(--stage-suggest); }
+  .suggested { display: grid; gap: 8px; padding: 8px 16px 12px; border-bottom: 1px solid var(--stage-raised); background: color-mix(in oklch, var(--stage-suggest) 9%, transparent); box-shadow: inset 2px 0 0 var(--stage-suggest); }
   .sug-mark { color: var(--stage-suggest); font-size: var(--step--1); }
-  .btn.small.apply { border-color: var(--stage-suggest); color: var(--fg); }
-  .muted { margin: 0; font-size: var(--step--1); color: oklch(0.65 0 0); }
-  .btn.small { padding: 4px 10px; font-size: var(--step--1); background: oklch(1 0 0 / 0.06); border-color: oklch(1 0 0 / 0.1); color: oklch(0.9 0 0); }
-  .btn.small.primary { background: var(--accent); color: var(--accent-ink); }
+  .btn.apply { border-color: var(--stage-suggest); }
+  .btn { min-width: 0; min-height: var(--row); padding: 2px 8px; font-size: var(--step--1); }
+  .btn.ruler { white-space: nowrap; }
   /* Pressed: neutral and lit, with a full-strength edge (never amber). */
-  .btn.small[aria-pressed="true"] { background: oklch(1 0 0 / 0.16); border-color: var(--fg); color: var(--fg); }
-  .btn.small.primary:disabled, .btn.small.apply:disabled { background: oklch(1 0 0 / 0.06); color: oklch(0.9 0 0); }
-  .history ol { margin: 0; padding: 0 0 0 18px; display: grid; gap: 2px; max-height: 180px; overflow: auto; font-size: var(--step--1); }
-  .history li::marker { color: oklch(0.55 0 0); }
-  .link { border: 0; background: none; padding: 0; color: oklch(0.88 0 0); font: inherit; text-align: left; cursor: default; }
-  .link:hover { color: var(--fg); text-decoration: underline; }
-  .link[aria-current="step"] { font-weight: 600; color: oklch(0.97 0 0); }
-  .copybox { display: grid; gap: 4px; padding: 8px 10px; border-radius: var(--r2); background: oklch(0 0 0 / 0.2); font-size: var(--step--1); }
-  .copybox .btn { justify-self: end; }
-  footer { margin-top: auto; display: grid; gap: 8px; padding: 12px 16px; }
-  footer .row { display: flex; gap: 8px; justify-content: flex-end; }
-  footer .btn:not(.primary) { background: oklch(1 0 0 / 0.06); border-color: oklch(1 0 0 / 0.1); color: oklch(0.9 0 0); }
+  .btn[aria-pressed="true"] { border-color: var(--stage-fg); background: oklch(1 0 0 / 0.16); }
+  .history { margin: 0; padding: 0 0 0 18px; display: grid; gap: 2px; max-height: 11rem; overflow: auto; }
+  .history li::marker { color: var(--stage-muted); }
+  .link { border: 0; background: none; padding: 0; color: var(--stage-fg); font: inherit; text-align: left; cursor: default; }
+  .history .link:not(:hover) { text-decoration: none; }
+  .link[aria-current="step"] { font-weight: 600; }
+  .copybox { display: grid; gap: 4px; }
+  footer { display: grid; gap: 8px; padding: 8px 16px 12px; border-top: 1px solid var(--stage-raised); }
+  footer .last { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 8px; }
+  footer :is(.last, .two) .btn { min-height: 2rem; padding-inline: 12px; }
 </style>

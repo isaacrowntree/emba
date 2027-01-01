@@ -62,6 +62,9 @@ async fn vignette_darkens_the_corners(c: &mut Ctx) {
         let v = s.wait_js(&PROBE["return ".len()..], 20, Value::is_array).await;
         (v[0].as_f64().unwrap(), v[1].as_f64().unwrap())
     };
+    // The sections that aren't used most start folded (and stay as you leave them).
+    s.wait_js("document.querySelector('[data-fold=vignette] button')?.getAttribute('aria-expanded')", 10, |v| v == &json!("false")).await;
+    s.js("document.querySelector('[data-fold=vignette] button').click(); return 1").await;
     s.wait_js("document.querySelector('#slider-vignette')?.value", 10, |v| v == &json!("0")).await;
     let (corner0, mid0) = probe().await;
     s.js("const r = document.querySelector('#slider-vignette'); r.value = '-80'; r.dispatchEvent(new Event('input', {bubbles: true})); r.dispatchEvent(new Event('change', {bubbles: true})); return 1").await;
@@ -104,6 +107,8 @@ async fn vignette_darkens_the_corners(c: &mut Ctx) {
 async fn look_click_applies_it(c: &mut Ctx) {
     let s = &c.s;
     let path = edit_photo(s, 2).await;
+    s.js("const b = document.querySelector('#develop-looks-toggle'); if (b.getAttribute('aria-expanded') !== 'true') b.click(); return 1")
+        .await;
     s.wait_js("!!document.querySelector('[data-look=club] .pick')", 20, TRUE).await;
     assert!(s.js("return document.querySelectorAll('#develop-looks img').length").await == json!(0), "no styled thumbnails");
     let halation = |e: Value| e["halation"].as_f64().unwrap_or(0.0);

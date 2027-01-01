@@ -1,7 +1,7 @@
 //! Editing as an agent (stream AIEDIT, ADR 0019 addendum): the owner marks subjects by hand in Edit
 //! and the agent's `emba look` reports them; an agent's suggested edits (made with the CLI, as an
 //! agent does) show as a badge on their tiles, can be seen over the photo (Y, drawn on the GPU as the
-//! Rust renderer draws it), applied (Shift+Y) and dismissed, each one undo step; "Apply all
+//! Rust renderer draws it), applied (Shift+Y) and dismissed, each one undo step; "Apply to N
 //! suggestions" applies a day's.
 
 use super::*;

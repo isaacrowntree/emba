@@ -12,6 +12,7 @@
   import { cornerText } from "../lib/watermarks"; // stream WATERMARK
   import { fmtN, plural } from "../lib/format";
   import { announce, announceProgress } from "../lib/announce";
+  import WaitingEdits from "./WaitingEdits.svelte";
   import Moment, { type MomentStat } from "./Moment.svelte"; // Safelight: a finished send is a moment
 
   const src = app.publishOpen!;
@@ -98,6 +99,7 @@
         dest = dests.find((d) => d.id === s.last_destination)?.id ?? dests[0]?.id ?? "";
       }
     } catch (e) { problem = problemText(e, "connect to Nexxara"); } finally { loading = false; }
+    if (!account) tick().then(() => document.getElementById("publish-signin")?.focus()); // the one thing to do here
   }
 
   onMount(() => {
@@ -198,6 +200,7 @@
   {:else}
   <div class="body" bind:this={body}>
     {#if problem}<p class="problem" id="publish-problem" role="alert">{problem}</p>{/if}
+    {#if account && !report}<WaitingEdits {photos} disabled={running} verb="published" onapplied={() => { src.edited = [...new Set([...src.edited, ...photos])]; send = "full"; sends += 1; }} />{/if}
     {#if loading}
       <p class="muted">Checking your Nexxara sign-in…</p>
     {:else if !account}

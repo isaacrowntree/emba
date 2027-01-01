@@ -88,7 +88,7 @@
       <form class="search" role="search" onsubmit={(e) => { e.preventDefault(); app.search(q); }}>
         <!-- stream ONBOARD (J12-08): never disabled; without the AI, focusing it offers the install. -->
         <!-- stream G (J4-01/J4-02): names, keywords, captions and dates always; what's in photos with the AI. -->
-        <input type="search" id="search" placeholder={app.ai.available ? "Search: beach baptism, picks 2025…" : "Search: day names, picks 2025…"} bind:value={q} aria-label="Search the library"
+        <input type="search" id="search" placeholder={app.ai.available ? "Search your photos" : "Search days and names"} bind:value={q} aria-label="Search the library"
           title={app.ai.available ? "Day names, keywords, captions, people, dates, “picks”, “5 stars”, “85mm”, and what's in the photos" : "Day names, keywords, captions, people, dates, “picks”, “5 stars”, “85mm” (install the AI to also find what's in photos)"} />
       </form>
       <ul id="libraries" class="nav-list">
@@ -145,10 +145,14 @@
     </div>
   {/if}
   <HealthBar />
-  <button id="open-settings" class="settings" type="button" onclick={() => (app.settingsOpen = "normal")}>
-    <Icon name="settings" />
-    Settings
-  </button>
+  <div class="foot">
+    <button id="open-settings" class="settings" type="button" onclick={() => (app.settingsOpen = "normal")}>
+      <Icon name="settings" />
+      Settings
+    </button>
+    {#if app.comp.waiting && !app.comp.installing}{@const what = app.comp.pending.app ? `Emba ${app.comp.pending.app} is available` : "Updates available"}
+      <button id="health-updates" class="updates" type="button" onclick={() => app.comp.show()} title={`${what}: review in Updates & components`} aria-label={what}><i aria-hidden="true"></i></button>{/if}
+  </div>
 </aside>
 
 <style>
@@ -160,7 +164,7 @@
   .brand { display: flex; align-items: center; gap: 9px; padding: 2px 8px 8px; font: 600 var(--step-1) var(--font-display); }
   .brand .grow { flex: 1; }
   :global(:root.windows) .brand, :global(:root.mac) .brand { display: none; } /* the title bar carries the name */
-  nav { flex: 1; overflow: hidden auto; min-height: 0; display: flex; flex-direction: column; gap: 2px; }
+  nav { flex: 1; overflow: hidden auto; scrollbar-width: thin; scrollbar-gutter: stable; margin-right: -8px; padding-right: 4px; min-height: 0; display: flex; flex-direction: column; gap: 2px; }
   nav.more { mask-image: linear-gradient(to bottom, black calc(100% - 2.5rem), transparent); }
   .nav-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; }
   .nav-list > li { min-width: 0; position: relative; }
@@ -181,13 +185,19 @@
   .importing .sub.Safe { color: var(--muted); }
   .importing .sub.OneCopy { color: var(--warn); }
   .offline :global(.nav-item) { opacity: 0.7; }
+  /* A long card name takes two lines, not four. */
+  .card :global(.label) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
   .nav-empty { padding: 6px 8px; color: var(--faint); font-size: var(--step--1); }
   .search input { width: 100%; padding: 6px 9px; border-radius: var(--r2); border: 1px solid var(--line); background: var(--well); color: var(--fg); margin: 2px 0 6px; }
   .search input:focus { border-color: var(--accent-text); }
   .ai { display: grid; gap: 4px; padding: 6px 8px; font-size: var(--step--1); color: var(--muted); }
   .ai .bar { height: 3px; border-radius: 99px; background: var(--well); overflow: hidden; }
   .ai .bar i { display: block; height: 100%; background: var(--accent); }
-  .settings { display: flex; align-items: center; gap: 9px; width: 100%; padding: 11px 8px 7px; margin-top: 6px; border: 0; border-top: 1px solid var(--line); background: none; cursor: default; text-align: left; }
+  .foot { display: flex; align-items: center; margin-top: 6px; border-top: 1px solid var(--line); }
+  .updates { width: 28px; height: 28px; display: grid; place-items: center; border: 0; border-radius: var(--r2); background: none; cursor: default; }
+  .updates:hover { background: var(--raised); }
+  .updates i { width: 8px; height: 8px; border-radius: 50%; background: var(--fg); }
+  .settings { display: flex; align-items: center; gap: 9px; flex: 1; padding: 11px 8px 7px; border: 0; background: none; cursor: default; text-align: left; }
   .settings:hover { color: var(--fg); background: var(--raised); }
   .settings :global(.icon) { color: var(--muted); }
   /* Narrow for its text (large text sizes): second lines and the brand go; the names stay. */

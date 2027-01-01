@@ -17,7 +17,7 @@
     const m = /^(\d{4}-\d{2}-\d{2})[ _-]*(.*)$/.exec(d.name);
     if (!m) return { t: d.name, s: plural(d.shots, noun) };
     const date = dayName(d.name, false).date;
-    return { t: m[2] || date, s: `${m[2] ? `${date} · ` : `${m[1]} · `}${plural(d.shots, noun)}` };
+    return { t: m[2] || date, s: `${m[2] ? `${date} · ` : ""}${plural(d.shots, noun)}` };
   }
   $effect(() => perfMark("view:library", { days: days.length })); // perf trace (lib/perf.ts)
   // stream ONBOARD (J12-06/09, J1-09): an unreachable library says what to do and offers it.
@@ -94,7 +94,7 @@
   {#snippet card(d: LibDay)}
     {@const tx = text(d)}
     <button class="day-card" type="button" onclick={() => app.showDay(stream, d)}>
-      <div class="cover">{#if d.cover}<img src={thumbUrl(d.cover, 520)} alt="" loading="lazy" decoding="async" onload={(e) => (e.currentTarget as HTMLElement).classList.add("loaded")} onerror={(e) => (e.currentTarget as HTMLElement).classList.add("loaded")} />{/if}</div>
+      <div class="cover">{#if d.cover}<img src={thumbUrl(d.cover, 520)} alt="" loading="lazy" decoding="async" onload={(e) => { const i = e.currentTarget as HTMLImageElement; i.classList.toggle("tall", i.naturalHeight > i.naturalWidth); i.classList.add("loaded"); }} onerror={(e) => (e.currentTarget as HTMLElement).classList.add("loaded")} />{/if}</div>
       <span class="t">{tx.t}</span><span class="s">{tx.s}</span>
     </button>
   {/snippet}
@@ -140,6 +140,7 @@
   .years .chip:not([aria-current="true"]):hover { border-color: var(--control-border); }
   .day-card { display: grid; gap: 8px; padding: 0; border: 0; background: none; text-align: left; cursor: default; }
   .cover { aspect-ratio: 3 / 2; border-radius: var(--r2); background: var(--well); overflow: hidden; }
+  .cover :global(img.tall) { object-position: 50% 20%; } /* a portrait keeps its head */
   .cover img { width: 100%; height: 100%; object-fit: cover; display: block; opacity: 0; transition: opacity var(--t-glide) var(--ease-out), transform var(--t-zoom) var(--ease-out); }
   .cover img:global(.loaded) { opacity: 1; }
   .day-card:hover .cover img { transform: scale(1.03); }

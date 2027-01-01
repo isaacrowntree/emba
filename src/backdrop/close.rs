@@ -13,6 +13,8 @@ const LOOK: f32 = 0.31;
 const STEP: f32 = 0.6;
 /// How far from the first outline a closer look may move it, as a share of the long edge: a lace hangs so far.
 const REACH: f32 = 0.032;
+/// As far from the outline as cloth hangs that neither look saw.
+const HANGS: f32 = 0.05;
 /// A look that is wrong about more than this share of itself (what is surely the person, or surely not) saw something else.
 const WRONG: f32 = 0.1;
 /// Where it is wrong about less, a part of the person cut off by its border, it isn't asked this near to that.
@@ -110,7 +112,7 @@ pub(crate) fn close_up(img: &RgbImage, mask: &GrayImage, cut: impl Fn(&RgbImage)
         let t = (1.0 - ss(0.8 * REACH, REACH, far.at(u, v)[0])) * weight[k].min(1.0);
         [m + (sum[k] / weight[k].max(1e-6) - m) * t]
     });
-    let done = not_lost(img, &first, done, &out);
+    let done = missed(img, not_lost(img, &first, done, &out));
     GrayImage::from_fn(w as u32, h as u32, |x, y| image::Luma([(done.v[y as usize * w + x as usize][0] * 255.0).round() as u8]))
 }
 
@@ -170,6 +172,54 @@ fn not_lost(img: &RgbImage, first: &Map<1>, done: Map<1>, out: &Map<1>) -> Map<1
     // (A sliver is the shade where a hand touches the floor.)
     let theirs = opened(&theirs, 5).blur(0.8);
     done.each(|k, [d]| [d.max(theirs.v[k][0] * first.v[k][0])])
+}
+
+/// `done` with what neither outline had: cloth of a strong colour before a pale set that hangs from the person, as a sash
+/// does. Only solid pieces that touch them, near them, and not what goes on past the frame (a curtain, a light's stand).
+fn missed(img: &RgbImage, done: Map<1>) -> Map<1> {
+    let (w, h) = (done.w, done.h);
+    let light = Map { w, h, v: img.as_raw().as_chunks::<3>().0.iter().map(|p| p.map(|v| (v as f32 / 255.0).powf(2.2))).collect() };
+    let broad = done.long(CHECK / 4);
+    let out = broad.away(|v| v > 0.5);
+    let long = broad.w.max(broad.h) as f32;
+    let back = light.sized(broad.w, broad.h).filled(&out.each(|_, [d]| [(d > 0.05 * long) as u8 as f32]));
+    let pale = |b: P| luma(b) > 0.12 && b[0].min(b[1]).min(b[2]) > 0.55 * b[0].max(b[1]).max(b[2]);
+    if back.v.iter().filter(|b| pale(**b)).count() * 2 <= back.v.len() {
+        return done;
+    }
+    let calm = light.blur(1.2);
+    let at = |k: usize| (((k % w) as f32 + 0.5) / w as f32, ((k / w) as f32 + 0.5) / h as f32);
+    let own = calm.each(|k, p| {
+        let (u, v) = at(k);
+        [(off_shade(p, back.at(u, v)) > 0.45 * luma(p).max(1e-4).sqrt() && out.at(u, v)[0] < HANGS * long) as u8 as f32]
+    });
+    let solid = opened(&own.each(|k, [o]| [(o > 0.0 && done.v[k][0] < 0.5) as u8 as f32]), 3);
+    if solid.v.iter().all(|v| v[0] == 0.0) {
+        return done;
+    }
+    let is: Vec<bool> = solid.v.iter().map(|v| v[0] > 0.0).collect();
+    let (of, n) = matte::joined(&is, w, h);
+    let theirs = done.each(|_, [d]| [(d > 0.9) as u8 as f32]).most(6);
+    // (How much of each there is, how much touches them, and whether it is cut off by the frame.)
+    let mut seen = vec![(0usize, 0usize, false); n + 1];
+    for (k, o) in of.iter().enumerate().filter(|(_, o)| **o > 0) {
+        let s = &mut seen[*o as usize];
+        s.0 += 1;
+        s.1 += (theirs.v[k][0] > 0.0) as usize;
+        s.2 |= k % w < 2 || k % w + 2 >= w || k / w < 2 || k / w + 2 >= h;
+    }
+    let least = (w.max(h) as f32 * 0.008).powi(2) as usize;
+    let kept = solid.each(|k, _| {
+        let (all, touch, cut) = seen[of[k] as usize];
+        [(of[k] > 0 && all > least && touch > 0 && !cut) as u8 as f32]
+    });
+    if kept.v.iter().all(|v| v[0] == 0.0) {
+        return done;
+    }
+    tracing::debug!("closer look: cloth that hangs from them was missed, and is theirs");
+    let edge = own.blur(1.0);
+    let near = kept.most(5);
+    done.each(|k, [d]| [d.max(near.v[k][0] * ss(0.3, 0.7, edge.v[k][0]))])
 }
 
 /// Where to look: squares (left, top, side) that have some of the outline in their middle, the whole of it between them.
@@ -260,6 +310,27 @@ mod tests {
         }
         assert!(done.v[450 * W as usize + 484][0] < 0.05);
         assert!(done.v[670 * W as usize + 444][0] < 0.6, "{}", done.v[670 * W as usize + 444][0]);
+    }
+
+    /// A sash both outlines left out is found by its colour; a red curtain apart from them, and shade, are not theirs.
+    #[test]
+    fn a_sash_nobody_saw_is_theirs() {
+        let body = |x: u32, y: u32| (200..400).contains(&x) && (100..800).contains(&y);
+        let sash = |x: u32, y: u32| (176..200).contains(&x) && (300..520).contains(&y);
+        let img = RgbImage::from_fn(W, H, |x, y| {
+            if body(x, y) || sash(x, y) || x > 560 {
+                Rgb([150, 20, 40])
+            } else if (400..430).contains(&x) && y > 700 {
+                Rgb([122, 112, 110])
+            } else {
+                Rgb([200; 3])
+            }
+        });
+        let m = Map::of(W as usize, H as usize, |x, y| [body(x as u32, y as u32) as u8 as f32]);
+        let done = missed(&img, m);
+        let at = |x: usize, y: usize| done.v[y * W as usize + x][0];
+        assert!(at(188, 400) > 0.95 && at(179, 310) > 0.9, "the sash: {} {}", at(188, 400), at(179, 310));
+        assert!(at(170, 400) < 0.05 && at(415, 750) < 0.05 && at(580, 400) < 0.05);
     }
 
     /// Of what the close look gives up, a dark toe stays and the backdrop seen in a gap goes.

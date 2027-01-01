@@ -27,7 +27,7 @@
   } = $props();
 
   /** The plot's height; its width is the panel's. */
-  const H = 112;
+  const H = 80;
   let plot = $state<HTMLCanvasElement>();
   let W = $state(256);
   $effect(() => {
@@ -157,14 +157,14 @@
 
 <style>
   /* Lightroom's: the first thing in the right panel, the plot on a darker well, the settings centred under it. */
-  .hist { padding: 6px 16px 10px; border-bottom: 1px solid oklch(1 0 0 / 0.07); font-size: var(--step--1); color: oklch(0.86 0 0); }
+  .hist { padding: 4px 16px 8px; border-bottom: 1px solid var(--stage-raised); font-size: var(--step--1); color: var(--stage-fg); }
   .title { display: flex; align-items: center; justify-content: space-between; gap: 4px; min-height: 24px; }
-  h3 { margin: 0; font: 600 var(--step-0) var(--font-ui); letter-spacing: 0.02em; color: oklch(0.85 0 0); }
+  h3 { margin: 0; font: 600 var(--step-0) var(--font-ui); }
   .x { width: 24px; height: 24px; border: 0; border-radius: var(--r1); background: none; color: var(--stage-muted); font-size: var(--step-1); line-height: 1; cursor: default; }
   .x:hover { color: var(--stage-fg); }
   .x:focus-visible, .warn:focus-visible { outline: 2px solid var(--stage-focus); outline-offset: 1px; }
   .plot { position: relative; }
-  canvas { display: block; width: 100%; height: 112px; background: var(--stage-well); border-radius: var(--r1); }
+  canvas { display: block; width: 100%; height: 80px; background: var(--stage-well); border-radius: var(--r1); }
   canvas.zones { cursor: ew-resize; }
   /* Lightroom's clip warnings, one in each top corner: a hollow outline while nothing clips; filled once
      it does, in the colour of the channels that clip (red, yellow…; white: all three, pure white or

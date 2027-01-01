@@ -155,10 +155,12 @@ pub struct Suggestion {
 }
 
 impl Suggestion {
-    /// `now` with this applied. Anything of the owner's own frame stays.
+    /// `now` with this applied. Anything of the owner's own frame stays: the crop proposed is for the
+    /// photo as it stood then, so one straightened, turned or cropped since keeps the owner's.
     pub fn onto(&self, now: &Edit) -> Edit {
         let e = self.look.onto(now);
-        let (crop, studio) = (e.crop.or(self.crop), self.studio.or(e.studio));
+        let fits = e.quarter == 0 && self.geometry.same(&e.geometry_of());
+        let (crop, studio) = (e.crop.or(self.crop.filter(|_| fits)), self.studio.or(e.studio));
         Edit { crop, studio, ..e }.sanitize()
     }
 }
@@ -167,8 +169,8 @@ impl Suggestion {
 #[derive(Debug, Clone, PartialEq, Serialize, specta::Type, schemars::JsonSchema)]
 pub struct SuggestionStatus {
     pub suggestion: Suggestion,
-    /// The crop or straighten changed since it was made: its mask would be misplaced, so it isn't
-    /// applied until suggested again.
+    /// It lights a place in the frame (its mask) and the crop or straighten changed since it was made:
+    /// the mask would be misplaced, so it isn't applied until suggested again.
     pub stale: bool,
 }
 
@@ -225,7 +227,7 @@ pub fn suggest(file: &Path, look: &Look, reason: &str, by: &str) -> Result<Sugge
 pub fn studio(file: &Path, studio: crate::rawdev::studio::Studio, made: &crate::rawdev::glossy::Report, crop: bool) -> Suggestion {
     let now = super::effective_edit(file);
     let untouched = now.crop.is_none() && now.angle == 0.0 && now.quarter == 0;
-    let crop = made.framed.filter(|_| crop && untouched).and_then(|f| f.crop());
+    let crop = made.framed.filter(|_| crop && untouched).and_then(|f| f.crop(super::subjects::aspect_of(file).unwrap_or(1.0)));
     let mut reason = String::from("studio finish");
     match crop {
         Some([_, _, w, _]) => reason += &format!(", cropped to {:.0}% of the frame's width", w * 100.0),
@@ -264,8 +266,9 @@ pub fn restore(file: &Path, s: &Suggestion) -> Result<()> {
     save(&root, &m)
 }
 
-fn stale(s: &Suggestion, now: &Edit) -> bool {
-    !s.geometry.same(&now.geometry_of())
+/// Only a mask has a place in the frame: colour, light and the studio finish fit any crop.
+pub(crate) fn stale(s: &Suggestion, now: &Edit) -> bool {
+    s.look.mask.is_some() && !s.geometry.same(&now.geometry_of())
 }
 
 /// A photo's suggestion, if any, and whether it is stale.
@@ -307,6 +310,11 @@ pub fn apply(file: &Path) -> Result<Applied> {
     let what = super::save_edit(file, &after)?;
     dismiss(file)?;
     Ok(Applied { file: file.to_path_buf(), before, suggestion: st.suggestion, what })
+}
+
+/// How many of these photos have a suggestion ready to apply (asked before they leave without it).
+pub fn waiting(files: &[PathBuf]) -> usize {
+    files.iter().filter(|f| get(f).is_some_and(|st| !st.stale)).count()
 }
 
 /// Forget a photo's suggestion. Returns it, if there was one.
@@ -1312,7 +1320,16 @@ mod tests {
     #[test]
     fn a_changed_crop_makes_it_stale_and_moves_carry_it() {
         let (_t, lib, jpg) = library();
-        suggest(&jpg, &Look { exposure: 0.5, ..Default::default() }, "brighter", "auto").unwrap();
+        let masked = Look {
+            exposure: 0.5,
+            mask: Some(crate::develop::grade::Mask {
+                ev: 0.5,
+                ellipses: vec![crate::develop::grade::Ellipse { cx: 0.5, cy: 0.5, rx: 0.2, ry: 0.2, feather: 0.6, angle: 0.0 }],
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        suggest(&jpg, &masked, "brighter", "auto").unwrap();
         let day = jpg.parent().unwrap();
         assert_eq!(in_folder(day).len(), 1);
         crate::develop::save_edit(&jpg, &Edit { crop: Some([0.0, 0.0, 0.5, 0.5]), ..Default::default() }).unwrap();
@@ -1322,7 +1339,7 @@ mod tests {
         assert!(e.contains("stale"), "{e}");
         assert!(crate::develop::edit_for(&jpg).exposure == 0.0, "nothing applied");
         // A colour-only change (no geometry) doesn't make it stale.
-        suggest(&jpg, &Look { exposure: 0.5, ..Default::default() }, "brighter", "auto").unwrap();
+        suggest(&jpg, &masked, "brighter", "auto").unwrap();
         crate::develop::save_edit(&jpg, &Edit { crop: Some([0.0, 0.0, 0.5, 0.5]), contrast: 20.0, ..Default::default() }).unwrap();
         assert!(!get(&jpg).unwrap().stale);
         let moves = Moves::folder(RelPath::parse("2026/2026-11-30").unwrap(), RelPath::parse("2026/2026-11-30 Gig").unwrap());
@@ -1330,6 +1347,34 @@ mod tests {
         assert_eq!(Suggestions.keys(&lib).into_iter().map(String::from).collect::<Vec<_>>(), ["2026/2026-11-30 Gig/DSC01049.JPG"]);
         Suggestions.forget(&lib, &[RelPath::parse("2026/2026-11-30 Gig/DSC01049.JPG").unwrap()]).unwrap();
         assert!(Suggestions.keys(&lib).is_empty());
+    }
+
+    /// A suggestion without a mask has no place in the frame: the owner's own crop doesn't spend it,
+    /// and it is applied under that crop. Its own crop is offered only for the frame it was made for.
+    #[test]
+    fn a_finish_outlives_a_crop_of_the_owners() {
+        let (_t, _lib, jpg) = library();
+        let s = Suggestion {
+            look: Look::default(),
+            reason: "studio finish".into(),
+            geometry: Geometry::default(),
+            by: "auto".into(),
+            at: 0,
+            crop: Some([0.1, 0.1, 0.8, 0.8]),
+            studio: Some(Default::default()),
+        };
+        store(&[(jpg.clone(), s.clone())]).unwrap();
+        let mine = Edit { crop: Some([0.2, 0.0, 0.5, 0.5]), ..Default::default() };
+        crate::develop::save_edit(&jpg, &mine).unwrap();
+        assert!(!get(&jpg).unwrap().stale);
+        apply(&jpg).unwrap();
+        let now = crate::develop::edit_for(&jpg);
+        assert_eq!((now.crop, now.studio.is_some()), (mine.crop, true));
+        assert_eq!(s.onto(&Edit::default()).crop, s.crop);
+        for moved in [Edit { angle: 3.0, ..Default::default() }, Edit { quarter: 1, ..Default::default() }] {
+            let e = s.onto(&moved);
+            assert_eq!((e.crop, e.studio.is_some()), (None, true));
+        }
     }
 
     /// `--auto`: dark faces get brighter towards the target, the vignette centres on the subjects'

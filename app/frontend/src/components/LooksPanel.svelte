@@ -31,17 +31,16 @@
   import { undo } from "../lib/undo";
   import { announce } from "../lib/announce";
   import { say } from "../lib/messages.svelte";
-  import { store } from "../lib/format";
+  import Fold from "./Fold.svelte";
 
   let { hooks }: { hooks: LooksHooks } = $props();
   const PROFILES: [Profile, string, string][] = [
-    ["matched", "Camera matched", "The raw developed from its sensor data, matched to the camera's colour and tone (the default)"],
+    ["matched", "Matched", "Camera matched: the raw developed from its sensor data, matched to the camera's colour and tone (the default)"],
     ["camera_jpeg", "Camera JPEG", "The camera's own picture: its JPEG twin, else the JPEG inside the RAW"],
   ];
   /** The tools a look of yours may carry (never crop, straighten or spots: they belong to one frame). */
   const LOOK_TOOLS: Tool[] = ["profile", "light", "colour", "lens", "vignette", "mask"];
   let list = $state<LookInfo[]>([]);
-  let open = $state(store.get("looksOpen", true));
   let saving = $state(false);
   let saveName = $state("");
   let saveTools = $state<Record<string, boolean>>({ profile: false, light: true, colour: true, lens: false, mask: false });
@@ -52,7 +51,6 @@
 
   function loadList() { commands.looksList().then((l) => (list = l)).catch(() => {}); }
   loadList();
-  function toggle() { open = !open; store.set("looksOpen", open); }
 
   async function save() {
     const tools = LOOK_TOOLS.filter((t) => saveTools[t]);
@@ -106,10 +104,8 @@
   </li>
 {/snippet}
 
-<section class="looks" id="develop-looks" aria-label="Looks">
-  <div class="head"><h3>Looks</h3>
-    <button class="btn ghost small" type="button" id="develop-looks-toggle" aria-expanded={open} onclick={toggle}>{open ? "Hide" : "Show"}</button></div>
-  {#if open}
+<Fold id="looks" title="Looks" buttonId="develop-looks-toggle"
+  value={hooks.applied?.name ?? (hooks.edit.studio ? "Studio finish" : (hooks.edit.profile ?? "matched") === "camera_jpeg" ? "Camera JPEG" : "Camera matched")}>
     <div class="seg profiles" role="group" aria-label="Profile">
       {#each PROFILES as [id, label, tip] (id)}
         <button type="button" data-profile={id} aria-pressed={!hooks.edit.studio && (hooks.edit.profile ?? "matched") === id} title={tip} onclick={() => hooks.profile(id)}>{label}</button>
@@ -144,21 +140,17 @@
     {:else}
       <button class="btn small" type="button" id="develop-look-save" onclick={() => (saving = true)} title="Keep this photo's edit as a look of yours (choose what it carries; never the crop or spots)">Save as a look…</button>
     {/if}
-  {/if}
-</section>
+</Fold>
 
 <style>
-  section { display: grid; gap: 8px; padding: 12px 16px; border-bottom: 1px solid oklch(1 0 0 / 0.07); }
-  .head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  h3 { margin: 0; font: 600 var(--step-0) var(--font-ui); letter-spacing: 0.02em; color: oklch(0.85 0 0); }
   h4 { margin: 2px 0 0; font: 600 var(--step--1) var(--font-ui); color: oklch(0.72 0 0); }
-  .profiles { flex-wrap: wrap; background: oklch(1 0 0 / 0.05); }
-  .profiles button { color: oklch(0.82 0 0); font-size: var(--step--1); padding: 3px 7px; }
+  .profiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .profiles button { font-size: var(--step--1); padding: 3px 4px; }
   /* The chosen profile: neutral and raised, like every segment (the amber is your pick, focus and the one primary action). */
   .profiles button[aria-pressed="true"] { background: var(--raised); color: var(--fg); border-color: var(--control-border); }
   .list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
   .look { display: flex; align-items: center; gap: 4px; }
-  .pick { flex: 1; min-width: 0; padding: 5px 8px; border: 1px solid transparent; border-radius: var(--r1); background: none; color: oklch(0.9 0 0); font: inherit; text-align: start; cursor: pointer; transition: background-color var(--t-quick) var(--ease-out); }
+  .pick { flex: 1; min-width: 0; min-height: 1.75rem; margin-inline: -8px; padding: 2px 8px; border: 1px solid transparent; border-radius: var(--r1); background: none; color: oklch(0.9 0 0); font: inherit; text-align: start; cursor: pointer; transition: background-color var(--t-quick) var(--ease-out); }
   .pick:hover { background: oklch(1 0 0 / 0.06); }
   .pick:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
   .pick[aria-busy="true"] { color: oklch(0.75 0 0); }

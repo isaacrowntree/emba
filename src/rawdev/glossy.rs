@@ -67,13 +67,14 @@ const FULLER: f32 = 0.07;
 /// How much deeper the person's shade is drawn (L*, at most).
 const CONTRAST: f32 = 3.00;
 
-/// Share of the blotches and small bumps on the body's skin taken out, and on the face's.
-const AIRBRUSH: f32 = 0.25;
+/// Share of the blotches and small bumps on the body's skin taken out, and on the face's. The body's is a little: with a
+/// quarter out, and [`UNEVEN`] at a half, bare legs and backs came out a third flatter than the camera drew them.
+const AIRBRUSH: f32 = 0.12;
 
 const AIRBRUSH_FACE: f32 = 0.25;
 
 /// Share of the creases across a back or behind a knee taken out.
-const CREASES: f32 = 0.25;
+const CREASES: f32 = 0.10;
 
 /// How much richer than the face's the body's colour is made.
 const BODY: f32 = 1.08;
@@ -85,7 +86,7 @@ const ROUND: f32 = 1.00;
 const CALM_FACE: f32 = 0.12;
 
 /// How much more is taken out where skin is uneven, as on legs folded or pressed.
-const UNEVEN: f32 = 0.5;
+const UNEVEN: f32 = 0.15;
 
 /// Share of the backdrop's own grain kept.
 const GRAIN: f32 = 0.35;
@@ -625,6 +626,12 @@ pub(crate) fn finish(
         }
     });
     lap("light lines");
+    // (Last, so the airbrush takes none of it back.)
+    let crisper = face.map_or(0.0, |f| crisp::features(&mut out, f));
+    if crisper > 0.0 {
+        tracing::debug!("finish: soft features made crisper by {crisper:.2}");
+    }
+    lap("features");
     let more = if vivid { VIVID } else { 0.0 };
     let (cw, ch) = (checked.w, checked.h);
     let plate = |m: &Map<3>, lift: bool| {

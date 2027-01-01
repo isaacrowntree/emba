@@ -134,9 +134,9 @@
 
 <div class="layout">
   <aside class="list" aria-label="Collections">
-    <button type="button" class="new" onclick={startNew}>New collection…</button>
+    {#if saved.length || selected}<button type="button" class="btn new" onclick={startNew}>New collection…</button>{/if}<!-- none yet: the middle of the page has it -->
     <!-- stream G (G-X3) -->
-    <button type="button" class="new" id="open-duplicates" onclick={() => app.navigate({ kind: "duplicates" })}>Duplicates…</button>
+    <button type="button" class="btn ghost new" id="open-duplicates" onclick={() => app.navigate({ kind: "duplicates" })}>Duplicates…</button>
     {#each saved as c (c.id)}
       <div class="row" class:on={selected?.kind === "collection" && selected.c.id === c.id}>
         <button type="button" class="name" onclick={() => open(c)}>{c.name}</button>
@@ -188,7 +188,7 @@
         </select></label>
         <label>Folder <input value={q.folder ?? ""} oninput={(e) => (q.folder = blank(e.currentTarget.value))} placeholder="Fiesta" /></label>
         <label class="chk"><input type="checkbox" checked={!!q.sharp} onchange={(e) => (q.sharp = e.currentTarget.checked)} />Sharp only</label>
-        <div class="actions"><button type="submit">Show</button><button type="button" class="primary" onclick={save}>Save</button></div>
+        <div class="actions"><button type="submit" class="btn">Show</button><button type="button" class="btn primary" onclick={save}>Save</button></div>
       </form>
     {/if}
 
@@ -216,7 +216,7 @@
   .name, .day { flex: 1; text-align: left; background: none; border: 0; padding: 6px 8px; color: inherit; cursor: pointer; border-radius: var(--r2); }
   .x { background: none; border: 0; color: inherit; opacity: 0.5; cursor: pointer; }
   .x:hover { opacity: 1; }
-  .new { margin-bottom: 8px; }
+  .new { justify-content: center; }
   .hint { font-size: var(--step--1); opacity: 0.7; }
   .offline-lib { font-size: var(--step--1); margin: 6px 0 2px; word-break: break-all; }
   .badge { margin-left: 6px; font-size: var(--step--2); padding: 1px 6px; border-radius: var(--r2); background: #8884; }

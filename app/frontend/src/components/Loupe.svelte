@@ -26,6 +26,7 @@
   import { bind } from "../lib/keys";
   import { undo } from "../lib/undo";
   import KeyHints from "./KeyHints.svelte";
+  import { onSuggestions } from "../lib/suggestions";
   import { NO_EDIT, type Edit, type Meta, type Shot, type TagScore } from "../lib/types";
   import Icon from "./Icon.svelte";
   import DevelopPanel from "./DevelopPanel.svelte";
@@ -203,12 +204,12 @@
   });
   // The pending save carries its own path and edit, taken when the change was made: stepping to the
   // next photo flushes it, so an edit can never land on the wrong photo or be lost.
-  let pendingSave: { path: string; edit: Edit } | null = null;
+  let pendingSave: { path: string; edit: Edit; spend?: boolean } | null = null;
   /** Each photo's settings as last saved, so a save can be undone (Ctrl/⌘+Z). */
   const saved = new Map<string, Edit>();
   /** A change in progress (a slider being dragged): saved as it goes, but one undo step from where it
    *  began, pushed when it ends (stream D: one drag = one undo step). */
-  let gesture: { path: string; name: string; from: Edit } | null = null;
+  let gesture: { path: string; name: string; from: Edit; took?: SuggestionView["status"]["suggestion"] } | null = null;
   /** Save the pending edit now; resolves once it is stored (or failed: the toast says so). With
    *  `end` (the default) the change in progress ends and becomes one undo step. */
   let lastSave: Promise<void> = Promise.resolve();
@@ -222,14 +223,18 @@
       const sh = v.list.find((x) => x.view === p.path);
       if (sh) sh.edited = !noEdit(p.edit); // the grid's Edited badge and filter (J5-09)
       words = commands.saveEdit(p.path, p.edit);
+      // Saved first, then the suggestion it was made on is spent (the two in order, on the writer thread).
+      if (p.spend) words = words.then(async (w) => { await commands.dismissSuggestion(p.path); return w; });
       lastSave = words.then(() => { if (editFor?.view === p.path) refreshAfterSave(p.path); }, (e) => { say.fail("save the edit", e); });
     }
     const g = gesture;
     if (end && g) {
       gesture = null;
       const to = saved.get(g.path) ?? { ...NO_EDIT };
-      if (JSON.stringify(to) !== JSON.stringify(g.from)) {
-        const put = (e: Edit) => async () => {
+      const took = g.took;
+      if (took || JSON.stringify(to) !== JSON.stringify(g.from)) {
+        // A change made on a suggestion took it: undone, it waits again; redone, it's spent.
+        const put = (e: Edit, waits = false) => async () => {
           // Shown before it's saved: a change made the moment the save lands (a key right after
           // undo/redo) builds on this edit and isn't overwritten by it afterwards.
           saved.set(g.path, e);
@@ -239,15 +244,20 @@
           const here = () => app.viewer && editFor && editFor.view === g.path && shot === editFor;
           if (here()) { edit = { ...e }; crop = e.crop ?? [0, 0, 1, 1]; queueRender(); }
           await commands.saveEdit(g.path, e);
+          if (took) {
+            if (waits) await commands.restoreSuggestion(g.path, took); else await commands.dismissSuggestion(g.path);
+            if (sh) sh.suggestion = waits ? "ready" : null;
+            if (app.viewer && shot === sh) { if (waits) showSuggestion = true; else { suggestion = null; showSuggestion = false; } }
+          }
           if (here()) refreshAfterSave(g.path);
         };
-        const step = undo.push(`edit (${g.name})`, put(g.from), put(to));
+        const step = undo.push(`edit (${g.name})`, put(g.from, true), put(to));
         words?.then((w) => { step.what = `${w} (${g.name})`; }, () => {});
       }
     }
     return lastSave;
   }
-  const noEdit = (e: Edit) => SLIDERS.every((x) => !e[x.id]) && !e.crop && (e.lens ?? "auto") === "auto" && !e.spots?.length;
+  const noEdit = (e: Edit) => SLIDERS.every((x) => !e[x.id]) && !e.crop && !e.quarter && !e.mask && !e.studio && (e.profile ?? "matched") === "matched" && (e.lens ?? "auto") === "auto" && !e.spots?.length;
   /** The history list and the export size follow each save. */
   /** Stream D2: where the panel's settings come from (Emba's edit, or Lightroom's read back: the badge). */
   let origin = $state<EditOrigin | null>(null);
@@ -256,10 +266,12 @@
   }
   function refreshAfterSave(path: string) {
     refreshOrigin(path);
+    // What a waiting suggestion would make (and whether it still fits) follows the edit under it.
+    if (shot.view === path && shot.suggestion) loadSuggestion(shot);
     commands.editHistory(path).then((h) => { if (editFor?.view === path) history = h; }).catch(() => {});
     commands.exportPlan(path, { kind: "full" }, null).then((pl) => {
       if (editFor?.view !== path) return;
-      sizeNote = pl.width && pl.height ? `Exports at ${pl.width} × ${pl.height} px${pl.raw_preview ? " (the camera's preview inside the RAW)" : ""}${pl.small ? ": small for print" : ""}` : null;
+      sizeNote = pl.width && pl.height ? `Exports at ${pl.width} × ${pl.height} px${pl.raw_preview ? " (from the preview inside the RAW)" : ""}${pl.small ? ": small for print" : ""}` : null;
     }).catch(() => {});
   }
   /** A crop being drawn is kept (like Lightroom) when you step, close or leave Develop. */
@@ -269,12 +281,16 @@
     const s = cropShot;
     cropShot = null;
     if (!s || editFor !== s) return; // its settings never loaded: nothing safe to save
-    const c = crop;
-    const e = { ...($state.snapshot(edit) as Edit), crop: c[2] > 0.999 && c[3] > 0.999 ? null : ([...c] as [number, number, number, number]) };
+    const c = crop, start = cropStart?.crop ?? null;
+    const to = c[2] > 0.999 && c[3] > 0.999 ? null : ([...c] as [number, number, number, number]);
+    // Nothing moved on a suggestion being shown: it keeps waiting, as it was.
+    if (taking() && JSON.stringify(to) === JSON.stringify(start && [...start])) return;
+    const e = { ...base(), crop: to };
+    if (!gesture) gesture = { path: s.view, name: s.name, from: saved.get(s.view) ?? { ...NO_EDIT } };
+    const spend = take(s) || !!(pendingSave?.path === s.view && pendingSave.spend);
     if (s === shot) edit = e;
     clearTimeout(saveTimer);
-    if (!gesture) gesture = { path: s.view, name: s.name, from: saved.get(s.view) ?? { ...NO_EDIT } };
-    pendingSave = { path: s.view, edit: e };
+    pendingSave = { path: s.view, edit: e, spend };
     saveTimer = setTimeout(flushSave, 400);
   }
   /** Esc while cropping: the crop and angle as they were when crop mode began (J5-12). */
@@ -404,6 +420,23 @@
   /** The window came back: the open photo's edit is read again, so a change made outside the app
    *  (the CLI, an agent's applied suggestion) shows instead of being saved over by the copy held here.
    *  Only when nothing is being changed here (no save waiting, no drag, crop or spot tool). */
+  /** The sidebar's width in px as dragged (0: its usual one), remembered. */
+  const EDIT_W = [272, 520];
+  let viewerEl = $state() as HTMLElement;
+  let editW = $state(store.get("editWidth", 0)), splitting = $state(false);
+  function setEditW(w: number) {
+    editW = w ? Math.round(Math.min(EDIT_W[1], Math.max(EDIT_W[0], w))) : 0;
+    store.set("editWidth", editW);
+  }
+  // Suggestions applied from elsewhere (Export's "Apply them first"): the photo open here follows.
+  $effect(() => onSuggestions(({ files, waiting }) => {
+    for (const s of v.list) if (files.includes(s.thumb) || files.includes(s.view)) { s.suggestion = waiting ? "ready" : null; if (!waiting) s.edited = true; }
+    const s = shot;
+    if (!s || !(files.includes(s.thumb) || files.includes(s.view))) return;
+    if (!waiting) { suggestion = null; showSuggestion = false; }
+    reloadIfChanged();
+    if (editFor === s) refreshAfterSave(s.view);
+  }));
   function reloadIfChanged() {
     const s = shot;
     if (!s || editFor !== s || pendingSave || gesture || cropping || spotTool) return;
@@ -432,7 +465,7 @@
     try {
       const e = await commands.removeDust(s.view);
       saved.set(s.view, e);
-      if (shot === s) { edit = { ...NO_EDIT, ...e }; queueRender(); }
+      if (shot === s) { edit = { ...NO_EDIT, ...e }; queueRender(); refreshAfterSave(s.view); }
       const n = (e.spots ?? []).filter((x) => x.auto).length;
       say.note(n ? `Removed ${n} dust spot${n === 1 ? "" : "s"}` : "No dust found on this photo");
       undo.push(`Remove dust (${s.name})`, async () => {
@@ -495,7 +528,7 @@
   }
   /** The edit as it is now, with spot `i` replaced (or removed: `null`). */
   function withSpot(i: number, sp: SpotT | null): Edit {
-    const cur = $state.snapshot(edit) as Edit, spots = [...(cur.spots ?? [])];
+    const cur = base(), spots = [...(cur.spots ?? [])];
     if (sp) spots[i] = sp; else spots.splice(i, 1);
     return { ...cur, spots };
   }
@@ -510,7 +543,7 @@
     spotOp(async () => {
       const sp = await commands.placeSpot(s.view, { x, y, r: brush, hard: 1, depth: 0, heal: null, auto: false }, (edit.spots ?? []) as SpotT[], null);
       if (shot !== s || editFor !== s) return;
-      const cur = $state.snapshot(edit) as Edit, spots = [...(cur.spots ?? []), sp];
+      const cur = base(), spots = [...(cur.spots ?? []), sp];
       spotSel = spots.length - 1;
       changed({ ...cur, spots }, true);
       announce(`Spot added. ${spotWords(spots.filter((q) => !q.auto).length)}`);
@@ -572,8 +605,34 @@
   let showSuggestion = $state(false);
   /** What the view draws: the suggestion while it is shown, else the edit. */
   const drawnEdit = (): Edit => (showSuggestion && suggestion ? ({ ...NO_EDIT, ...suggestion.edit } as Edit) : ($state.snapshot(edit) as Edit));
+  let suggestionSeq = 0;
   function loadSuggestion(s: Shot) {
-    commands.getSuggestion(s.view).then((g) => { if (shot === s) { suggestion = g; if (!g) showSuggestion = false; queueRender(); } }).catch(() => {});
+    const seq = ++suggestionSeq;
+    commands.getSuggestion(s.view).then((g) => {
+      if (shot !== s || seq !== suggestionSeq || !s.suggestion) return;
+      suggestion = g;
+      if (!g) showSuggestion = false;
+      else s.suggestion = g.status.stale ? "stale" : "ready";
+      queueRender();
+    }).catch(() => {});
+  }
+  /** The suggestion on screen, if it's what the photo looks like now. */
+  const taking = () => (showSuggestion && suggestion ? suggestion : null);
+  /** What a change is made on: the picture on screen, so a suggestion being shown is taken with the
+   *  change (one undo step brings both back). One that no longer fits the crop is hidden instead. */
+  const base = (): Edit => (taking() && !suggestion!.status.stale ? drawnEdit() : ($state.snapshot(edit) as Edit));
+  /** The suggestion being shown becomes the edit (the gesture in progress carries it for Undo). */
+  function take(s: Shot): boolean {
+    const g = taking();
+    if (!g) return false;
+    const fits = !g.status.stale;
+    showSuggestion = false;
+    if (!fits) return false;
+    suggestionSeq++; // a read on its way must not bring it back
+    if (gesture) gesture.took = $state.snapshot(g.status.suggestion) as typeof g.status.suggestion;
+    suggestion = null; s.suggestion = null;
+    announce("Suggested edit taken with your change");
+    return true;
   }
   $effect(() => {
     const s = shot, on = developing && editable, has = s.suggestion;
@@ -594,8 +653,10 @@
   }
   async function applySuggestion() {
     if (!suggestion || suggestion.status.stale || !editLoaded) return false;
+    const was = showSuggestion;
     commitCrop();
     await flushSave();
+    if (!suggestion) return true; // the crop just kept took it
     const s = shot;
     try {
       const a = await commands.applySuggestion(s.view);
@@ -607,7 +668,7 @@
         await commands.restoreSuggestion(s.view, a.suggestion);
         s.suggestion = "ready";
         await reloadEdit(s);
-        if (shot === s) loadSuggestion(s);
+        if (shot === s) { loadSuggestion(s); showSuggestion = was; }
       }, async () => {
         await commands.applySuggestion(s.view);
         s.suggestion = null;
@@ -636,6 +697,19 @@
       announce("Suggestion dismissed");
     } catch (e) { say.fail("dismiss the suggestion", e); }
   }
+
+  /** What the panel and the histogram show and change: the picture on screen. */
+  const panelEdit = $derived(base());
+  /** Where a suggestion asks for a look ("Look at 39% across, 18% down"), in the picture as cropped. */
+  const LOOK_AT = /\s*Look at (\d+)% across, (\d+)% down: /;
+  let lookRing = $state(store.get("lookRing", true));
+  const lookAt = $derived.by(() => {
+    const m = suggestion?.status.suggestion.reason.match(LOOK_AT);
+    if (!m) return null;
+    const [cx, cy, cw, ch] = drawnEdit().crop ?? [0, 0, 1, 1];
+    const x = (+m[1] / 100 - cx) / cw, y = (+m[2] / 100 - cy) / ch;
+    return x > 0 && x < 1 && y > 0 && y < 1 ? { x, y } : null;
+  });
 
   // Subjects marked by hand: in the cropped output's coordinates (the overlay covers just that).
   let subjectTool = $state(false), subjects = $state<Subject[]>([]), subjectsFor = $state<Shot | null>(null), subjSel = $state(-1), subjectsDone = $state(0);
@@ -701,6 +775,7 @@
     const s = shot;
     lookBusy = id;
     try {
+      if (taking()) await applySuggestion(); // the look goes on the picture on screen
       await flushSave();
       const m = await commands.lookMake(s.view, id);
       if (shot !== s) return;
@@ -723,13 +798,13 @@
   }
   const looksHooks = $derived({
     path: shot.view,
-    edit,
+    edit: panelEdit,
     applied: lookApplied && lookApplied.path === shot.view ? { name: lookApplied.name, amount: lookApplied.amount, why: lookApplied.why } : null,
     busy: lookBusy,
     apply: (id: string, name: string) => { applyLook(id, name); },
     amount: (pct: number, commit: boolean) => { lookAmount(pct, commit); },
-    profile: (p: Profile) => { lookApplied = null; changed({ ...($state.snapshot(edit) as Edit), profile: p, studio: undefined }, true); },
-    studio: () => { lookApplied = null; changed({ ...($state.snapshot(edit) as Edit), studio: edit.studio ?? {} }, true); },
+    profile: (p: Profile) => { lookApplied = null; changed({ ...base(), profile: p, studio: undefined }, true); },
+    studio: () => { lookApplied = null; { const on = base(); changed({ ...on, studio: on.studio ?? {} }, true); }; },
     studioBusy,
   });
   function queueRender() {
@@ -762,10 +837,11 @@
   function changed(e: Edit, commit = true) {
     if (!editLoaded) return;
     if (!gesture) gesture = { path: shot.view, name: shot.name, from: saved.get(shot.view) ?? { ...NO_EDIT } };
+    const spend = take(shot) || !!(pendingSave?.path === shot.view && pendingSave.spend);
     edit = e;
     queueRender();
     clearTimeout(saveTimer);
-    pendingSave = { path: shot.view, edit: $state.snapshot(e) as Edit };
+    pendingSave = { path: shot.view, edit: $state.snapshot(e) as Edit, spend };
     if (commit) flushSave();
     else saveTimer = setTimeout(() => flushSave(false), 400);
   }
@@ -784,7 +860,9 @@
     if (subjectTool) { subjectTool = false; subjSel = -1; }
     if (cropping) commitCrop();
     else {
-      crop = edit.crop ?? [0, 0, 1, 1]; cropShot = shot; cropStart = $state.snapshot(edit) as Edit; cropping = true;
+      // From the crop on screen: a suggested one is there to be moved.
+      const on = base();
+      crop = on.crop ?? [0, 0, 1, 1]; cropShot = shot; cropStart = on; cropping = true;
       // Enter means Done while cropping: a button left focused (Export…, a ratio) mustn't take it.
       const a = document.activeElement as HTMLElement | null;
       if (a?.matches?.("button")) a.blur();
@@ -843,11 +921,12 @@
   export function rotate(dir: 1 | -1) {
     if (!editable) { clipNote(); return; }
     commitCrop();
-    const c = clampCrop(edit.crop);
+    const on = base();
+    const c = clampCrop(on.crop);
     const crop: [number, number, number, number] | null = !c ? null
       : dir > 0 ? [1 - c[1] - c[3], c[0], c[3], c[2]] : [c[1], 1 - c[0] - c[2], c[3], c[2]];
     if (aspect !== "free" && aspect !== "1") { if (aspect === "custom") custom = [custom[1], custom[0]]; else portrait = !portrait; }
-    changed({ ...edit, quarter: ((((edit.quarter ?? 0) + dir) % 4) + 4) % 4, crop }, true);
+    changed({ ...on, quarter: ((((on.quarter ?? 0) + dir) % 4) + 4) % 4, crop }, true);
   }
   /** X while cropping: the frame turns between landscape and portrait. */
   function swapCrop() {
@@ -926,8 +1005,8 @@
     if (ruler && !cropping) toggleCrop();
   }
   function level(delta: number) {
-    const a = Math.max(-45, Math.min(45, Math.round((edit.angle + delta) * 10) / 10));
-    changed({ ...edit, angle: a });
+    const on = base();
+    changed({ ...on, angle: Math.max(-45, Math.min(45, Math.round((on.angle + delta) * 10) / 10)) });
     ruler = false;
   }
   /** Export opens the Export sheet for this photo, the picks or the selection: a crop being drawn is
@@ -987,13 +1066,14 @@
       const l = await commands.autoStraighten(s.view);
       if (shot !== s) return;
       if (l.angle == null) say.note("No horizon or upright lines found: use the Straighten tool or the Angle slider.");
-      else { changed({ ...edit, angle: Math.round(l.angle * 10) / 10 }, true); say.note(`Straightened ${l.angle > 0 ? "+" : ""}${l.angle.toFixed(1)}°`); }
+      else { changed({ ...base(), angle: Math.round(l.angle * 10) / 10 }, true); say.note(`Straightened ${l.angle > 0 ? "+" : ""}${l.angle.toFixed(1)}°`); }
     } catch (e) { say.fail("straighten the photo", e); } finally { autoBusy = false; }
   }
   /** Reset: light, colour, crop and straighten; dust spots and the lens choice stay (J5-16). */
   function resetEdit() {
     if (!editLoaded) return;
     crop = [0, 0, 1, 1];
+    showSuggestion = false; // back to none, not to the suggestion: that still waits
     changed({ ...NO_EDIT, spots: edit.spots ?? [], lens: edit.lens ?? "auto" }, true);
     say.done(`Reset light, colour, crop and straighten (${shot.name})`, () => { undo.pop().catch(() => {}); });
   }
@@ -1016,6 +1096,7 @@
   function goToStep(h: Step_Serialize) {
     if (!editLoaded) return;
     crop = h.edit.crop ?? [0, 0, 1, 1];
+    showSuggestion = false;
     changed({ ...NO_EDIT, ...h.edit }, true);
   }
 
@@ -1407,6 +1488,7 @@
   async function pasteSettings() {
     if (!editable || !copied?.tools.length) return;
     const c = copied, targets = pasteTargets, s = shot;
+    if (taking()) await applySuggestion();
     commitCrop();
     await flushSave();
     const paths = targets.map((x) => x.view);
@@ -1485,12 +1567,18 @@
     meta.iso && `ISO ${meta.iso}`, meta.focal && `${Math.round(meta.focal)} mm`, meta.aperture && `f/${+meta.aperture.toFixed(1)}`,
     meta.shutter && (meta.shutter >= 1 ? `${+meta.shutter.toFixed(1)} s` : `1/${Math.round(1 / meta.shutter)} s`),
   ].filter((x): x is string => !!x) : []);
+  /** The culling verdict while it can still change your mind: problems always, "Suggested" until you've flagged it. */
+  const readings = $derived(chips.filter((c) => c.bad || !marks?.flag));
   const exif = $derived(meta ? [
     meta.model && ["", meta.model], meta.lens && ["", meta.lens], meta.focal && ["", `${Math.round(meta.focal)} mm`],
     meta.aperture && ["f/", String(+meta.aperture.toFixed(1))],
     meta.shutter && ["", meta.shutter >= 1 ? `${+meta.shutter.toFixed(1)} s` : `1/${Math.round(1 / meta.shutter)} s`],
     meta.iso && ["ISO ", String(meta.iso)],
   ].filter(Boolean) as [string, string][] : []);
+  /** What the line under the photo says of the exposure: not again what the histogram above the sliders has,
+   *  nor the lens twice (its correction names it). */
+  const exifShown = $derived(exif.filter(([p, v]) =>
+    !(developing && histShown && app.panels && (p === "ISO " || p === "f/" || / (mm|s)$/.test(v))) && !(lensShort.startsWith(`${v} ·`))));
   // ---- Safelight: the chrome steps back while you look, and comes back when you reach for it ----
   /** L (Lightroom's Lights Out): the panels dimmed (full again under the pointer), then only the photo.
    *  The whole window follows (<html data-lights>: the sidebar and title bar too, App.svelte). */
@@ -1648,7 +1736,7 @@
   const slots = $derived<Slot[]>([
     ...(developing && editable && hdrReady ? ["hdr"] as Slot[] : []),
     ...(shot.kind === "video" ? ["save-frame"] as Slot[] : []),
-    ...(editable ? ["export"] as Slot[] : []),
+    ...(editable && !(developing && app.panels) ? ["export"] as Slot[] : []), // Edit's sidebar has its own
     "tools", ...(markable ? ["advance"] as Slot[] : []), "filmstrip",
   ]);
   /** Which fold first. */
@@ -1765,19 +1853,20 @@
   onpointermove={wake} onpointerdowncapture={(e) => { if (moreOpen && !(e.target as HTMLElement)?.closest?.(".more")) closeMore(); }} />
 
 <section id="viewer" class="viewer on-stage" class:dev={((developing && editable) || (toolsOpen && !developing) || histSide) && app.panels}
-  class:lights-dim={lights === 1} class:lights-off={lights === 2} class:idle={idle && !moreOpen} data-lights={["on", "dim", "off"][lights]} aria-label={shot.kind === "video" ? "Clip" : "Photo"} tabindex="-1">
+  class:cropping class:lights-dim={lights === 1} class:lights-off={lights === 2} class:idle={idle && !moreOpen} data-lights={["on", "dim", "off"][lights]} aria-label={shot.kind === "video" ? "Clip" : "Photo"} tabindex="-1"
+  style:--edit-w={editW ? `min(${editW}px, 45vw)` : undefined} bind:this={viewerEl}>
   <!-- Safelight: one row, the photo first. Grid, the name, Edit and the zoom stay; the rest folds into
        More when the row is short (More always holds Find similar, the photo's day and its folder). -->
   {#snippet slot(id: Slot)}
-    {#if id === "hdr"}<button class="btn ghost" id="develop-hdr" type="button" aria-pressed={hdrOn} onclick={toggleHdr} title="Show the photo's light above white, as far as this screen reaches (HDR exports keep it)">HDR <kbd>{kbd("hdr")}</kbd></button>
+    {#if id === "hdr"}<button class="btn ghost" id="develop-hdr" type="button" aria-pressed={hdrOn} onclick={toggleHdr} title={`Show the photo's light above white, as far as this screen reaches; HDR exports keep it (${kbd("hdr")})`}>HDR</button>
     {:else if id === "save-frame"}<button class="btn ghost" id="viewer-save-frame" type="button" disabled={savingFrame} onclick={saveFrame} title="The frame on screen as a JPEG beside the clip, with the clip's time and camera">{savingFrame ? "Saving frame…" : "Save frame"}</button>
-    {:else if id === "export"}<button class="btn ghost" id="viewer-export" type="button" disabled={exporting} onclick={exportThis}>Export… <kbd>{kbd("export")}</kbd></button>
+    {:else if id === "export"}<button class="btn ghost" id="viewer-export" type="button" disabled={exporting} onclick={exportThis} title={kbd("export")}>Export…</button>
     {:else if id === "tools"}<button class="btn ghost" id="tools-toggle" type="button" aria-pressed={toolsOpen && !(developing && editable)} onclick={toggleTools}>Tools</button>
     {:else if id === "advance"}<CullToggles latest />
-    {:else if id === "filmstrip"}<button class="btn ghost" id="filmstrip-toggle" type="button" aria-pressed={film} onclick={toggleFilm}><Icon name="film" /> Filmstrip <kbd>{kbd("filmstrip")}</kbd></button>{/if}
+    {:else if id === "filmstrip"}<button class="btn ghost" id="filmstrip-toggle" type="button" aria-pressed={film} onclick={toggleFilm} title={`Show or hide the filmstrip (${kbd("filmstrip")})`}><Icon name="film" /> Filmstrip</button>{/if}
   {/snippet}
   <header class="bar" bind:this={bar}>
-    <button class="btn ghost" id="viewer-close" type="button" onclick={close}><Icon name="back" /> Grid <kbd>{kbd("grid")}</kbd></button>
+    <button class="btn ghost" id="viewer-close" type="button" onclick={close} title={`Back to the grid (${kbd("grid")})`}><Icon name="back" /> Grid</button>
     <span class="name" id="viewer-title" bind:this={titleEl}>{shot.name}  ·  {v.index + 1} of {fmtN(v.list.length)}{inStack}</span>
     {#if marks}<span class="marks" id="viewer-marks">
       {#if marks.flag === "pick"}<span class="flag pick">Pick</span>{:else if marks.flag === "reject"}<span class="flag rej">Rejected</span>{/if}
@@ -1789,7 +1878,7 @@
     {#if toolsOpen && toolSrc}<span class="before" id="viewer-tool-state">{toolBefore ? "Before" : "Tool preview"}</span>{/if}
     <span class="spacer"></span>
     <span class="group">{#each slots.filter((x) => !folded.has(x)) as id (id)}<span class="slot" data-slot={id}>{@render slot(id)}</span>{/each}</span>
-    {#if editable}<button class="btn ghost" id="develop-toggle" type="button" aria-pressed={developing} onclick={toggleDevelop}>Edit <kbd>{kbd("develop")}</kbd></button>{/if}
+    {#if editable}<button class="btn ghost" id="develop-toggle" type="button" aria-pressed={developing} onclick={toggleDevelop} title={`Edit this photo (${kbd("develop")})`}>Edit</button>{/if}
     {#if editable}<label class="zoom-pick"><span class="sr">Zoom</span><select id="viewer-zoom" value={pickerValue} onchange={(e) => pickLevel((e.currentTarget as HTMLSelectElement).value)} title={`Zoom: a click, ${kbd("zoom")} or Space goes between Fit and the level chosen here (${kbd("zoom-in")} / ${kbd("zoom-out")} step)`}>
       {#if pickerValue === ""}<option value="">{percent(kNow())}</option>{/if}
       {#each LEVELS as l (l)}<option value={String(l)}>{levelLabel(l)}</option>{/each}
@@ -1842,22 +1931,24 @@
       {/key}
     {/if}
   </div>
+  {#if lookRing && lookAt && photoBox && taking() && !before && !cropping && !spotTool && !subjectTool}
+    <div class="over"><span class="look-ring" id="viewer-look-ring" aria-hidden="true" style:left={`${photoBox.left + lookAt.x * photoBox.width}px`} style:top={`${photoBox.top + lookAt.y * photoBox.height}px`}></span></div>{/if}
   {#if pctShown}<div class="zoom-pct" id="viewer-zoom-pct" aria-hidden="true">{pctShown}</div>{/if}
   {#if hud}{#key hudKey}<div class="hud" id="viewer-hud" aria-hidden="true">{hud}</div>{/key}{/if}
   <button class="nav prev" id="viewer-prev" type="button" aria-label="Previous" onclick={() => step(-1)}>‹</button>
   <button class="nav next" id="viewer-next" type="button" aria-label="Next" onclick={() => step(1)}>›</button>
   <footer class="info" id="viewer-info">
     <span class="exif"><span title={shot.taken.replace("T", " ")}>{taken}</span><span>{shot.files.map((f) => f.name.split(".").pop()!.toUpperCase()).join(" + ")}</span><span>{fmtBytes(shot.files.reduce((a, f) => a + f.size, 0))}</span></span>
-    <span class="exif" id="viewer-exif">{#each exif as [pre, val] (pre + val)}<span>{pre}<b>{val}</b></span>{/each}</span>
+    <span class="exif" id="viewer-exif">{#each exifShown as [pre, val] (pre + val)}<span>{pre}<b>{val}</b></span>{/each}</span>
     {#if lensRep}<span class="exif" id="viewer-lens" title={lensRep.lens ? `${lensRep.lens}: ${lensRep.note}` : lensRep.note}>{lensShort}</span>{/if}
-    {#if chips.length}{#key shot.id}<LoupeReadings id="viewer-why" {chips} />{/key}{/if}
+    {#if readings.length}{#key shot.id}<LoupeReadings id="viewer-why" chips={readings} />{/key}{/if}
     {#if tags.length}<span class="tags">{#each tags as t (t.tag)}<button type="button" class="tag" title={`${Math.round(t.p * 100)}% · find more`} onclick={() => app.search(t.tag)}>{t.tag}</button>{/each}</span>{/if}
     <!-- stream G (G-X6, named hunk): the aesthetic hint, apart from the technical verdicts. -->
     {#if aesthetic && aestheticFor === shot.thumb}<span class="look aesthetic" id="viewer-aesthetic" title={`${aesthetic.words} (score ${aesthetic.score.toFixed(2)}). A hint only: it never changes picks or the cull.`}>{aesthetic.level[0].toUpperCase() + aesthetic.level.slice(1)} picture</span>{/if}
-    {#if shot.kind !== "video"}<span class="look" title={shot.kind === "raw" ? "The camera's own rendering, from the preview built into the RAW. Lightroom renders the RAW its own way." : "The camera's own JPEG rendering."}>In-camera colour</span>{/if}
+    {#if shot.kind !== "video" && !developing}<span class="look" title={shot.kind === "raw" ? "The camera's own rendering, from the preview built into the RAW. Lightroom renders the RAW its own way." : "The camera's own JPEG rendering."}>In-camera colour</span>{/if}
     <span class="spacer"></span>
     <!-- A few keys for what you do here, on one line (every key: ? or the Help menu). -->
-    {#if shot.kind !== "video"}<KeyHints class="hint" items={[...(developing ? ["before"] : []), ...(markable ? ["pick", "reject", "unflag"] : []), "prev", "next", ...(inStack ? ["compare"] : []), "loupe-lights", "loupe-info", ["help", -1]]} />{/if}
+    {#if shot.kind !== "video"}<KeyHints class="hint" items={[...(developing ? ["before"] : []), ...(markable ? ["pick", "reject", "unflag"] : []), ...(inStack ? ["compare"] : []), "loupe-lights", ["help", -1]]} />{/if}
     {#if shot.kind === "video"}<KeyHints class="hint" items={["video-play", "video-back", "video-forward", ...(markable ? ["pick", "reject"] : []), "prev", "next", ["help", -1]]} />{/if}
   </footer>
   {#if toolsOpen && !(developing && editable) && app.panels}
@@ -1868,12 +1959,22 @@
     <Histogram {hist} shadows={clipShow.shadows} highlights={clipShow.highlights} onclip={toggleClip} onclose={toggleHist}
       note={gpu && hdrOn && hdrReady ? "HDR shown: light past white counts as clipped here" : null}
       info={histInfo}
-      edit={developing && editLoaded && !before && !showSuggestion && !cropping ? edit : null}
+      edit={developing && editLoaded && !before && !cropping ? panelEdit : null}
       onchange={(e, c) => { lookApplied = null; changed(e, c); }} />
   {/snippet}
+  {#if developing && editable && app.panels}
+    <!-- The sidebar's width: drag its edge, the arrows move it, a double click puts it back. -->
+    <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions (a separator with a value is the window splitter of the ARIA practices: focusable, moved by the arrows) -->
+    <div class="split" id="develop-width" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Width of the sidebar" aria-valuemin={EDIT_W[0]} aria-valuemax={EDIT_W[1]} aria-valuenow={editW || 320}
+      title="Drag to make the sidebar wider or narrower; double-click for its usual width"
+      onpointerdown={(e) => { (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); splitting = true; e.preventDefault(); }}
+      onpointermove={(e) => { if (splitting) setEditW(viewerEl.getBoundingClientRect().right - e.clientX); }}
+      onpointerup={() => (splitting = false)} onpointercancel={() => (splitting = false)} ondblclick={() => setEditW(0)}
+      onkeydown={(e) => { const d = e.key === "ArrowLeft" ? 16 : e.key === "ArrowRight" ? -16 : 0; if (d) { e.preventDefault(); e.stopPropagation(); setEditW((editW || 320) + d); } }}></div>
+  {/if}
   {#if histSide}<aside class="side" id="histogram-panel" aria-label="Histogram">{@render histogram()}</aside>{/if}
   {#if developing && editable && app.panels}
-    <DevelopPanel top={histShown ? histogram : undefined} {edit} merge={isMerged(shot) ? { kind: shot.stack?.kind === "hdr" ? "hdr" : "nr", frames: shot.stack?.size ?? 0 } : null} disabled={!editLoaded} {cropping} {aspect} {portrait} {custom} onchange={(e, c) => { lookApplied = null; changed(e, c); }} looks={editLoaded ? looksHooks : null} oncrop={toggleCrop} onaspect={setAspect}
+    <DevelopPanel top={histShown ? histogram : undefined} edit={panelEdit} merge={isMerged(shot) ? { kind: shot.stack?.kind === "hdr" ? "hdr" : "nr", frames: shot.stack?.size ?? 0 } : null} disabled={!editLoaded} {cropping} {aspect} {portrait} {custom} onchange={(e, c) => { lookApplied = null; changed(e, c); }} looks={looksHooks} oncancelcrop={cancelCrop} oncrop={toggleCrop} onaspect={setAspect}
       onswap={swapCrop} onrotate={rotate} oncustom={setCustom} {ruler} onruler={toggleRuler} onreset={resetEdit} onexport={exportThis}
       onauto={autoStraighten} {autoBusy} lensNote={lensRep ? (!lensRep.identified ? "Manual lens: not corrected." : lensRep.lens ? `${lensRep.lens}: ${lensRep.note}` : lensRep.note) : null}
       {before} onbefore={() => { before = !before; if (!before) queueRender(); }} {history} onhistory={goToStep}
@@ -1882,7 +1983,7 @@
       {spotTool} {spotsShown} {brush} {handCount} spotSelected={spotSel >= 0} onspottool={toggleSpotTool} onspotsshown={() => (spotsShown = !spotsShown)}
       ondeletespot={() => { deleteSpot(); }}
       {dustCount} {dustBusy} {dustViz} canVisualize={!glFailed} ondust={() => { removeDust(); }} ondustviz={toggleDustViz}
-      {suggestion} {showSuggestion} onsuggestion={() => { toggleSuggestion(); }} onapplysuggestion={() => { applySuggestion(); }} ondismisssuggestion={() => { dismissSuggestion(); }}
+      {suggestion} {showSuggestion} onsuggestion={() => { toggleSuggestion(); }} onapplysuggestion={() => { applySuggestion(); }} ondismisssuggestion={() => { dismissSuggestion(); }} lookAt={!!lookAt} {lookRing} onlookring={() => { lookRing = !lookRing; store.set("lookRing", lookRing); }}
       {subjectTool} subjectCount={subjects.length} onsubjecttool={toggleSubjectTool} />
   {/if}
   <div class="filmstrip" id="filmstrip" aria-hidden="true" hidden={!film} bind:this={strip}
@@ -1898,14 +1999,25 @@
         <!-- stream D2: with its edit (the grid's tile has usually drawn it already); the camera's picture
              shows under it until the edited one arrives, never an empty frame -->
         <img src={thumbUrl(s.thumb, 240, stampOf(s) ? "edit" : undefined, 0, stampOf(s))} alt="" loading="lazy" decoding="async" draggable="false" />
-        {#if app.dayCull[s.id]?.suggested}<span class="sug" aria-label="Suggested"></span>{/if}
+        {#if app.dayCull[s.id]?.suggested && !markStore.of(s).flag}<span class="sug" aria-label="Suggested"></span>{/if}
       </button>
     {/each}
   </div>
 </section>
 
 <style>
-  .viewer.dev { grid-template-columns: minmax(0, 1fr) 18.75rem; }
+  .viewer { --edit-w: clamp(17rem, 30vw, 20rem); }
+  .split { position: absolute; top: 0; bottom: 0; right: calc(var(--edit-w) - 4px); width: 8px; z-index: 5; cursor: ew-resize; touch-action: none; }
+  .split:is(:hover, :focus-visible) { background: linear-gradient(var(--stage-focus), var(--stage-focus)) center / 2px 100% no-repeat; outline: none; }
+  /* A short window gives its height to the photo: the key hints, tags and readings wait for a taller one. */
+  @media (max-height: 50rem) {
+    .viewer.dev .info { flex-wrap: nowrap; overflow: hidden; white-space: nowrap; padding-block: 4px; }
+    .viewer.dev .info :global(.hint), .viewer.dev .info .tags, .viewer.dev .info .look, .viewer.dev .info :global(#viewer-why) { display: none; }
+    .viewer.dev .info .exif { flex-wrap: nowrap; flex: none; }
+    .viewer.dev .filmstrip { height: 60px; padding-block: 6px; }
+    .viewer.dev .film { height: 46px; }
+  }
+  .viewer.dev { grid-template-columns: minmax(0, 1fr) var(--edit-w); }
   .viewer.dev > :global(.develop) { grid-column: 2; grid-row: 1 / -1; }
   .viewer.dev > :not(:global(.develop)) { grid-column: 1; }
   .viewer:focus { outline: none; /* focus moves into it */ }
@@ -1929,10 +2041,11 @@
   .more-pop .item kbd { color: inherit; font-size: var(--step--1); }
   .info { min-width: 0; }
   .spacer { flex: 1; }
+  .bar :global(.btn) { min-height: 2rem; padding: 4px 10px; }
   .bar :global(.btn.ghost) { color: var(--stage-muted); }
   .bar :global(.btn.ghost:hover) { background: var(--stage-raised); color: var(--stage-fg); }
   /* Stream F: a pressed toggle is raised with an edge; an unpressed one is plain, never faded (J5-13). */
-  .bar :global(.btn[aria-pressed="true"]) { background: var(--stage-raised); color: var(--stage-fg); border-color: var(--stage-line); }
+  .bar :global(.btn[aria-pressed="true"]) { background: var(--stage-raised); color: var(--stage-fg); border-color: transparent; }
   .bar kbd { color: var(--stage-muted); border-color: var(--stage-line); }
   /* Placed, not auto-placed: the histogram's layer shares this cell (an auto-placed stage would move to the next row). */
   .viewer-stage { grid-row: 2; grid-column: 1; position: relative; min-height: 0; overflow: hidden; }
@@ -1940,7 +2053,7 @@
   .viewer-stage .under { visibility: hidden; }
   .viewer-stage canvas.clip { inset: auto; pointer-events: none; object-fit: fill; image-rendering: pixelated; z-index: 1; }
   /* The loupe's histogram panel: Edit's panel's place and look, the histogram alone in it. */
-  .viewer.dev > .side { grid-column: 2; grid-row: 1 / -1; width: 18.75rem; background: oklch(0.2 0.002 260); border-left: 1px solid oklch(1 0 0 / 0.07); overflow: hidden auto; }
+  .viewer.dev > .side { grid-column: 2; grid-row: 1 / -1; width: var(--edit-w); background: var(--stage); border-left: 1px solid var(--stage-raised); overflow: hidden auto; }
   .viewer-stage img { position: absolute; inset: 16px 64px 8px; width: calc(100% - 128px); height: calc(100% - 24px); object-fit: contain; cursor: zoom-in; }
   .viewer-stage.zoomed { overflow: auto; display: grid; }
   /* Stream DESKUI: sized by the zoom (image px per screen px), centred while smaller than the stage (Fill,
@@ -1954,6 +2067,7 @@
   .viewer-stage.loading::after { content: "Loading full size…"; position: absolute; left: 50%; top: 50%; translate: -50% -50%; padding: 6px 12px; border-radius: var(--r2); background: var(--scrim); color: var(--scrim-fg); font-size: var(--step--1); }
   .nav { position: absolute; top: 45%; translate: 0 -50%; width: 40px; height: 60px; border: 0; border-radius: var(--r2); font-size: 1.875rem; line-height: 1; background: var(--stage-well); color: var(--stage-fg); cursor: default; }
   .nav:hover { background: var(--stage-raised); }
+  .viewer.cropping :is(.stamp, .nav) { visibility: hidden; }
   .prev { left: 12px; } .next { right: 12px; }
   .info { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; padding: 8px 16px; border-top: 1px solid var(--stage-raised); font-variant-numeric: tabular-nums; }
   /* The camera's words in the UI's font, numbers lined up (tabular), never the code font. */
@@ -1964,7 +2078,7 @@
   .tag:hover { background: var(--accent); color: var(--accent-ink); }
   .look { font-size: var(--step--1); padding: 2px 8px; border-radius: 99px; border: 1px solid var(--stage-raised); color: var(--stage-muted); }
   /* The hint bar is one line: what doesn't fit is left out, never wrapped. */
-  .info :global(.hint) { color: var(--stage-muted); flex-wrap: nowrap; white-space: nowrap; overflow: hidden; min-width: 0; max-width: 100%; }
+  .info :global(.hint) { padding-block: 2px; color: var(--stage-muted); flex-wrap: nowrap; white-space: nowrap; overflow: hidden; min-width: 0; max-width: 100%; }
   .info :global(.hint kbd) { color: var(--stage-muted); border-color: var(--stage-line); }
   .marks { display: flex; align-items: center; gap: 8px; font-size: var(--step--1); }
   .marks .flag { font-weight: 600; padding: 2px 8px; border-radius: var(--r1); }
@@ -1980,7 +2094,7 @@
   /* Undo changed this photo (not the one on screen): its frame lights up for a moment. */
   .film.flash { opacity: 1; outline-color: var(--stage-focus); }
   .film:hover { opacity: 0.9; }
-  .film[aria-current="true"] { opacity: 1; outline-color: var(--accent); }
+  .film[aria-current="true"] { opacity: 1; outline-color: var(--stage-fg); }
   .film.dim { filter: grayscale(0.6) brightness(0.7); }
   .film img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .film { background-image: var(--camera, none); background-size: cover; background-position: center; }
@@ -1991,8 +2105,8 @@
   .film.stacked { box-shadow: 0 5px 0 -2px var(--accent-soft); }
   .film.stack-start { margin-left: 8px; }
   .film.stack-end { margin-right: 8px; }
-  .film .sug { position: absolute; right: 3px; top: 3px; width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--accent); box-sizing: border-box; }
-  .viewer.dev .next { right: calc(18.75rem + 12px); }
+  .film .sug { position: absolute; right: 3px; top: 3px; width: 7px; height: 7px; rotate: 45deg; background: var(--stage-suggest); box-shadow: 0 0 0 1px var(--scrim); }
+  .viewer.dev .next { right: calc(var(--edit-w) + 12px); }
 
   /* ---- Safelight ---- */
   /* Tile → loupe: the opened tile's picture grows into this one (Tile.svelte's zoomOpen). */
@@ -2000,6 +2114,8 @@
   .over { position: absolute; grid-row: 2; grid-column: 1; inset: 0; pointer-events: none; overflow: hidden; z-index: 4; }
   .info-chip { position: absolute; margin: 0; max-width: calc(100% - 144px); padding: 4px 10px; border-radius: var(--r2); background: var(--scrim); color: var(--scrim-fg);
     font: 500 var(--step--1) var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* Where a suggestion asks for a look: a ring that reads on light and dark, never over what's in it. */
+  .look-ring { position: absolute; width: 56px; height: 56px; translate: -50% -50%; border-radius: 50%; border: 2px solid var(--stage-suggest); box-shadow: 0 0 0 1px var(--scrim), inset 0 0 0 1px var(--scrim); }
   /* The pick stamp: 40 px, one bounce in, a hold, then it settles to the badge it stays as. Reject: a ✕ (shape, not only colour). */
   .stamp { position: absolute; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; box-sizing: border-box; scale: 0.6; transform-origin: top right; box-shadow: var(--e-float); }
   .stamp.pick { background: var(--accent); color: var(--accent-ink); }
@@ -2025,7 +2141,7 @@
   /* The HUD with the lights down: a flag, stars or a label, for 700 ms, in the middle. */
   .hud { position: absolute; left: 50%; top: 50%; translate: -50% -50%; z-index: 6; padding: 10px 18px; border-radius: var(--r3); background: var(--scrim); color: var(--scrim-fg);
     font: 600 var(--step-2) var(--font-ui); font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; box-shadow: var(--e-float); animation: hud-in var(--t-quick) var(--ease-out); }
-  .viewer.dev .hud { left: calc(50% - 9.375rem); }
+  .viewer.dev .hud { left: calc(50% - var(--edit-w) / 2); }
   @keyframes hud-in { from { opacity: 0; scale: 0.96; } }
   @media (forced-colors: active) { .stamp { border: 2px solid CanvasText; } .info-chip { border: 1px solid CanvasText; } }
 </style>

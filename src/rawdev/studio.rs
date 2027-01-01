@@ -11,7 +11,7 @@ use image::RgbImage;
 use std::path::{Path, PathBuf};
 
 /// Bump when the finish comes out different, so kept pictures are made again.
-pub const VERSION: u32 = 3;
+pub const VERSION: u32 = 4;
 /// Long edge of a kept picture: a 2560 px view of a crop that keeps three quarters is still sharp.
 pub const LONG: u32 = 3504;
 /// The folder's size, past which the pictures longest unused go (`EMBA_STUDIO_MB` overrides; 0 keeps none).

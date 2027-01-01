@@ -89,7 +89,7 @@ emba look DAY --picks --check                     # only the frames whose keep-o
 emba suggest-edit PHOTO --params '{"exposure":1.1,"blacks":-40,"rolloff":60,"purple_sat":-25,"skin_lum":12,"mask":{"ellipses":[{"cx":0.55,"cy":0.47,"rx":0.26,"ry":0.32}],"ev":1.4}}' --reason 'faces +1.1 EV for the flash, purple tamed' --yes --json
 emba render PHOTO --suggested --out /tmp/check.jpg --json   # look at it; suggest again until right
 emba suggestions DAY --json                   # what waits (stale: the crop changed since: suggest again)
-# the owner applies in the library (badge, Edit › Suggested edit: Y shows, Shift+Y applies, or "Apply all suggestions"),
+# the owner applies in the library (badge, Edit › Suggested edit: Y shows, Shift+Y applies, or "Apply to N photos" on the day),
 # or when asked: emba apply-suggestion --day DAY --yes --json
 # --style club-soft: the club look held back. With a people lift, "check" also carries "lift" (hard edges, holes, split
 # skin the lift draws that the photo doesn't have; not ok fails the check). --style golden-hour (stream GOLDEN: sunset

@@ -4,6 +4,7 @@
 
 pub mod check;
 pub mod close;
+pub mod crisp;
 pub mod map;
 pub mod matte;
 pub mod moving;

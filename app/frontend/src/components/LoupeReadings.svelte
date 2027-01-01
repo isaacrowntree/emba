@@ -49,11 +49,12 @@
 
 <style>
   .readings { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 16px; min-width: 0; }
-  .reading { display: grid; gap: 3px; min-width: 9rem; max-width: 18rem; font-size: var(--step--1); }
+  /* On the line with the camera's settings: the verdict, its number and why, then its meter. */
+  .reading { display: flex; align-items: baseline; gap: 8px; min-width: 0; max-width: 26rem; font-size: var(--step--1); }
   .row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
   .row b { font-weight: 600; color: var(--stage-fg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .val { font-family: var(--font-mono); font-variant-numeric: tabular-nums; color: var(--stage-muted); white-space: nowrap; }
-  .meter { display: block; height: 4px; border-radius: var(--r1); background: var(--stage-well); overflow: hidden; }
+  .meter { flex: none; align-self: center; width: 3rem; display: block; height: 4px; border-radius: var(--r1); background: var(--stage-well); overflow: hidden; }
   .meter i { display: block; height: 100%; background: var(--stage-muted); transform-origin: left; transform: scaleX(var(--f)); animation: fill var(--t-glide) var(--ease-out); }
   .ok .meter i { background: var(--ok); }
   .best .meter i { background: var(--accent); }

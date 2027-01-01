@@ -17,7 +17,8 @@
   let step = $state<Step>("welcome");
   const at = $derived(STEPS.indexOf(step));
   let dlg: HTMLDialogElement;
-  $effect(() => { dlg.showModal(); });
+  // Opens on its one main button, not on the first link or the card's offer.
+  $effect(() => { dlg.showModal(); dlg.querySelector<HTMLElement>("#fr-next")?.focus(); });
 
   const defaults = clone(app.info!.defaults) as Settings;
   let work = $state<Settings>(clone(defaults));

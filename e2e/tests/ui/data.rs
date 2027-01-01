@@ -15,7 +15,8 @@ pub(super) async fn steps(mut c: &mut Ctx) {
 async fn rename_day(c: &mut Ctx) {
     let s = &c.s;
     open_last_day(s).await;
-    s.click("#day-rename-btn").await;
+    s.click("#view-btn").await;
+    s.click("[data-menu=rename]").await;
     s.wait_js("document.activeElement?.id", 5, |v| v == &json!("day-rename-input")).await;
     for k in ["b", "e", "a", "c", "h"] {
         s.press(k).await;
@@ -45,7 +46,8 @@ async fn rejects_to_trash_and_back(c: &mut Ctx) {
     s.press_on(".tile", "x").await;
     s.wait_js("document.querySelector('.tile').classList.contains('rejected')", 5, TRUE).await;
     let before = settled(s, files).await; // the flag's sidecar is written just after
-    s.click("#trash-rejects").await;
+    s.click("#view-btn").await;
+    s.click("[data-menu=trash-rejects]").await;
     s.wait_js("document.querySelector('#confirm')?.open", 5, TRUE).await;
     s.click("#confirm button[value=go]").await;
     s.wait_js("document.querySelector('#toast')?.textContent", 20, |v| v.as_str().is_some_and(|t| t.contains("Put back"))).await;

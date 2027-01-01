@@ -117,8 +117,10 @@ pub struct Shot {
     /// what tools made from it. `None`: shown on its own.
     pub stack: Option<crate::stacks::StackRef>,
     /// Library view: a suggested edit waits for this shot (stream AIEDIT, `develop::suggest`):
-    /// "ready", or "stale" (the crop or straighten changed since it was made). `None`: none.
+    /// "ready", or "stale" (its light is for a crop that changed since). `None`: none.
     pub suggestion: Option<String>,
+    /// The suggested edit crops this photo.
+    pub suggested_crop: bool,
 }
 
 #[derive(Serialize, specta::Type)]
@@ -255,6 +257,7 @@ pub fn make_shot(id: &str, files: &[&Item]) -> Shot {
         edited: false,
         edit_stamp: None,
         suggestion: None,
+        suggested_crop: false,
         made_by: None,
         stack: None,
     }
@@ -840,7 +843,8 @@ pub fn fill_marks(shots: &mut [Shot]) {
         }
         if let Some(sg) = suggestions.get(&rel) {
             let now = crate::develop::edit_in(edits, root, file).unwrap_or_else(|| crate::develop::effective_edit(file));
-            shot.suggestion = Some(if sg.geometry.same(&now.geometry_of()) { "ready" } else { "stale" }.into());
+            shot.suggestion = Some(if crate::develop::suggest::stale(sg, &now) { "stale" } else { "ready" }.into());
+            shot.suggested_crop = now.crop.is_none() && sg.onto(&now).crop.is_some();
         }
     }
 }

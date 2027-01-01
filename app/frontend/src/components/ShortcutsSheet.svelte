@@ -7,7 +7,10 @@
   import { platform } from "../lib/format";
   const mac = platform === "mac";
   // Shown with Alt/⌥ while single-key shortcuts are off (Settings), so it reads the setting each time it opens.
-  const groups = SCOPES.map((s) => ({ ...s, rows: SHORTCUTS.filter((x) => x.scope === s.id) }));
+  // The screen you're on first, then the order of the table.
+  const here = app.compare ? ["compare", "photo"] : app.viewer ? (document.querySelector(".viewer .develop:not(.tools)") ? ["develop", "photo", "loupe"] : ["loupe", "photo"]) : app.view.kind === "import" ? ["import", "grid"] : ["grid", "photo"];
+  const rank = (id: string) => { const i = here.indexOf(id); return i < 0 ? here.length : i; };
+  const groups = SCOPES.map((s) => ({ ...s, rows: SHORTCUTS.filter((x) => x.scope === s.id) })).sort((a, b) => rank(a.id) - rank(b.id));
   // Stream F (J13-09): opening it moves focus into its list (a screen reader hears it open, and the
   // arrows scroll it); closing puts focus back where it was.
   let cols: HTMLElement;
@@ -26,7 +29,7 @@
     <button class="btn ghost" type="button" onclick={() => (app.helpOpen = false)}>Close <kbd>Esc</kbd></button>
   </header>
   <!-- svelte-ignore a11y_no_noninteractive_tabindex (a scrolling list is reached and scrolled by keyboard, WCAG 2.1.1) -->
-  <div class="cols" tabindex="0" role="region" aria-labelledby="shortcuts-title" bind:this={cols}>
+  <div class="cols" tabindex="0" role="region" aria-labelledby="shortcuts-title" bind:this={cols}><div class="flow">
     {#each groups as g (g.id)}
       <section>
         <h3>{g.title}</h3>
@@ -38,7 +41,7 @@
         </dl>
       </section>
     {/each}
-  </div>
+  </div></div>
 </div>
 
 <style>
@@ -47,11 +50,14 @@
   header { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
   h2 { font: 600 var(--step-1) var(--font-display); margin: 0; }
   .spacer { flex: 1; }
-  .cols { overflow: auto; padding: 8px 16px 16px; columns: 2 320px; column-gap: 28px; }
+  /* The columns are inside the scroller: a fixed height would spill a third one sideways. */
+  .cols { overflow: hidden auto; padding: 8px 16px 16px; }
+  .cols:focus-visible { outline-offset: -2px; outline-color: var(--line); }
+  .flow { columns: 2 18rem; column-gap: 28px; }
   section { break-inside: avoid; padding-top: 10px; }
   h3 { font: 600 var(--step-0) var(--font-display); margin: 0 0 6px; color: var(--accent-text); }
   .note { margin: 0 0 6px; color: var(--muted); font-size: var(--step--1); }
-  dl { display: grid; grid-template-columns: max-content 1fr; gap: 5px 12px; margin: 0; font-size: var(--step--1); }
-  dt { display: flex; gap: 4px; flex-wrap: wrap; }
+  dl { display: grid; grid-template-columns: minmax(0, 7rem) minmax(0, 1fr); align-items: start; gap: 5px 12px; margin: 0; font-size: var(--step--1); }
+  dt { display: flex; gap: 4px; flex-wrap: wrap; align-items: start; }
   dd { margin: 0; color: var(--fg); }
 </style>

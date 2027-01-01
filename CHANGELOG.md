@@ -56,6 +56,26 @@ behaviour. Dates are when the version was cut; releases are tagged `v<version>`.
 
 ### Changed
 
+- **Edit's sidebar**: Light and Colour come first, sliders take one line each, every section folds and remembers it, and
+  Reset, Copy and Export stay in reach. Cropping shows only the crop's controls with Cancel and Done. Drag the edge to
+  make it wider. In a small window the photo gets more of the room.
+- **Suggested edits**: cropping or moving a slider while one is shown takes it with your change, as one step to undo; R
+  starts from the suggested crop; and a crop of your own no longer makes a suggested finish out of date. A ring on the
+  photo shows where to look.
+- **Applying many suggestions** covers the selected photos, or the ones the filter shows, and never a reject.
+- **Export and Publish** say when photos have a suggested edit not applied, and can apply them first.
+- **The grid** is quieter: a suggested edit, edited and exported are small icons in the corner instead of words over faces.
+- **A day's toolbar** keeps the filters and one main button; the rest is in View. The "day is done" card shows once, when
+  the last photo is flagged.
+- **Studio finish, truer skin**: the body keeps the texture and shape the camera drew (the airbrush is half what it was or less);
+  eyes, brows and lips that came out a little soft are made crisper, as far as they are soft, with no skin sharpened.
+- **Studio finish, nothing lost**: a sash or ribbon of a strong colour that the cut-out missed on a pale set is found and kept.
+  The suggested crop of someone lying across an upright frame is the same shape on its side.
+- **Quieter all round**: one line under the photo instead of three, nothing said twice; keys in tooltips instead of on every
+  button; only the crop over the photo while cropping; menus highlight in grey, amber is kept for your picks and the main
+  button; a culling suggestion is a ◆ everywhere; a day's cover keeps a portrait's head; the key hints stay at the foot of the grid.
+- The shortcuts window starts with the keys of the screen you're on and no longer scrolls sideways; available updates are a
+  dot beside Settings.
 - The Publish sheet lists each of your watermarks with its own tick, as Export does, instead of one tick for all of
   them; Settings says a watermark is ticked to start with, not that it goes on everything.
 <!-- names: history -->

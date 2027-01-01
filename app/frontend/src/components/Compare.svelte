@@ -279,7 +279,7 @@
   .flag.pick { background: var(--accent); color: var(--accent-ink); }
   .flag.rej { background: var(--stage-danger); color: var(--accent-ink); }
   .stars { color: var(--accent); }
-  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--accent); box-sizing: border-box; }
+  .dot { display: inline-block; width: 7px; height: 7px; rotate: 45deg; background: var(--stage-suggest); }
   .survey { flex: 1 1 0; display: grid; gap: 8px; padding: 8px; min-height: 0; overflow: auto; grid-template-columns: repeat(auto-fit, minmax(max(160px, calc(100% / var(--n) - 8px)), 1fr)); align-content: start; }
   /* Best fit (measured): no scrolling, the rows centred, each frame its own shape in its cell. */
   .survey.fitted { overflow: hidden; align-content: center; justify-items: center; align-items: center; }

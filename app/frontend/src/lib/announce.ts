@@ -51,7 +51,7 @@ export function announceProgress(kind: string, text: string, force = false, ever
 /** One shot in words, for its tile's accessible name and the loupe's step (J13-02, J13-10):
  *  "DSC09811, clip, Pick, 3 stars, Yellow label, Soft, burst of 5". Every state a tile shows by colour or
  *  a chip is here, so nothing is told by colour alone. */
-export function shotWords(s: { name: string; kind: string; edited?: boolean; exported?: boolean; made_by?: string | null },
+export function shotWords(s: { name: string; kind: string; edited?: boolean; exported?: boolean; suggestion?: string | null; suggested_crop?: boolean; made_by?: string | null },
   o: {
     marks?: { flag: "pick" | "reject" | null; rating: number; label: string | null } | null;
     verdicts?: { text: string; bad: boolean }[];
@@ -76,6 +76,7 @@ export function shotWords(s: { name: string; kind: string; edited?: boolean; exp
     ...(o.verdicts ?? []).filter((v) => v.bad).map((v) => v.text),
     o.suggested ? "Suggested" : null,
     o.stack ?? null,
+    s.suggestion === "ready" ? (s.suggested_crop ? "Suggested edit with a crop" : "Suggested edit") : s.suggestion ? "Suggested edit, out of date" : null,
     s.edited ? "Edited" : null,
     s.exported ? "Exported" : null,
     s.made_by ? `made by ${s.made_by}` : null,

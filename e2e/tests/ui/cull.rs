@@ -141,7 +141,7 @@ async fn cull_pick_stands_for_its_burst(c: &mut Ctx) {
             tile("BUR2")
         ))
         .await;
-    assert_eq!(shown, json!([true, "×4 · 1 pick"]), "your pick stands for the burst");
+    assert_eq!(shown, json!([true, "×4"]), "your pick stands for the burst");
     wait_for(5, || flag_of(c, "BUR2").as_deref() == Some("pick")).await;
 }
 
