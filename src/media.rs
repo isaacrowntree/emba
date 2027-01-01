@@ -835,9 +835,9 @@ impl Tiff {
         let (n, d) = (self.u32([b[0], b[1], b[2], b[3]]), self.u32([b[4], b[5], b[6], b[7]]));
         if e.ty == 10 {
             // SRATIONAL (signed): exposure bias can be negative.
-            return (d != 0).then(|| n as i32 as f64 / d as i32 as f64);
+            return (d != 0).then_some(n as i32 as f64 / d as i32 as f64);
         }
-        (d != 0).then(|| n as f64 / d as f64)
+        (d != 0).then_some(n as f64 / d as f64)
     }
 }
 

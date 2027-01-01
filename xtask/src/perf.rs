@@ -918,7 +918,7 @@ fn run_metrics(script: &str, launched: f64, marks: &[Mark], samples: &[Sample], 
                 put("T4_grid_complete", g.num("complete"));
                 let n = thumbs.iter().filter(|t| t.t <= g.t).count() as f64;
                 let t0 = thumbs.first().map_or(l.t, |t| t.t);
-                put("T4_thumbs_per_s", (g.t > t0).then(|| n / ((g.t - t0) / 1e3)));
+                put("T4_thumbs_per_s", (g.t > t0).then_some(n / ((g.t - t0) / 1e3)));
             }
             put("mem_card_peak_mb", mem_between(Some(l), first("script_done")).into_iter().reduce(f64::max));
         }

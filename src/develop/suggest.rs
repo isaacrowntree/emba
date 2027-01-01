@@ -398,7 +398,7 @@ pub fn stats(img: &image::RgbImage, subjects: &[Subject]) -> Stats {
         clipped_bright: bright / n,
         clipped_dark: dark / n,
         purple: purple / n,
-        subject: (s_n > 0.0).then(|| s_sum / s_n),
+        subject: (s_n > 0.0).then_some(s_sum / s_n),
         rb,
         g,
     }

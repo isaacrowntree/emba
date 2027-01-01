@@ -1,7 +1,10 @@
-# Release: a pushed tag `v<version>` builds the Windows and macOS installers with Velopack (`cargo xtask package`),
-# then makes a *draft* GitHub Release with the installers, the update feeds, SHA256SUMS.txt, an SPDX SBOM and
+# Release: a pushed tag `v<version>` builds the Windows installer with Velopack (`cargo xtask package`), installs and starts it,
+# then makes a *draft* GitHub Release with the installer, the update feed, SHA256SUMS.txt, an SPDX SBOM and
 # (on a public repository) build-provenance attestations. Nothing is published until a maintainer reviews the
 # draft and presses Publish. Run it by hand (Actions › release › Run workflow) to build the packages only.
+#
+# macOS joins only when the repository variable RELEASE_MAC is `true`: not until its builds are notarised (ADR 0013);
+# Mac users build their own copy with ./build-mac.sh.
 #
 # Signing is optional and skipped cleanly when its secrets are absent:
 #   macOS  MAC_CERTIFICATE_P12 (base64 .p12) + MAC_CERTIFICATE_PASSWORD: imported into a throwaway keychain and
@@ -29,11 +32,10 @@ jobs:
     strategy:
       fail-fast: true
       matrix:
-        include:
-          - os: windows-latest
-            out: target/velopack/Releases
-          - os: macos-latest
-            out: target/velopack-mac
+        include: >-
+          ${{ fromJSON(vars.RELEASE_MAC == 'true'
+          && '[{"os":"windows-latest","out":"target/velopack/Releases"},{"os":"macos-latest","out":"target/velopack-mac"}]'
+          || '[{"os":"windows-latest","out":"target/velopack/Releases"}]') }}
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -89,6 +91,31 @@ jobs:
         env:
           MACOSX_DEPLOYMENT_TARGET: "14.0"
           EMBA_KEEP_BUILDS: "1" # a fresh runner: nothing stale to sweep
+      # What someone downloading it does, on a machine that has never had Emba: install, run the command,
+      # start the app and see it stay up, uninstall.
+      - name: Install it, run it, uninstall it
+        if: runner.os == 'Windows'
+        shell: pwsh
+        timeout-minutes: 8
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $app = "$env:LOCALAPPDATA\EmbaApp"
+          $p = Start-Process "target/velopack/Releases/EmbaApp-win-Setup.exe" -ArgumentList '--silent' -PassThru -Wait
+          if ($p.ExitCode -ne 0) { throw "Setup.exe exited with $($p.ExitCode)" }
+          $v = & "$app\current\bin\emba.exe" --version
+          if ($v -notmatch [regex]::Escape('${{ steps.version.outputs.version }}')) { throw "emba --version said: $v" }
+          foreach ($f in 'LICENSE*', 'THIRD_PARTY_NOTICES.md') { if (-not (Test-Path "$app\current\$f")) { throw "$f isn't installed" } }
+          Get-Process Emba -ErrorAction SilentlyContinue | Where-Object Path -eq "$app\current\Emba.exe" | Stop-Process -Force
+          $run = Start-Process "$app\current\Emba.exe" -PassThru
+          Start-Sleep 25
+          $run.Refresh()
+          if ($run.HasExited) { throw "Emba.exe stopped by itself with $($run.ExitCode)" }
+          "installed $v; running for 25 s; window: '$($run.MainWindowTitle)'"
+          Get-ChildItem "$env:LOCALAPPDATA\emba" -Recurse -Filter *.log -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName; Get-Content $_ -Tail 30 }
+          Stop-Process -Id $run.Id -Force
+          $u = Start-Process "$app\Update.exe" -ArgumentList 'uninstall', '--silent' -PassThru -Wait
+          if ($u.ExitCode -ne 0) { throw "uninstall exited with $($u.ExitCode)" }
+          if (Test-Path "$app\current\Emba.exe") { throw "Emba.exe is still there after uninstalling" }
       - uses: actions/upload-artifact@v4
         with:
           name: packages-${{ runner.os }}

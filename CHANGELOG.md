@@ -7,6 +7,10 @@ behaviour. Dates are when the version was cut; releases are tagged `v<version>`.
 
 ## [Unreleased]
 
+## [0.2.0] - 2027-01-01
+
+The first public release, for Windows 10 and 11 (x64). On a Mac, build your own copy with `./build-mac.sh`.
+
 ### Fixed
 
 - **Sending to a main library with many photos** no longer gives up after two minutes while it looks through its drive;
@@ -134,6 +138,5 @@ The first builds, 0.1.0 (2026-11-20) to 0.1.4, together.
 - Velopack installer and self-update; heavy dependencies (ffmpeg, AI runtime, model) downloaded at their latest
   versions and checked against published SHA-256.
 
-[Unreleased]: https://github.com/isaacrowntree/emba/compare/v0.1.5...HEAD
-[0.1.5]: https://github.com/isaacrowntree/emba/releases/tag/v0.1.5
-[0.1.4]: https://github.com/isaacrowntree/emba/releases/tag/v0.1.4
+[Unreleased]: https://github.com/isaacrowntree/emba/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/isaacrowntree/emba/releases/tag/v0.2.0

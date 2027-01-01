@@ -1,7 +1,7 @@
 //! Keeping Emba and its components current (see docs/adr/0001 and 0002).
 //!
 //! * The app updates itself through Velopack: delta downloads from the release feed, applied
-//!   on restart. The feed is GitHub Releases (not public yet, so checks quietly find nothing),
+//!   on restart. The feed is GitHub Releases,
 //!   or `EMBA_UPDATE_URL` (a URL or a local folder of `vpk pack` output, for testing).
 //! * Components (ffmpeg, AI runtime, AI model) come from `emba::components`.
 //!
@@ -15,7 +15,7 @@ use tauri::AppHandle;
 use tauri_specta::Event as _;
 use velopack::{UpdateCheck, UpdateInfo, UpdateManager, sources::AutoSource};
 
-/// Where releases will be published. Until the repository is public this finds nothing.
+/// Where releases are published.
 pub const FEED: &str = "https://github.com/isaacrowntree/emba";
 
 /// Built from source on this Mac by `./build-mac.sh` (`cargo xtask mac-install` sets `EMBA_SELF_BUILT`

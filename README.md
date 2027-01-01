@@ -12,7 +12,7 @@ Photo processing for Claude and agents, and your Swiss army knife for photos: cu
 
 **Emba** (the desktop app) waits in the tray (Windows) or the menu bar (macOS). Insert a camera card (Sony, DJI, GoPro, a phone) and it opens on an import view: every shot grouped by day, what's new versus already in your library, where photos and videos will go. Then a library browser with culling, local-AI search and tags, a GPU develop module and exports. Travel with a laptop and it hands everything to your main library when you're home. `emba` (the CLI) does the import side from any terminal.
 
-> Status: in final testing, used daily, end-to-end tested. Not yet released.
+> Status: early releases, used daily, end-to-end tested. Before 1.0 any version may change how things work.
 
 ## Install
 
@@ -22,8 +22,9 @@ Photo processing for Claude and agents, and your Swiss army knife for photos: cu
 | **macOS 14 or later, Apple silicon** | The app and CLI: built on your Mac with one command, `./build-mac.sh` (a notarised DMG later) |
 | Linux | The CLI and library build and pass CI; no packaged app yet |
 
-The Windows installer will be on [GitHub Releases](https://github.com/isaacrowntree/emba/releases) from the
-first public release, with `SHA256SUMS.txt` beside it; installed copies update themselves. On a Mac you build your
+The Windows installer is on [GitHub Releases](https://github.com/isaacrowntree/emba/releases), with
+`SHA256SUMS.txt` beside it; installed copies update themselves. It isn't signed yet, so Windows may say it
+"protected your PC": choose More info, then Run anyway. On a Mac you build your
 own copy (below) until notarised builds exist. Intel Macs and Windows on Arm aren't built.
 
 ### Install on a Mac (build it yourself)
