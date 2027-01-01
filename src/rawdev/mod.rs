@@ -45,6 +45,9 @@ use std::sync::Mutex;
 /// Bumped when what a raw develop looks like changes (caches of developed pictures key on it).
 pub const VERSION: u32 = 6;
 
+/// How many places of one photo the edge is held to the cut-out at.
+const PLACES: usize = 3;
+
 /// The long edge of the copies the camera match is fitted on.
 const FIT_LONG: u32 = 1024;
 
@@ -344,7 +347,7 @@ fn develop_glossy(
     chroma: usize,
     skin: Option<glossy::Skin>,
 ) -> anyhow::Result<(RgbImage, glossy::Report)> {
-    use crate::{faces, masks, preview};
+    use crate::{backdrop::Again, faces, masks, preview};
     use anyhow::Context;
     let orientation = crate::media::read_meta(path).map(|m| m.orientation).unwrap_or(1);
     let upright = timed("small picture", || {
@@ -381,26 +384,36 @@ fn develop_glossy(
     tracing::debug!("rawdev: demosaic, lens, turn {} ms", t.elapsed().as_millis());
     // Fingers, heels and laces want a closer look than the whole photo allows.
     let close = masks::onnx::available();
+    let first = mask;
     let mask = if close {
         let t = std::time::Instant::now();
         let near = crate::backdrop::closer(&px, uw, uh, &|p| look.apply(p));
-        let mask = crate::backdrop::close_up(&near, &mask, masks::onnx::cut);
+        let mask = crate::backdrop::close_up(&near, &first, masks::onnx::cut);
         tracing::debug!("closer look at the outline in {} ms", t.elapsed().as_millis());
         mask
     } else {
-        mask
+        first.clone()
     };
     let card = look.for_card();
-    let finish = |px: &mut Vec<[f32; 3]>, moved| {
-        glossy::finish(px, uw, uh, &glossy::Found { mask: &mask, close, faces: &faces, moved }, skin, &|p| look.apply(p), Some(&card))
+    let finish = |px: &mut Vec<[f32; 3]>, again| {
+        glossy::finish(
+            px,
+            uw,
+            uh,
+            &glossy::Found { mask: &mask, before: Some(&first), close, faces: &faces, again },
+            skin,
+            &|p| look.apply(p),
+            Some(&card),
+        )
     };
     let photo = px.clone();
     let mut report = finish(&mut px, None)?;
     // A hard edge the photo doesn't have may be a hand that moved. What is made of it so is kept if it measures right:
     // where nothing moved it would only be a guess.
-    if !report.edges.ok && report.edges.torn > 0.0 {
-        let mut again = photo;
-        match finish(&mut again, Some(report.edges.at)) {
+    let torn = |r: &glossy::Report| !r.edges.ok && r.edges.torn > 0.0;
+    if torn(&report) {
+        let mut again = photo.clone();
+        match finish(&mut again, Some(Again::Moved(report.edges.at))) {
             Ok(r) if r.edges.ok => {
                 tracing::debug!("rawdev: a hand moved, its edge is made soft");
                 (px, report) = (again, r);
@@ -408,6 +421,19 @@ fn develop_glossy(
             Ok(_) => tracing::debug!("rawdev: made soft the edge is no better, and stays"),
             Err(why) => tracing::debug!("rawdev: {why}"),
         }
+    }
+    // Or it is shade on the floor, as brown as the skin above it: there the cut-out knows better than the colours do. The
+    // next such place may show once the first is right.
+    let mut places = vec![];
+    while torn(&report) && places.len() < PLACES && !places.contains(&report.edges.at) {
+        places.push(report.edges.at);
+        let mut again = photo.clone();
+        let r = finish(&mut again, Some(Again::Held(places.clone())))?;
+        tracing::debug!("rawdev: held to the cut-out at {places:?}: {:?}", r.edges);
+        if !r.edges.better_than(&report.edges) {
+            break;
+        }
+        (px, report) = (again, r);
     }
     // The turn back: a quarter turn's is the other one, the rest undo themselves.
     let (px, _, _) = turned(

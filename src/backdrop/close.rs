@@ -137,10 +137,12 @@ fn two_by_two<T: Sync, R: Send>(all: &[T], f: impl Fn(&T) -> R + Sync) -> Vec<R>
 fn not_lost(img: &RgbImage, first: &Map<1>, done: Map<1>, out: &Map<1>) -> Map<1> {
     let (w, h) = (first.w, first.h);
     // (Where the looks disagree, and that isn't the soft edge itself, the first one's word counts.)
-    let deep = done.away(|v| v <= 0.5);
-    let done = done.each(|k, [d]| [if first.v[k][0] > 0.9 { d.max(ss(3.0, 7.0, deep.v[k][0]) * first.v[k][0]) } else { d }]);
+    let agreed = done;
+    let deep = agreed.away(|v| v <= 0.5);
+    let done = agreed.each(|k, [d]| [if first.v[k][0] > 0.9 { d.max(ss(3.0, 7.0, deep.v[k][0]) * first.v[k][0]) } else { d }]);
+    let torn = |k: usize| first.v[k][0] > 0.9 && (0.15..0.85).contains(&agreed.v[k][0]);
     let lost = opened(&first.each(|k, [f]| [(f > 0.9 && done.v[k][0] < 0.85) as u8 as f32]), 1);
-    if lost.v.iter().all(|v| v[0] == 0.0) {
+    if lost.v.iter().all(|v| v[0] == 0.0) && !(0..w * h).any(torn) {
         return done;
     }
     let light = Map { w, h, v: img.as_raw().as_chunks::<3>().0.iter().map(|p| p.map(|v| (v as f32 / 255.0).powf(2.2))).collect() };
@@ -148,11 +150,23 @@ fn not_lost(img: &RgbImage, first: &Map<1>, done: Map<1>, out: &Map<1>) -> Map<1
     let plain = out.each(|_, [d]| [(d > 0.02 * out.w.max(out.h) as f32) as u8 as f32]);
     let back = small.filled(&plain);
     let calm = light.blur(1.2);
-    let theirs = lost.each(|k, [l]| {
+    let isnt = |k: usize| {
         let b = back.at(((k % w) as f32 + 0.5) / w as f32, ((k / w) as f32 + 0.5) / h as f32);
-        let is = off_shade(calm.v[k], b) > 0.05 || luma(calm.v[k]) < 0.22 * luma(b);
-        [(l > 0.0 && is) as u8 as f32]
+        off_shade(calm.v[k], b) > 0.05 || luma(calm.v[k]) < 0.22 * luma(b)
+    };
+    // A solid piece the looks disagree about (a sash one of them left out) is the first one's up to its edge: between the two
+    // it would have a rim half there. On a pale set, and with a colour of its own: a sash has 0.6 and more for its light, shade
+    // behind a heel 0.15. A dark set's gaps are as dark as what is round them, and a coloured one tells itself later.
+    let pale = |b: P| luma(b) > 0.12 && b[0].min(b[1]).min(b[2]) > 0.55 * b[0].max(b[1]).max(b[2]);
+    let set = back.v.iter().filter(|b| pale(**b)).count() * 2 > back.v.len();
+    let own = calm.each(|k, p| {
+        let b = back.at(((k % w) as f32 + 0.5) / w as f32, ((k / w) as f32 + 0.5) / h as f32);
+        [(set && off_shade(p, b) > 0.45 * luma(p).max(1e-4).sqrt()) as u8 as f32]
     });
+    let split = opened(&own.each(|k, [o]| [(o > 0.0 && torn(k)) as u8 as f32]), 3);
+    let (near, own) = (split.most(10).blur(1.5), own.most(2).blur(1.0));
+    let done = done.each(|k, [d]| [d.max(first.v[k][0] * near.v[k][0] * own.v[k][0])]);
+    let theirs = lost.each(|k, [l]| [(l > 0.0 && isnt(k)) as u8 as f32]);
     // (A sliver is the shade where a hand touches the floor.)
     let theirs = opened(&theirs, 5).blur(0.8);
     done.each(|k, [d]| [d.max(theirs.v[k][0] * first.v[k][0])])
@@ -217,6 +231,35 @@ mod tests {
         }
         assert!(done.get_pixel(190, 450)[0] < 5 && done.get_pixel(300, 90)[0] < 5);
         assert!(close_up(&img, &mask, |_| anyhow::bail!("no model")) == mask);
+    }
+
+    /// A ribbon that one look sees and the next doesn't is whole, with no rim half there; shade they disagree about stays.
+    #[test]
+    fn what_the_looks_disagree_about_is_whole_to_its_edge() {
+        let is = |x: u32, y: u32| (200..400).contains(&x) && (100..800).contains(&y) || (440..480).contains(&x) && (100..800).contains(&y);
+        let gap = |x: u32, y: u32| (440..480).contains(&x) && (640..700).contains(&y);
+        let img = RgbImage::from_fn(W, H, |x, y| {
+            if gap(x, y) {
+                Rgb([122, 116, 114])
+            } else if is(x, y) {
+                Rgb([150, 20, 40])
+            } else {
+                Rgb([200; 3])
+            }
+        });
+        let mask = GrayImage::from_fn(W, H, |x, y| Luma([if is(x, y) { 255 } else { 0 }]));
+        let first = Map { w: W as usize, h: H as usize, v: mask.pixels().map(|p| [p[0] as f32 / 255.0]).collect() };
+        let done = first.each(|k, [f]| {
+            let (x, y) = (k % W as usize, k / W as usize);
+            [if (440..480).contains(&x) && ((300..600).contains(&y) || (640..700).contains(&y)) { 0.5 * f } else { f }]
+        });
+        let out = first.long(150).away(|v| v > 0.5);
+        let done = not_lost(&img, &first, done, &out);
+        for (x, y) in [(441, 450), (460, 450), (478, 450), (460, 300)] {
+            assert!(done.v[y * W as usize + x][0] > 0.95, "{x},{y}: {}", done.v[y * W as usize + x][0]);
+        }
+        assert!(done.v[450 * W as usize + 484][0] < 0.05);
+        assert!(done.v[670 * W as usize + 444][0] < 0.6, "{}", done.v[670 * W as usize + 444][0]);
     }
 
     /// Of what the close look gives up, a dark toe stays and the backdrop seen in a gap goes.

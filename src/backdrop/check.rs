@@ -90,6 +90,18 @@ fn patches(out: &Map<3>, photo: &Map<3>) -> Map<1> {
 }
 
 impl Edges {
+    /// Another try at a hard edge that isn't there in the photo: plainly less of it, and nothing else gone wrong for it.
+    pub(crate) fn better_than(&self, was: &Edges) -> bool {
+        let fine = |now: f32, was: f32, limit: f32| now < limit || now <= 1.05 * was;
+        self.torn < 0.7 * was.torn
+            && fine(self.eaten, was.eaten, EATEN)
+            && fine(self.stained, was.stained, STAINED)
+            && fine(self.patchy, was.patchy, PATCHY)
+            && fine(self.lines, was.lines, LINES)
+            && fine(self.fringe, was.fringe, FRINGE)
+            && fine(self.halo, was.halo, HALO)
+    }
+
     /// What is wrong, in words, the gravest first: the first is what [`Edges::at`] points to.
     pub fn faults(&self) -> Vec<&'static str> {
         let all = [
@@ -221,7 +233,21 @@ pub(crate) fn measure(out: &Map<3>, photo: &Map<3>, set: &Map<3>, back: &Map<3>,
         let (now, before) = (steps(out), steps(photo).most(((3.0 * r).round() as usize).max(1)));
         let beside = |k: usize| deep.v[k][0] < 6.0 * r + 1.0 && inner.v[k][0] < 24.0 * r;
         let seen = photo.each(|_, p| [p[0]]).blur(1.2 * r.max(0.4));
-        let torn = |k: usize| beside(k) && before.v[k][0] < 4.0 && seen.v[k][0] > UNSEEN && now.v[k][0] > steeper * before.v[k][0] + 3.0;
+        // Someone on a pale floor melts into their own shade there, and is told from a clean one by their outline: an edge on
+        // it is where one belongs. (Colour has to be gone from the shade for that: a moved hand is as soft as it is.)
+        let found = lit.found.sized(w, h);
+        let (to, of) = rayon::join(|| found.away(|v| v > 0.5), || found.away(|v| v <= 0.5));
+        let lightest = photo.each(|k, p| [if found.v[k][0] < 0.5 { p[0] } else { -1.0 }]).most(((7.0 * r).round() as usize).max(1));
+        let melts = |k: usize| {
+            let b = back.v[k];
+            to.v[k][0].max(of.v[k][0]) <= 3.0 * r + 1.0
+                && b[0] > 40.0
+                && b[1].hypot(b[2]) < 15.0
+                && (0.0..0.85 * b[0]).contains(&lightest.v[k][0])
+        };
+        let torn = |k: usize| {
+            !melts(k) && beside(k) && before.v[k][0] < 4.0 && seen.v[k][0] > UNSEEN && now.v[k][0] > steeper * before.v[k][0] + 3.0
+        };
         let (torn, torn_at) = largest_piece(w, h, |k| torn(k) as u8 as f32);
         (torn / r, torn_at)
     };

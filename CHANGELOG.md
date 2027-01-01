@@ -30,6 +30,11 @@ behaviour. Dates are when the version was cut; releases are tagged `v<version>`.
   the photo doesn't have are now found by the edge check.
 - **A hand that moved** before a coloured backdrop keeps the soft edge the photo has, with the backdrop seen between its
   fingers, instead of a hard, bumpy one with specks in it.
+- **Shade under an arm or leg on a pale floor** is no longer taken for skin: where the edge check finds a scrap of it, the
+  edge is held to the cut-out, and kept so only if it measures better.
+- **A sash or ribbon** that one close look at the outline left out is whole, without a grey rim or a notch in it.
+- The edge check also finds a broad piece lost since the first outline, and no longer takes a clean arm beside its own
+  shade for a cut one.
 - **Crop suggestions**: `emba suggest-studio` leaves the studio finish and a crop on each photo for you to look through: Y
   shows it (and stays on from photo to photo), Shift+Y applies it. It crops closer when the person is small in the frame,
   keeps the camera's shape and never cuts into them; a photo you've cropped keeps your crop.

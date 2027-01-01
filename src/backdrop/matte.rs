@@ -88,8 +88,8 @@ pub(crate) struct Face<'a> {
 }
 
 /// `face`: the same as `on_face`, to make the longest part on the graphics card when there is one.
-/// `moved`: where a hand moved, to make its edge as soft as the photo's.
-pub(crate) fn matte(i: &Map<3>, cut: &Cut, on_face: Where, face: Option<Face>, moved: Option<[f32; 2]>) -> Matte {
+/// `again`: a place to do otherwise than by the rule.
+pub(crate) fn matte(i: &Map<3>, cut: &Cut, on_face: Where, face: Option<Face>, again: Option<&Again>) -> Matte {
     let small = i.long(GRID);
     let (gw, gh) = (small.w, small.h);
     let g = gw.max(gh) as f32 / CHECK as f32;
@@ -274,7 +274,28 @@ pub(crate) fn matte(i: &Map<3>, cut: &Cut, on_face: Where, face: Option<Face>, m
         .and_then(|f| on_card(f).inspect_err(|e| tracing::warn!("the edges are made on the processor: {e:#}")).ok());
     let a = made.unwrap_or_else(by_hand);
     // A hand that moved is as soft as the photo has it.
-    let moving = moved.and_then(|at| moving(&calm, &back, &m, cut, on_face, at));
+    let a = match again {
+        Some(Again::Held(places)) => {
+            // (What is narrow, or beside hair, is hair: it goes on past any outline.)
+            let small = a.sized(gw, gh);
+            let past = small.each(|k, [a]| [(a > ss(0.02, 0.9, m.v[k][0]) + 0.1) as u8 as f32]);
+            let broad = opened(&past, (4.0 * g).round().max(1.0) as usize).most((12.0 * g).round() as usize).blur(2.0 * g);
+            let long = w.max(h) as f32;
+            a.each(|k, [a]| {
+                let (u, v) = uv(k % w, k / w);
+                let far = |at: &[f32; 2]| ((u - at[0]) * w as f32).hypot((v - at[1]) * h as f32) / long;
+                let t = 1.0 - ss(0.08, 0.11, places.iter().map(far).fold(1.0, f32::min));
+                let skin = ss(0.08, 0.15, luma(own.at(u, v)) / luma(back.at(u, v)).max(1e-5));
+                let t = if t > 0.0 && !on_face(u, v) { t * broad.at(u, v)[0] * skin } else { 0.0 };
+                [if t > 0.0 { a + (a.min(ss(0.02, 0.9, cut.m.at(u, v)[0])) - a) * t } else { a }]
+            })
+        }
+        _ => a,
+    };
+    let moving = match again {
+        Some(Again::Moved(at)) => moving(&calm, &back, &m, cut, on_face, *at),
+        _ => None,
+    };
     let soft = moving.is_some();
     let (a, own) = match &moving {
         None => (a, own),
@@ -331,6 +352,15 @@ pub(crate) fn matte(i: &Map<3>, cut: &Cut, on_face: Where, face: Option<Face>, m
     let shade = shade.blur_by(&open.each(|_, [o]| [o + 1e-4]), 5.0 * g);
     let own = with_its_own(&calm, &a.sized(gw, gh), &back, own, &sure, g);
     Matte { a, back, own, hair, near, shade, soft }
+}
+
+/// A second try at an edge the check found wrong, at a place (fractions).
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) enum Again {
+    /// A hand moved there: its edge is soft.
+    Moved([f32; 2]),
+    /// The edge is the cut-out's at these, whatever the colours say: shade on the floor can be as brown as the skin above it.
+    Held(Vec<[f32; 2]>),
 }
 
 /// How far a patch's colour is from the person's beside it, for its light, to be another: the shades of one skin are

@@ -179,8 +179,16 @@ pub(crate) struct Found<'a> {
     pub(crate) close: bool,
     /// Their faces' outlines (fractions).
     pub(crate) faces: &'a [Regions],
-    /// Where a hand looks to have moved, to make its edge soft (fractions); an error when none did.
-    pub(crate) moved: Option<[f32; 2]>,
+    /// The outline before it was looked at closely: what only that one has is asked about by the check. None: as `mask`.
+    pub(crate) before: Option<&'a GrayImage>,
+    /// What to do otherwise than the first time; an error when there is nothing of it there.
+    pub(crate) again: Option<Again>,
+}
+
+/// What `before` had of the person and `now` hasn't, where it is broad.
+fn lost_whole(now: &Map<1>, before: &Map<1>) -> Map<1> {
+    let lost = now.each(|k, [v]| [(before.v[k][0] > 0.5 && v <= 0.5) as u8 as f32]);
+    opened(&lost, (now.w.max(now.h) as f32 * 14.0 / CHECK as f32).round().max(2.0) as usize)
 }
 
 /// Finishes `px` in place: upright, white-balanced linear camera light in, display sRGB out. `tone` is the person's skin
@@ -189,7 +197,7 @@ pub(crate) fn finish(
     px: &mut Vec<P>,
     w: usize,
     h: usize,
-    &Found { mask, close, faces, moved }: &Found,
+    &Found { mask, before, close, faces, ref again }: &Found,
     tone: Option<Skin>,
     look: Look,
     profile: Option<&compute::Profile>,
@@ -222,10 +230,21 @@ pub(crate) fn finish(
     let cut = put_right(&i, cut, &by_face);
     // (What was found late, a loose lace, is theirs as well.)
     let found = found.each(|k, [v]| [v.max(cut.m.v[k][0])]);
+    // (So is a broad piece only the first outline had, lost whole; what is along this one is shade, or a gap it closed over.)
+    let found = match before {
+        Some(f) => {
+            let f = Map { w: f.width() as usize, h: f.height() as usize, v: f.pixels().map(|p| [p[0] as f32 / 255.0]).collect() };
+            let (w, h) = (found.w, found.h);
+            let f = f.sized(w, h);
+            let broad = lost_whole(&found, &f);
+            found.each(|k, [v]| [v.max(broad.v[k][0])])
+        }
+        None => found,
+    };
     lap("put right");
     let Matte { a, back, own, hair: dark_hair, near, shade, soft } =
-        matte(&i, &cut, &by_face, profile.map(|_| Face { outline: grown.as_deref(), head }), moved);
-    anyhow::ensure!(moved.is_none() || soft, "nothing moved there");
+        matte(&i, &cut, &by_face, profile.map(|_| Face { outline: grown.as_deref(), head }), again.as_ref());
+    anyhow::ensure!(!matches!(again, Some(Again::Moved(_))) || soft, "nothing moved there");
     lap("matte");
     let (set, ground) = clean_set(&back, &near, &cut, SET);
     let shown: Vec<&P> = {
@@ -696,7 +715,8 @@ mod tests {
     fn the_set_is_cleaned_and_the_edge_holds_even_when_the_cut_out_is_off_by_a_pixel() {
         for wider in [-1.0, 0.0, 1.0] {
             let (mut px, mask) = studio(wider);
-            let r = finish(&mut px, W, H, &Found { mask: &mask, close: false, faces: &[], moved: None }, None, &look, None).unwrap();
+            let r = finish(&mut px, W, H, &Found { mask: &mask, close: false, faces: &[], before: None, again: None }, None, &look, None)
+                .unwrap();
             assert!(r.edges.ok, "cut-out {wider} px: {:?}", r.edges);
             let at = |x: usize, y: usize| lab(px[y * W + x]);
             assert!((at(92, 300)[0] - at(80, 300)[0]).abs() < 1.5, "the crease is gone");
@@ -717,9 +737,16 @@ mod tests {
         let px: Vec<P> = px.into_iter().enumerate().map(|(k, p)| p.map(|v| v * (0.4 + 0.9 * (k / W) as f32 / H as f32))).collect();
         let made = |profile| {
             let mut px = px.clone();
-            let r =
-                finish(&mut px, W, H, &Found { mask: &mask, close: false, faces: &[], moved: None }, None, &|p| camera.apply(p), profile)
-                    .unwrap();
+            let r = finish(
+                &mut px,
+                W,
+                H,
+                &Found { mask: &mask, close: false, faces: &[], before: None, again: None },
+                None,
+                &|p| camera.apply(p),
+                profile,
+            )
+            .unwrap();
             (px, r.edges.smeared)
         };
         let ((one, a), (two, b)) = (made(None), made(Some(&camera.for_card())));
@@ -748,7 +775,7 @@ mod tests {
                 &mut px,
                 w,
                 h,
-                &Found { mask: &mask, close: false, faces: &[], moved: None },
+                &Found { mask: &mask, close: false, faces: &[], before: None, again: None },
                 None,
                 &|p| camera.apply(p),
                 profile.as_ref(),
@@ -848,7 +875,7 @@ mod tests {
             let (mut px, mask) = studio(0.0);
             px.iter_mut().for_each(|p| *p = p.map(|v| v * depth));
             let was = lab(look(px[320 * W + 200]));
-            finish(&mut px, W, H, &Found { mask: &mask, close: false, faces: &[], moved: None }, None, &look, None).unwrap();
+            finish(&mut px, W, H, &Found { mask: &mask, close: false, faces: &[], before: None, again: None }, None, &look, None).unwrap();
             let is = skin_at(&px);
             // (The body stands back from the face, but is never darker than it was.)
             assert!((0.0..GLOW + 1.0).contains(&(is[0] - was[0])), "{depth}: {was:?} → {is:?}");
@@ -857,7 +884,8 @@ mod tests {
         let (mut px, mask) = studio(0.0);
         let want = Skin { light: 55.0, strength: 28.0, hue: 52.0 };
         px.iter_mut().for_each(|p| *p = p.map(|v| v * 0.6));
-        let r = finish(&mut px, W, H, &Found { mask: &mask, close: false, faces: &[], moved: None }, Some(want), &look, None).unwrap();
+        let r = finish(&mut px, W, H, &Found { mask: &mask, close: false, faces: &[], before: None, again: None }, Some(want), &look, None)
+            .unwrap();
         // (Their own lightness, near enough, up to the glow.)
         assert!((-4.0..GLOW + 1.0).contains(&(skin_at(&px)[0] - 55.0)), "{:?} {r:?}", skin_at(&px));
     }
@@ -886,6 +914,15 @@ mod tests {
         assert_eq!(dull(&arm(70.0, 0.0)), ["skin of one colour all over"]);
     }
 
+    /// A sash gone from the outline is asked about, the sliver of shade an outline gave up isn't.
+    #[test]
+    fn a_broad_piece_lost_since_the_first_outline_is_told() {
+        let whole = Map::of(1168, 1752, |x, _| [(300..700).contains(&x) as u8 as f32]);
+        let now = Map::of(1168, 1752, |x, y| [((310..700).contains(&x) && !((400..430).contains(&x) && y > 900)) as u8 as f32]);
+        let lost = lost_whole(&now, &whole);
+        assert_eq!((lost.v[1000 * 1168 + 415][0], lost.v[1000 * 1168 + 304][0], lost.v[1000 * 1168 + 500][0]), (1.0, 0.0, 0.0));
+    }
+
     #[test]
     fn a_picture_without_a_person_says_so() {
         let (mut px, _) = studio(0.0);
@@ -893,7 +930,7 @@ mod tests {
             &mut px,
             W,
             H,
-            &Found { mask: &GrayImage::new(W as u32, H as u32), close: false, faces: &[], moved: None },
+            &Found { mask: &GrayImage::new(W as u32, H as u32), close: false, faces: &[], before: None, again: None },
             None,
             &look,
             None,
@@ -927,5 +964,23 @@ mod tests {
         let (black, night) = ([4.0, 0.0, 0.0], Map { w: W, h: H, v: vec![[7.0, 2.0, 0.0]; W * H] });
         let shoe = see(&drawn(&found, black, &set), &drawn(&found, black, &night), &night, &found);
         assert!(shoe.torn < TORN && shoe.eaten < EATEN, "{shoe:?}");
+        // An arm on white paper melts into its shade: clean to its outline is right, a scrap of the shade with it isn't.
+        let (white, own) = (Map { w: W, h: H, v: vec![[88.0, 0.0, 1.0]; W * H] }, [42.0, 14.0, 22.0]);
+        let wider = |by: f32| {
+            Map::of(W, H, |x, y| {
+                let (dx, dy) = ((x as f32 - 600.0) / (180.0 + by), (y as f32 - 960.0) / (660.0 + by));
+                [((1.0 - dx.hypot(dy)) * 180.0 / 4.0 + 0.5).clamp(0.0, 1.0)]
+            })
+        };
+        let shade = wider(14.0).blur(7.0);
+        let floor = white.each(|k, p| std::array::from_fn(|c| p[c] + ([40.0, 6.0, 9.0][c] - p[c]) * shade.v[k][0]));
+        let arm = drawn(&found, own, &floor);
+        let onto =
+            |out: &Map<3>, m: &Map<1>| measure(out, &arm, &white, &white, m, m, &Lit { ev: 0.0, on_face: &|_, _| false, found: &found });
+        let clean = onto(&drawn(&found, own, &white), &found);
+        assert!(clean.torn < TORN, "{clean:?}");
+        let scrap = wider(12.0).each(|k, [v]| [if (700..1100).contains(&(k / W)) { v } else { found.v[k][0] }]);
+        let scrap = onto(&drawn(&scrap, own, &white), &scrap);
+        assert!(scrap.torn >= TORN, "{scrap:?}");
     }
 }
